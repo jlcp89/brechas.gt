@@ -6,6 +6,12 @@ import type { Window } from 'happy-dom'
 export const raiz = join(import.meta.dir, '..')
 export const assets = join(raiz, '.cloudflare/output/v1/workers/default/assets')
 
+/** happy-dom no descarga CSS ni JS: los scripts se importan de la compilación. */
+const sinDescargas = () => {
+  const { happyDOM } = window as unknown as Window
+  happyDOM.settings.handleDisabledFileLoadingAsSuccess = true
+}
+
 /**
  * Todos los archivos comparten la ventana: abre una página por archivo y deja todo como estaba.
  * `retocar` cambia el código de los scripts, por ejemplo para pedir un archivo que ya no existe.
@@ -15,8 +21,7 @@ export async function abrir(ruta: string, retocar?: (codigo: string) => string) 
   const url = new URL(ruta, process.env.E2E_URL)
   const html = await (await fetch(url)).text()
   happyDOM.setURL(url.href)
-  // happy-dom no descarga CSS ni JS: los scripts se importan de la compilación.
-  happyDOM.settings.handleDisabledFileLoadingAsSuccess = true
+  sinDescargas()
   document.open()
   document.write(html)
   document.close()
@@ -46,6 +51,7 @@ export const ipNueva = () => '2001:db8:' + crypto.randomUUID().slice(9, 18).repl
 /** La misma página servida por el Worker, sin ejecutar sus scripts. */
 export async function delServidor(ruta: string) {
   const html = await (await fetch(new URL(ruta, process.env.E2E_URL))).text()
+  sinDescargas()
   return new DOMParser().parseFromString(html, 'text/html')
 }
 
@@ -63,6 +69,31 @@ export async function hasta<T>(condicion: () => T, ms = 2000): Promise<NonNullab
 export function escribir(campo: HTMLInputElement | HTMLTextAreaElement, texto: string) {
   campo.value = texto
   campo.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+/** Aplica las hojas de la compilación, que happy-dom no descarga, y lee un estilo con cada ancho. */
+export async function conEstilos<T>(anchos: number[], leer: () => T) {
+  const { happyDOM } = window as unknown as Window
+  const { innerWidth, innerHeight } = window
+  const hojas = await Promise.all(
+    [...document.querySelectorAll('link[rel="stylesheet"]')].map((hoja) =>
+      Bun.file(join(assets, hoja.getAttribute('href')!)).text(),
+    ),
+  )
+  try {
+    // happy-dom recuerda el estilo ya calculado: se carga de nuevo en cada ancho.
+    return anchos.map((width) => {
+      happyDOM.setViewport({ width, height: 844 })
+      const estilo = document.createElement('style')
+      estilo.textContent = hojas.join('\n')
+      document.head.append(estilo)
+      const leido = leer()
+      estilo.remove()
+      return leido
+    })
+  } finally {
+    happyDOM.setViewport({ width: innerWidth, height: innerHeight })
+  }
 }
 
 export const $ = <T extends HTMLElement = HTMLElement>(selector: string, raiz: ParentNode = document) =>

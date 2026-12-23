@@ -13,13 +13,14 @@ El nombre, la dirección y el titular de la web están en `src/data/sitio.ts`. S
 Después de cada cambio:
 
 ```bash
-bun run check                             # tipos, también los de .astro
-bun lint
-bun run build && bun run e2e              # tests contra la compilación
+bun run check                             # tipos, también los de .astro y los de los tests
+bun run comprobar                         # lint, base de datos local, compilación y tests
 bun run verificar                         # datos, títulos y fuentes
 bun run preview                           # en otro terminal
 bun run verificar http://localhost:4321   # todas las páginas
 ```
+
+GitHub repite estas comprobaciones en cada propuesta de cambio y en cada envío a `dev` (`.github/workflows/comprobar.yml`).
 
 Formatea el código con `bun fmt`. La configuración está en `bunfig.toml`. Bun no formatea ni analiza los archivos `.astro`: sus tipos se comprueban con `bun run check`.
 
@@ -46,11 +47,12 @@ bun run verificar https://brechasgt.d3sarrollo.dev    # media hora después
 ## Añadir un incidente
 
 1. Comprueba que se cumplen las dos condiciones de `/criterios/`: ya es público, con una fuente que cualquiera puede abrir, y hay algo más que la palabra del atacante. Si la entidad lo niega y nadie aporta pruebas, no lo añadas. Lee cada fuente entera antes de citarla. No copies mensajes recibidos, datos de víctimas, identificadores de informantes ni enlaces a los datos filtrados.
-2. Crea una migración en `migrations` con el número siguiente, como `0003_nombre.sql`. Toma como modelo `0002_primeros_casos.sql`. No modifiques una migración ya aplicada: corrige los datos con otra.
+2. Crea una migración en `migrations` con el número siguiente, como `0012_nombre.sql`. Toma como modelo `0002_primeros_casos.sql`. No modifiques una migración ya aplicada: corrige los datos con otra. Si dos propuestas traen el mismo número, renumera la última antes de fusionarla; `bun run verificar` lo comprueba.
 3. Añade la entidad en `empresas` si falta. Usa su identificador si ya figura en el registro.
    - `id`: letras minúsculas y números, sin espacios. Forma la dirección de la ficha y no se cambia.
    - `nombre`: el más conocido. `src/data/nombres.ts` le pone el artículo en los textos («del Ministerio de Trabajo»).
-   - `sector`: uno de los que ya se usan, si encaja: Banca, Comercio, Educación, Energía, Gobierno, Justicia, Minería, Salud, Tecnología, Telecomunicaciones.
+   - `sigla`: cómo se la conoce, si no es por su nombre, como «USAC» o «Mintrab». Sale en el título de su página. Si no, `NULL`.
+   - `sector`: uno de estos, si encaja: Banca, Comercio, Educación, Energía, Gobierno, Justicia, Minería, Salud, Tecnología, Telecomunicaciones.
    - `publica`: `organismo` si es el Estado o depende de él y `empresa` si es una sociedad con mayoría pública. Si no, `NULL`. Los sectores Gobierno y Justicia la llevan siempre. Si es de otro país, añade su ley en `leyExtranjera` (`src/data/pregunta.ts`): la guatemalteca no la obliga a responder.
    - `participacion_publica`: qué parte del capital tiene el Estado si es menos de la mitad.
    - `privacidad`: el correo para datos personales o información pública que publica la entidad.
@@ -71,6 +73,17 @@ bun run verificar https://brechasgt.d3sarrollo.dev    # media hora después
    - `aviso`: el día en que se avisó a las personas afectadas, solo si es distinto de `fecha`.
 5. Añade en `fuentes` al menos una con enlace. Pon primero el comunicado de la entidad si existe. El título dice el medio y qué aporta, como «AGN · Respuesta del ministerio». Si el aviso solo llegó a cada persona, titúlalo `Aviso enviado a las personas afectadas`, deja `url` vacía y acompáñalo de otra fuente que se pueda abrir: la copia web de un correo muestra a quien lo recibió.
 6. Comprueba el resultado con `bun run verificar` y `bun run datos`, y publícalo como se explica en [Publicar](#publicar).
+
+## Corregir una ficha
+
+Corrígela con una migración nueva, que además:
+
+- sube `revision` al día en que revisaste las fuentes;
+- inserta una fila en `cambios` con ese mismo `dia` y, en `motivo`, qué cambió y por qué. La ficha la muestra en «Cambios en esta ficha».
+
+Si cambias la fecha del caso, cambia también su dirección. Añade la anterior en `public/_redirects`, encima de `/brecha/:caso`, como `/brecha/<anterior>/ /brecha/<nueva>/ 301`.
+
+`bun run verificar` falla si falta la fila o la dirección anterior.
 
 ## Guías y estándares
 
@@ -106,7 +119,13 @@ El HTML se guarda por versión de los datos y por despliegue: la portada, un dí
 
 Una página estática nueva necesita su regla de caché en `public/_headers` y la de la barra final en `public/_redirects`. Sin ellas funciona igual, así que lo comprueba `e2e/cabeceras.test.ts`.
 
-Al buscar o filtrar, el navegador descarga el registro y lo filtra él mismo con `src/registro-motor.ts`. Tiene que dar lo mismo que el Worker, y `src/data/parcial.ts` repite el marcado de `Listado.astro`, `Filas.astro` y `Etiquetas.astro`: si cambias uno, cambia el otro. El mensaje de las búsquedas sin resultados sale siempre de `src/data/sin-resultados.ts`.
+Al buscar o filtrar, el navegador descarga el registro y lo filtra él mismo con `src/registro-motor.ts`. Tiene que dar lo mismo que el Worker y repite el marcado de `Listado.astro`, `Filas.astro` y `Etiquetas.astro`: si cambias uno, cambia el otro. El mensaje de las búsquedas sin resultados sale siempre de `src/data/sin-resultados.ts`. El panel de filtros es de `src/cajon-filtros.ts`, igual en la portada y en las listas.
+
+Lo que parece un DPI, un teléfono o un correo no se busca ni se pone en la dirección de la página (`patronPersonal`, en `src/data/busqueda.ts`).
+
+`/datos/brechas.csv` y `/datos/brechas.json` llevan todas las fichas y se generan en la compilación con `src/data/abiertos.ts`. Hay quien puede depender de los nombres de sus campos: añade los que hagan falta, pero no cambies ni quites los que ya están.
+
+`/.well-known/security.txt` dice dónde avisar de un fallo de seguridad de la web. Caduca once meses después de la última publicación.
 
 En Chrome de escritorio, `public/precarga.json` prepara la página siguiente al pulsar un enlace. En el móvil no se usa, porque cada toque para desplazarse pediría una ficha.
 

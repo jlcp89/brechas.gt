@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro'
+import { patronPersonal } from '../data/busqueda'
 import { clave, claveSector, ruta, type Filtros, type Vista } from '../data/filtros'
 import type { IconName } from '../data/iconos'
 import { riesgos } from '../data/registro'
@@ -10,9 +11,11 @@ interface Props {
   sectores: string[]
   brechas: number
   empresas: number
+  /** Alguna entidad tiene más de una brecha: si no, el filtro que las separa no se ofrece. */
+  reiteradas: boolean
   filtros?: Filtros
 }
-const { vista, anios, sectores, brechas, empresas, filtros = {} } = Astro.props
+const { vista, anios, sectores, brechas, empresas, reiteradas: hayReiteradas, filtros = {} } = Astro.props
 const { anio, riesgo, sector, reiteradas, q, orden } = filtros
 const activos = !!(anio || riesgo || sector || reiteradas)
 
@@ -76,7 +79,7 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
     <div class="tools">
       <div class="search" role="search">
         <label for="buscar">
-          <span class="sr">Buscar entidad o dato</span>
+          <span class="sr">Buscar entidad o tipo de dato</span>
           <svg
             width="26"
             height="26"
@@ -99,12 +102,11 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
           type="search"
           value={q}
           maxlength="100"
-          placeholder="Buscar entidad o dato…"
-          aria-keyshortcuts="/"
+          placeholder="Entidad o tipo de dato…"
           enterkeyhint="search"
           autocomplete="off"
+          data-personal={patronPersonal}
         />
-        <kbd aria-hidden="true">/</kbd>
         <button type="button" id="borrar" aria-label="Borrar búsqueda">
           <Icon name="close" />
         </button>
@@ -172,7 +174,7 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
           </div>
         </div>
       ))}
-      <label class="opcion">
+      <label class="opcion" hidden={!hayReiteradas && !reiteradas}>
         <input id="repite" name="reiteradas" type="checkbox" value="1" checked={reiteradas} /> Con más de
         una brecha
       </label>
@@ -186,3 +188,4 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
   </div>
   <div class="cajon-velo" id="velo-filtros"></div>
 </form>
+<script src="../cajon-filtros.ts"></script>

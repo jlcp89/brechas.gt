@@ -12,8 +12,8 @@ import {
   type Vista,
 } from './data/filtros'
 import { fecha, miniatura, original, riesgos, type Distintivos, type Riesgo } from './data/registro'
-import { contiene, normalizar, palabras } from './data/busqueda'
-import { sinResultados } from './data/sin-resultados'
+import { contiene, normalizar, palabras, pareceDatoPersonal } from './data/busqueda'
+import { avisoPersonal, sinResultados } from './data/sin-resultados'
 import { conMarca } from './data/marca'
 
 const buscador = document.querySelector<HTMLFormElement>('#buscador')!
@@ -215,7 +215,7 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
     (filtradas.length === 1 ? ' brecha en ' : ' brechas en ') +
     ids.size +
     (ids.size === 1 ? ' entidad' : ' entidades')
-  const descripcion = `${titulo}: ${total} en Guatemala, con ${porEmpresa ? 'el número de casos y la fecha del último aviso de cada una' : 'los datos afectados, la fecha del aviso y las fuentes de cada caso'}.`
+  const descripcion = `${titulo}: ${total} en Guatemala, con ${porEmpresa ? 'el número de casos y la fecha del último de cada una' : 'los datos afectados, la fecha y las fuentes de cada caso'}.`
   const noindex = !!filtros.q || !filtradas.length
   const url = ruta(vista, filtros)
   const path = url.split('?')[0]
@@ -232,12 +232,12 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
           `<a class="row grid" href="/empresa/${e.id}/"><strong>${logoHtml(e.id, i)}<span class="nombre">${esc(e.nombre)} ${etiquetasIconosHtml(e, false)}</span></strong><span>${e.brechas}</span><time datetime="${e.ultima}">${fecha(e.ultima, true)}</time></a>`,
       )
       .join('')
-    resultadosHtml = `<div id="empresas">${leyendaHtml(empresas)}<div class="head grid"><span>Entidad</span><span>Brechas</span><span>Último aviso</span></div>${filas}</div>`
+    resultadosHtml = `<div id="empresas">${leyendaHtml(empresas)}<div class="head grid"><span>Entidad</span><span>Brechas</span><span>Último caso</span></div>${filas}</div>`
   } else {
     const filas = filtradas
       .map(
         (b, i) =>
-          `<a class="row grid" href="/brecha/${b.empresa}-${b.fecha}/"><time datetime="${b.fecha}">${fecha(b.fecha, true)}</time><strong>${logoHtml(b.empresa, i)}<span class="nombre">${esc(b.nombre)} ${etiquetasIconosHtml(b, b.revisar)}</span></strong><span class="data">${esc(b.resumen)}</span><span class="risk level${b.riesgoIdx}">${b.riesgo}</span></a>`,
+          `<a class="row grid" href="/brecha/${b.empresa}-${b.fecha}/"><time datetime="${b.fecha}">${fecha(b.fecha, true)}</time><strong>${logoHtml(b.empresa, i)}<span class="nombre">${esc(b.nombre)} ${etiquetasIconosHtml(b, b.revisar)}</span></strong><span class="data">${esc(b.resumen)}</span><span class="risk level${b.riesgoIdx}"><span class="sr">Riesgo </span>${b.riesgo}</span></a>`,
       )
       .join('')
     resultadosHtml = `<div id="brechas">${leyendaHtml(filtradas)}${cabecera(filtros)}${filas}</div>`
@@ -277,6 +277,8 @@ function aplicarSeo(descripcion: string, noindex: boolean, canonical: string) {
 
 let peticionId = 0
 let actual = location.pathname + location.search
+/** En lugar de la lista se ve el aviso de que aquí no se buscan datos personales. */
+let avisado = false
 
 // En la portada, la búsqueda sustituye las últimas brechas. Se guardan para reponerlas al borrarla.
 const guardarPortada = () => {
@@ -306,13 +308,21 @@ export async function actualizar(
 ) {
   const vista = objetivo?.vista ?? vistaActual()
   const filtros = objetivo?.filtros ?? filtrosFormulario()
+  // Un DPI o un teléfono no se busca ni llega a la URL, tampoco sus primeras cifras.
+  const personal = !!filtros.q && pareceDatoPersonal(filtros.q)
+  if (personal) delete filtros.q
   let url = historial ? location.pathname + location.search : ruta(vista, filtros)
   if (portada && url === ruta('brechas')) url = portada.url
   const turno = ++peticionId
-  if (!historial && url === actual) return
+  if (!historial && url === actual && !personal && !avisado) return
   if (url === portada?.url) {
+    avisado = personal
     portada.reponer()
     history.replaceState(null, '', url)
+    if (personal) {
+      document.getElementById('resultados')!.innerHTML = avisoPersonal.html
+      document.getElementById('total')!.textContent = avisoPersonal.titular
+    }
     return
   }
 
@@ -322,6 +332,7 @@ export async function actualizar(
     location.assign(url)
     return
   }
+  avisado = personal
 
   const vistaFinal = historial ? (location.pathname.split('/')[1] as Vista) || vista : vista
   const filtrosFinal = historial
@@ -330,16 +341,22 @@ export async function actualizar(
         new URLSearchParams(location.search),
       ) ?? filtros)
     : filtros
-  const { titulo, total, descripcion, noindex, canonical, resultadosHtml, vistasHtml } = renderLocal(
+  const { titulo, descripcion, noindex, canonical, vistasHtml, ...lista } = renderLocal(
     datos,
     vistaFinal,
     filtrosFinal,
   )
+  const total = personal ? avisoPersonal.titular : lista.total
+  const resultadosHtml = personal ? avisoPersonal.html : lista.resultadosHtml
+  // La lista se sustituye entera: quien ordena o cambia de vista con el teclado conserva su sitio.
+  const enlaces = () => [...document.querySelectorAll<HTMLElement>('#vistas a, .orden')]
+  const foco = enlaces().indexOf(document.activeElement as HTMLElement)
   const cambiar = () => {
     const h1 = document.getElementById('titulo')
     if (h1) h1.textContent = titulo
     document.getElementById('vistas')!.innerHTML = vistasHtml
     document.getElementById('resultados')!.innerHTML = resultadosHtml
+    if (foco >= 0) enlaces()[foco]?.focus({ preventScroll: true })
   }
   // Con el cajón de filtros abierto no hay fundido: la cabecera, con nombre propio en la transición,
   // se pintaría un instante por encima del cajón.
@@ -381,9 +398,10 @@ export function navegarEnlace(href: string) {
 }
 
 export function alVolver() {
-  if (actual === location.pathname + location.search) return
+  if (actual === location.pathname + location.search && !avisado) return
   if (portada && location.pathname === '/') {
     peticionId++
+    avisado = false
     buscar.value = ''
     portada.reponer()
     return

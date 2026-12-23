@@ -5,11 +5,11 @@ const ordenes = ['antiguas', 'mayor-riesgo', 'menor-riesgo'] as const
 export type Orden = (typeof ordenes)[number]
 export const ordenDe = (valor?: string | null) => ordenes.find((orden) => orden === valor)
 
-/** Cada combinación de filtros tiene una única URL: /brechas/2026/riesgo-alto/sector-salud/reiteradas/?q=dni */
+/** Cada combinación de filtros tiene una única URL: /brechas/2026/riesgo-alto/sector-salud/reiteradas/?q=dpi */
 export interface Filtros {
   anio?: string
   riesgo?: Riesgo
-  /** Clave del sector, como «administracion». */
+  /** Clave del sector, como «salud». */
   sector?: string
   reiteradas?: boolean
   q?: string

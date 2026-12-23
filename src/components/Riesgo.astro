@@ -3,8 +3,10 @@ import { riesgos, type Riesgo } from '../data/registro'
 
 interface Props {
   nivel: Riesgo
+  /** Dice «Riesgo» a quien usa un lector de pantalla. Sobra si el texto de al lado ya lo dice. */
+  etiqueta?: boolean
 }
-const { nivel } = Astro.props
+const { nivel, etiqueta = true } = Astro.props
 ---
 
-<span class={'risk level' + riesgos.indexOf(nivel)}>{nivel}</span>
+<span class={'risk level' + riesgos.indexOf(nivel)}>{etiqueta && <span class="sr">Riesgo </span>}{nivel}</span>

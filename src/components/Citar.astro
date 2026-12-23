@@ -1,0 +1,17 @@
+---
+import { fecha } from '../data/registro'
+import { direccion, marca } from '../data/sitio'
+
+interface Props {
+  titulo: string
+  ruta: string
+  revision: string
+}
+const { titulo, ruta, revision } = Astro.props
+---
+
+<details class="citar">
+  <summary>Citar esta ficha</summary>
+  <p id="cita">{marca}. «{titulo}». Revisada el {fecha(revision)}. {direccion + ruta}</p>
+  <button class="boton secundario" type="button" data-copiar="cita" hidden>Copiar la cita</button>
+</details>

@@ -13,6 +13,9 @@ export const mesAnio = /* @__PURE__ */ new Intl.DateTimeFormat(idioma, {
   year: 'numeric',
 })
 
+/** Resumen de las fichas en las que no consta que se expusieran datos personales. */
+const sinConfirmar = 'Sin datos personales confirmados'
+
 export function tituloBrecha({ nombre, fecha, resumen }: Pick<Resumen, 'nombre' | 'fecha' | 'resumen'>) {
   const anio = fecha.slice(0, 4)
   const entidad = deEntidad(nombre)
@@ -23,7 +26,8 @@ export function tituloBrecha({ nombre, fecha, resumen }: Pick<Resumen, 'nombre' 
   const mes = mesAnio.format(new Date(fecha))
   return elegir(
     limites.titulo,
-    `Brecha de datos ${entidad} (${mes})`,
+    // Sin datos confirmados, «brecha de datos» afirmaría lo que la ficha niega.
+    ...(resumen === sinConfirmar ? [] : [`Brecha de datos ${entidad} (${mes})`]),
     `Brecha ${entidad} (${mes})`,
     `Brecha ${entidad} (${anio})`,
     `${nombre} (${anio})`,
@@ -53,9 +57,17 @@ export function descripcionBrecha({ hechos, titulo }: Pick<Brecha, 'hechos' | 't
   )
 }
 
-export const tituloEmpresa = (nombre: string) =>
+/** Con la sigla, si la tiene: es como se busca a muchas instituciones. */
+export const tituloEmpresa = (nombre: string, sigla?: string | null) =>
   elegir(
     limites.titulo,
+    ...(sigla
+      ? [
+          `Historial de brechas de seguridad ${deEntidad(nombre)} (${sigla})`,
+          `Brechas de seguridad ${deEntidad(nombre)} (${sigla})`,
+          `Brechas ${deEntidad(nombre)} (${sigla})`,
+        ]
+      : []),
     `Historial de brechas de seguridad ${deEntidad(nombre)}`,
     `Brechas de seguridad ${deEntidad(nombre)}`,
     `${nombre}: brechas`,
@@ -80,7 +92,7 @@ export function resumirHistorial(nombre: string, casos: Pick<Resumen, 'fecha' | 
   const sujeto = conArticulo(nombre)
   const inicio = sujeto[0].toUpperCase() + sujeto.slice(1) + ' registra'
   if (casos.length === 1)
-    return `${inicio} 1 brecha documentada, con aviso del ${fecha(ultimo.fecha)} y riesgo estimado ${riesgo}.`
+    return `${inicio} 1 brecha documentada, que se hizo pública el ${fecha(ultimo.fecha)}, con riesgo estimado ${riesgo}.`
   const niveles = casos.every((c) => c.riesgo === ultimo.riesgo)
     ? `${casos.length === 2 ? 'ambas' : 'todas'} de riesgo ${riesgo}`
     : porRiesgo(casos)

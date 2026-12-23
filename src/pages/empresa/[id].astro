@@ -35,7 +35,7 @@ export function getStaticPaths() {
 }
 
 const { empresa } = Astro.props
-const { id, nombre, sector, privacidad, casos, casosSector } = empresa
+const { id, nombre, sigla, sector, privacidad, casos, casosSector } = empresa
 const [{ fecha: ultima, riesgo }] = casos
 const anio = ultima.slice(0, 4)
 const entidades = new Set<string>()
@@ -51,7 +51,7 @@ for (const c of casos) if (c.revision > modificada) modificada = c.revision
 ---
 
 <Layout
-  title={tituloEmpresa(nombre)}
+  title={tituloEmpresa(nombre, sigla)}
   items={casos.map((c) => '/brecha/' + slug(c) + '/')}
   company={nombre}
   modified={modificada}
@@ -69,14 +69,14 @@ for (const c of casos) if (c.revision > modificada) modificada = c.revision
       </a>
       <Etiquetas {empresa} enlaces />
     </div>
-    <h1>Historial {deEntidad(nombre)}</h1>
+    <h1>Historial {deEntidad(nombre)}{sigla && ` (${sigla})`}</h1>
     <p>{resumen}</p>
     <Mia {id} />
     {casos.map((c) => (
       <a class="case" href={'/brecha/' + slug(c) + '/'}>
         <div class="meta">
           <span>
-            Aviso del <time datetime={c.fecha}>{fecha(c.fecha)}</time>
+            Se hizo público el <time datetime={c.fecha}>{fecha(c.fecha)}</time>
           </span>
           <Riesgo nivel={c.riesgo} />
           <Etiquetas porConfirmar={!!c.revisar} />

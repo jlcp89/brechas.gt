@@ -18,6 +18,8 @@ interface Props {
   article?: { headline: string; company: string; url: string; sources: string[] }
   items?: string[]
   revision?: string
+  /** Día en que se publicó la ficha y día de su última revisión. */
+  published?: string
   modified?: string
   company?: string
   imagePath?: string
@@ -28,12 +30,14 @@ interface Props {
 }
 
 const { title, description, noindex, article, items, revision, transiciones, sprite } = Astro.props
-const { company, modified = revision, imagePath } = Astro.props
+const { company, published, modified = revision, imagePath } = Astro.props
 const origin = Astro.site!.origin
 const home = Astro.url.pathname === '/'
 const absolute = (path: string) => origin + path
 const path = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : Astro.url.pathname + '/'
 const canonical = absolute(path)
+/** Marca el enlace de la página en la que estás. */
+const actual = (href: string) => (path === href ? 'page' : undefined)
 const image = absolute(home ? '/registro.png' : '/og' + (imagePath ?? path).slice(0, -1) + '.png')
 const imageAlt = home
   ? marca + ' · Registro público de brechas de seguridad y exposición de datos personales en Guatemala'
@@ -76,6 +80,7 @@ const page = {
   inLanguage: idioma,
   isPartOf: { '@id': site['@id'] },
   publisher: { '@id': publisher['@id'] },
+  ...(published && { datePublished: published }),
   ...(modified && { dateModified: modified }),
   ...(organization && { about: { '@type': 'Organization', name: organization } }),
   ...(!home && !article && { breadcrumb: { '@id': canonical + '#breadcrumb' } }),
@@ -145,6 +150,7 @@ const pie: [string, [string, string][]][] = [
       ['Entidades', '/empresas/'],
       ['Ciberataques confirmados', '/ataques/'],
       ['Canal RSS', '/rss.xml'],
+      ['Descargar los datos', '/criterios/#usar'],
     ],
   ],
   [
@@ -188,6 +194,7 @@ const pie: [string, [string, string][]][] = [
         <link rel="canonical" href={canonical} />
         <meta name="robots" content="max-image-preview:large" />
         <link rel="alternate" type="application/rss+xml" title={'Últimas brechas · ' + marca} href={absolute('/rss.xml')} />
+        {article && published && <meta property="article:published_time" content={published} />}
         {article && modified && <meta property="article:modified_time" content={modified} />}
         <meta property="og:url" content={canonical} />
         <meta property="og:site_name" content={site.name} />
@@ -243,36 +250,23 @@ const pie: [string, [string, string][]][] = [
         </a>
       )}
       <nav aria-label="Principal">
-        {path === '/mis-empresas/' ? (
-          <a href="/" class="action portada">
-            <Icon name="back" /> Portada
-          </a>
-        ) : (
-          <a href="/mis-empresas/" class="action">
-            <Icon name="marcador" /> Mis entidades
-          </a>
-        )}
-        {path === '/estandares/' ? (
-          <a href="/" class="action portada">
-            <Icon name="back" /> Portada
-          </a>
-        ) : (
-          <a href="/estandares/" class="action">
-            <Icon name="mundo" /> Estándares
-          </a>
-        )}
-        {path === '/avisar/' ? (
-          <a href="/" class="action portada">
-            <Icon name="back" /> Portada
-          </a>
-        ) : (
-          <a href="/avisar/" class="action" aria-label="Avisar de una brecha">
-            <Icon name="mail" />
-            <span>
-              Avisar<span class="resto"> de una brecha</span>
-            </span>
-          </a>
-        )}
+        <a href="/mis-empresas/" class="action" aria-current={actual('/mis-empresas/')}>
+          <Icon name="marcador" /> Mis entidades
+        </a>
+        <a href="/estandares/" class="action" aria-current={actual('/estandares/')}>
+          <Icon name="mundo" /> Estándares
+        </a>
+        <a
+          href="/avisar/"
+          class="action"
+          aria-label="Avisar de una brecha"
+          aria-current={actual('/avisar/')}
+        >
+          <Icon name="mail" />
+          <span>
+            Avisar<span class="resto"> de una brecha</span>
+          </span>
+        </a>
       </nav>
     </header>
     <main class="frame" id="contenido">
@@ -320,7 +314,7 @@ const pie: [string, [string, string][]][] = [
                 {enlaces.map(([texto, href]) => (
                   <li>
                     {href.startsWith('/') ? (
-                      <a href={href} aria-current={path === href ? 'page' : undefined}>
+                      <a href={href} aria-current={actual(href)}>
                         {texto}
                       </a>
                     ) : (

@@ -10,6 +10,8 @@ import { leyAcceso, locales, revisionEstandares, tecnicos, tratados } from '../d
 import { fecha } from '../data/registro'
 
 export const prerender = true
+
+const casosAmparo = 'https://vectorcritico.com/que-es-una-ley-de-proteccion-de-datos/'
 ---
 
 <Layout
@@ -26,8 +28,16 @@ export const prerender = true
     <p>
       Guatemala no tiene una ley general de protección de datos personales. Tampoco una autoridad que vigile a
       quien los pierde. Aquí reunimos lo que sí te protege hoy y los estándares con los que otros países
-      previenen una brecha y responden a ella. Cada uno enlaza a su texto oficial.
+      previenen una brecha y responden a ella. Cada uno enlaza a su texto oficial o, si no está publicado en
+      abierto, a una fuente que confirma su estado.
     </p>
+    <ul class="indice" aria-label="En esta página">
+      <li><a href="#guatemala">Qué hay hoy en Guatemala</a></li>
+      <li><a href="#tratados">Tratados que Guatemala ha aceptado</a></li>
+      <li><a href="#avisar">Qué se debe avisar cuando hay una brecha</a></li>
+      <li><a href="#tecnicos">Normas para prevenir una brecha</a></li>
+      <li><a href="#uso">Cómo los usamos en el registro</a></li>
+    </ul>
     <h2 id="guatemala">Qué hay hoy en Guatemala</h2>
     <Normas normas={locales} />
     <h3 class="piden">Si una institución pública no te responde</h3>
@@ -37,11 +47,11 @@ export const prerender = true
     </p>
     <h3 class="piden">Si es una empresa privada</h3>
     <p>
-      La Corte de Constitucionalidad ha protegido a personas frente a empresas que comerciaban con sus datos
-      por la vía del amparo.{' '}
-      <Externo href="https://vectorcritico.com/que-es-una-ley-de-proteccion-de-datos/">
-        Vector Crítico resume esos casos
-      </Externo>. Antes de dar ese paso, consulta con un abogado.
+      La Corte de Constitucionalidad reconoció el derecho a la autodeterminación informativa en un caso contra
+      un buró de información (expediente 1356-2006). En otro (expediente 3552-2014) dijo que, frente a un
+      particular, la vía para defenderlo es el amparo.{' '}
+      <Externo href={casosAmparo}>Vector Crítico resume esos casos</Externo>. Antes de dar ese paso, consulta con
+      un abogado.
     </p>
     <h2 id="tratados">Tratados que Guatemala ha aceptado</h2>
     <Normas normas={tratados} />
@@ -70,7 +80,7 @@ export const prerender = true
     <p class="note">
       Abrimos y comprobamos cada enlace el{' '}
       <time datetime={revisionEstandares}>{fecha(revisionEstandares)}</time>. Algunos textos oficiales solo están
-      en inglés. Es información general, no asesoramiento legal. Si la ley cambia o falta una norma,{' '}
+      en inglés. Es información general, no asesoría legal. Si la ley cambia o falta una norma,{' '}
       <a href="/avisar/">avísanos</a>.
     </p>
   </article>

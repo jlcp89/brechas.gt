@@ -32,7 +32,11 @@ export const herramienta = {
   description: `Search the public ${marca} register of documented data breaches affecting people in Guatemala. Combine optional filters and get the full notices with their public sources, newest notice first. Notice text and source titles are in Spanish or in their original language. The register covers a selection of publicly documented incidents.`,
   inputSchema: objeto(
     {
-      company: { ...busqueda, description: 'Words of a company or organisation name, in any order.' },
+      company: {
+        ...busqueda,
+        description:
+          'Words of a company or organisation name, or its acronym such as USAC, in any order.',
+      },
       dateFrom: { ...dia, description: 'Earliest notice or publication date, inclusive (YYYY-MM-DD).' },
       dateTo: { ...dia, description: 'Latest notice or publication date, inclusive (YYYY-MM-DD).' },
       risk: {
@@ -159,7 +163,7 @@ const nombresNorm = new WeakMap<Entrada, string>()
 const datosNorm = new WeakMap<Entrada, string>()
 const nombreDe = (b: Entrada) => {
   let valor = nombresNorm.get(b)
-  if (valor === undefined) nombresNorm.set(b, (valor = normalizar(b.nombre)))
+  if (valor === undefined) nombresNorm.set(b, (valor = normalizar(b.nombre + ' ' + b.empresa)))
   return valor
 }
 const datosDe = (b: Entrada) => {

@@ -39,10 +39,10 @@ export const locales: Norma[] = [
   },
   {
     nombre: 'Ley Marco de Ciberseguridad (Decreto 26-2026)',
-    autor: 'Suspendida provisionalmente',
+    autor: 'Congreso de la República · suspendida provisionalmente',
     url: suspension,
     texto:
-      'La Corte de Constitucionalidad la suspendió de forma provisional el 16 de diciembre de 2026, un día antes de que entrara en vigor. Todavía no ha dictado sentencia.',
+      'La Corte de Constitucionalidad la suspendió de forma provisional el 16 de diciembre de 2026, un día antes de que entrara en vigor. Todavía no ha dictado sentencia. El enlace lleva a la noticia de la suspensión.',
   },
   {
     nombre: 'Iniciativa 6464, de protección de datos personales',
@@ -86,17 +86,18 @@ export const avisos: Aviso[] = [
     personas: 'Sin demora cuando el riesgo es alto, en un lenguaje claro y sencillo.',
   },
   {
-    norma: 'Estándares Iberoamericanos (RIPD), artículo 22',
+    norma: 'Estándares Iberoamericanos de 2026 (RIPD), artículo 22',
     url: ripd,
     autoridad: 'Sin demora, salvo que no haya riesgo. Además, hay que documentar cada brecha.',
     personas:
       'Cuando el riesgo es alto, en lenguaje sencillo: qué pasó, qué datos, qué se hizo, qué pueden hacer y con quién hablar.',
   },
   {
-    norma: 'Principios Actualizados sobre Privacidad de la OEA',
+    norma:
+      'Principios Actualizados de la OEA sobre la Privacidad y la Protección de Datos Personales, principio 6',
     url: oea,
-    autoridad: 'Avisar a las autoridades que correspondan.',
-    personas: 'Avisar a las personas afectadas.',
+    autoridad: 'Avisar a las autoridades penales o civiles que correspondan.',
+    personas: 'Avisar a quienes tengan, o puedan tener, sus datos comprometidos.',
   },
   {
     norma: 'Convenio 108 modernizado del Consejo de Europa, artículo 7',

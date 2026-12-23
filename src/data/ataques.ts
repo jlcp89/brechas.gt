@@ -20,6 +20,26 @@ export interface Ataque {
 /** Escribe el día del ataque. Si solo se sabe el mes, no inventa el día. */
 export const cuando = (iso: string) => (iso.length === 7 ? mesAnio.format(new Date(iso)) : fecha(iso))
 
+/** Entidad, efecto en minúscula y fecha del último ataque de una entidad que no tiene ninguna ficha. */
+export type SinFicha = [entidad: string, efecto: string, cuando: string]
+
+/** Para responder a quien busca en el registro una entidad atacada, como la SAT, que no tiene ficha. */
+export function atacadasSinFicha(): SinFicha[] {
+  const todos = [...ataques, ...sinDocumento].sort((a, b) => (a.fecha < b.fecha ? 1 : -1))
+  const conFicha = new Set(todos.filter(({ ficha }) => ficha).map(({ entidad }) => entidad))
+  // «Varias páginas del Gobierno» no es una entidad que se pueda buscar.
+  const buscables = todos.filter(
+    ({ entidad }) => !conFicha.has(entidad) && !entidad.startsWith('Varias '),
+  )
+  return buscables
+    .filter(({ entidad }, i) => buscables.findIndex((a) => a.entidad === entidad) === i)
+    .map(({ entidad, efecto, fecha }) => [
+      entidad,
+      efecto[0].toLowerCase() + efecto.slice(1),
+      cuando(fecha),
+    ])
+}
+
 const agn = 'https://agn.gt/'
 const dca = 'https://dca.gob.gt/noticias-guatemala-diario-centro-america/'
 const corte = 'https://cc.gob.gt/wp-content/uploads/2026/08/'
@@ -56,7 +76,7 @@ export const ataques: Ataque[] = [
     entidad: 'Ministerio de Trabajo (Mintrab)',
     efecto: 'Portal de empleo fuera de servicio',
     texto:
-      'El ataque entró en el portal Tu Empleo por un código de conexión (API) antiguo. El ministerio retiró el portal, corrigió la falla y lo restableció al día siguiente. Por los problemas que siguieron en otras páginas, dejó 30 días hábiles fuera del plazo de varios trámites.',
+      'El ataque entró en el portal Tu Empleo por una conexión antigua (API). El ministerio retiró el portal, corrigió la falla y dijo que lo restableció al día siguiente. Por los problemas que siguieron en otras páginas, no contó 30 días hábiles en los plazos de varios trámites.',
     fuentes: [
       [
         'AGN · Respuesta del ministerio',
@@ -130,7 +150,7 @@ export const ataques: Ataque[] = [
     entidad: 'Organismo Judicial (OJ)',
     efecto: 'Servicios digitales suspendidos',
     texto:
-      'Su sistema de seguridad detectó un «evento inusual» y suspendió los servicios digitales. Ese mismo 10 de mayo informó de que ya funcionaban. El día 13, su presidente pidió investigar quién atentaba contra el sistema informático.',
+      'Su sistema de seguridad detectó un «evento inusual» y suspendió los servicios digitales. Ese mismo 10 de mayo informó que ya funcionaban. El día 13, su presidente pidió investigar quién atentaba contra el sistema informático.',
     fuentes: [
       ['Organismo Judicial en X · Comunicado', 'https://x.com/OJGuatemala/status/1789040506741174715'],
       [
@@ -159,7 +179,7 @@ export const ataques: Ataque[] = [
     entidad: 'Ministerio de Finanzas Públicas (Minfin)',
     efecto: 'Guatecompras y Sicoin fuera de servicio',
     texto:
-      'Un ataque el domingo 26 de noviembre por la noche y otro el miércoles siguiente dejaron sin servicio los sistemas con los que el Estado compra y lleva sus cuentas. Volvieron la noche del 6 de diciembre. El ministerio dijo que los datos estaban íntegros y pidió una auditoría especial.',
+      'Un ataque el domingo 26 de noviembre por la noche y otro el miércoles siguiente dejaron sin servicio los sistemas con los que el Estado compra y lleva sus cuentas. Volvieron la noche del 6 de diciembre. El ministro dijo que el segundo dañó Guatecompras y que había copias de respaldo. Pidió a la Contraloría una auditoría especial de los datos restaurados.',
     fuentes: [
       [
         'AGN · Explicación de los dos ataques',
@@ -182,7 +202,7 @@ export const ataques: Ataque[] = [
     entidad: 'Ministerio Público (MP)',
     efecto: 'Página web alterada',
     texto:
-      'El Ministerio Público informó de que su página web había sido hackeada. Aparecieron dos publicaciones que no eran suyas y abrió una investigación.',
+      'El Ministerio Público informó que su página web había sido hackeada. Aparecieron dos publicaciones que no eran suyas y abrió una investigación.',
     fuentes: [
       ['Ministerio Público en X · Aviso', 'https://x.com/MPguatemala/status/1709573015216742632'],
     ],
@@ -261,7 +281,7 @@ export const sinDocumento: Ataque[] = [
     entidad: 'Corte de Constitucionalidad (CC)',
     efecto: 'Página web saturada',
     texto:
-      'Su página web recibió hasta 6.7 millones de peticiones por minuto, enviadas para hacerla colapsar. La Corte lo denunció al día siguiente en el Ministerio Público.',
+      'Su página web recibió unos 2.6 millones de peticiones por minuto en un primer intento y 6.7 millones en un segundo, enviadas para hacerla colapsar. La Corte lo denunció al día siguiente en el Ministerio Público.',
     fuentes: [
       [
         'La Hora · Comunicado de la Corte',
@@ -283,12 +303,16 @@ export const sinDocumento: Ataque[] = [
     ],
   },
   {
-    fecha: '2015-08-11',
+    fecha: '2015-08-07',
     entidad: 'Tribunal Supremo Electoral (TSE)',
     efecto: 'Portal fuera de servicio',
     texto:
-      'Un ataque de saturación dejó su portal sin servicio. El tribunal dijo que los datos electorales estaban resguardados.',
+      'Su director de informática dijo que recibían ataques de saturación desde el viernes 7 de agosto. El martes 11, el portal dejó de funcionar. El tribunal dijo que los datos electorales estaban resguardados.',
     fuentes: [
+      [
+        'Prensa Libre · Inicio de los ataques',
+        'https://www.prensalibre.com/guatemala/comunitario/anonymous-advierte-de-ataque-al-tse-sino-suspende-a-lider/',
+      ],
       [
         'Prensa Libre · Explicación del director de informática',
         'https://www.prensalibre.com/guatemala/decision-libre-2015/anonymus-hace-publica-base-de-datos-del-tse/',

@@ -17,12 +17,13 @@ import { marca } from '../data/sitio'
 
 export const prerender = false
 
-const [{ brechas, empresas, revision }, ultimas, graves, anios, sectores] = await Promise.all([
+const [{ brechas, empresas, revision }, ultimas, graves, anios, sectores, reiteradas] = await Promise.all([
   datos.totales(),
   datos.ultimas(10),
   datos.masGraves(),
   datos.anios(),
   datos.sectores(),
+  datos.hayReiteradas(),
 ])
 ---
 
@@ -47,7 +48,7 @@ const [{ brechas, empresas, revision }, ultimas, graves, anios, sectores] = awai
     </p>
     <div class="accesos">
       <a class="manifest" href="/mis-empresas/">
-        Mira si te afecta <Icon name="arrow" size={17} />
+        Mira si pudo afectarte <Icon name="arrow" size={17} />
       </a>
       <a class="manifest" href="/estandares/">
         Qué te protege en Guatemala <Icon name="arrow" size={17} />
@@ -58,8 +59,9 @@ const [{ brechas, empresas, revision }, ultimas, graves, anios, sectores] = awai
     </div>
   </section>
   <Graves brechas={graves} />
-  <section aria-label="Últimas brechas" id="registro">
-    <Buscador vista="brechas" {anios} {sectores} {brechas} {empresas} />
+  <section aria-labelledby="buscar-registro" id="registro">
+    <h2 id="buscar-registro" class="sr">Buscar en el registro</h2>
+    <Buscador vista="brechas" {anios} {sectores} {brechas} {empresas} {reiteradas} />
     <div id="resultados">
       <Filas brechas={ultimas} eager={0} />
     </div>
@@ -70,7 +72,7 @@ const [{ brechas, empresas, revision }, ultimas, graves, anios, sectores] = awai
     <p class="sr" aria-live="polite" id="total"></p>
     <p class="note">
       Solo están los casos que hemos podido comprobar, no todos los que ha habido. ¿Falta uno?{' '}
-      <a href="/avisar/">Avísanos</a>. La fecha corresponde al aviso o a la publicación citada.{' '}
+      <a href="/avisar/">Avísanos</a>. La fecha es el día en que el caso se hizo público.{' '}
       <a href="/criterios/">Cómo verificamos los casos</a> ·{' '}
       <a href="/criterios/#etiquetas">Qué significan los iconos</a>
     </p>

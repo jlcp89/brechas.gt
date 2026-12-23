@@ -1,9 +1,30 @@
 // Arranca la vista previa de la compilación, que sirve las páginas, los datos y la API local.
+import { Database } from 'bun:sqlite'
 import { afterAll } from 'bun:test'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { assets, raiz } from './navegador'
 
 if (!existsSync(assets)) throw new Error('No hay compilación: ejecuta antes bun run build')
+
+// Con la base de datos local atrasada, las listas y las fichas no coinciden y nada dice por qué.
+const carpeta = join(raiz, '.cloudflare/state/v3/d1/miniflare-D1DatabaseObject')
+const migraciones = readdirSync(join(raiz, 'migrations'))
+const alDia = (archivo: string) => {
+  const base = new Database(join(carpeta, archivo), { readonly: true })
+  try {
+    const aplicadas = base.query<{ name: string }, []>('SELECT name FROM d1_migrations').all()
+    return migraciones.every((nombre) => aplicadas.some(({ name }) => name === nombre))
+  } catch {
+    return false
+  } finally {
+    base.close()
+  }
+}
+const bases = existsSync(carpeta) ? readdirSync(carpeta).filter((f) => f.endsWith('.sqlite')) : []
+if (!bases.some(alDia))
+  throw new Error('La base de datos local no está al día: ejecuta antes bun run datos')
+
 const libre = Bun.serve({ port: 0, fetch: () => new Response() })
 const puerto = String(libre.port)
 libre.stop(true)

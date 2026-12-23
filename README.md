@@ -13,10 +13,11 @@ Registro público de brechas de seguridad y exposición de datos personales en G
 - **Estándares:** qué protege hoy tus datos en Guatemala y qué piden los textos internacionales cuando hay una brecha, con enlaces a los originales.
 - **Guías:** qué hacer si se ha filtrado tu DPI, tu cuenta, tu tarjeta, una contraseña, tu teléfono o tus datos de salud.
 - **Avisos privados:** un formulario que cifra el mensaje en el navegador y funciona sin nombre ni correo.
+- **Datos:** todas las fichas con sus fuentes en [CSV](https://brechasgt.d3sarrollo.dev/datos/brechas.csv) y [JSON](https://brechasgt.d3sarrollo.dev/datos/brechas.json), y un [canal RSS](https://brechasgt.d3sarrollo.dev/rss.xml).
 
 ## MCP
 
-La herramienta `search_breaches` permite consultar el registro desde un asistente. Busca por entidad, fecha del aviso, nivel de riesgo o datos afectados y devuelve las fichas con sus fuentes.
+La herramienta `search_breaches` permite consultar el registro desde un asistente. Busca por entidad, fecha, nivel de riesgo o datos afectados y devuelve las fichas con sus fuentes.
 
 ### Claude Code
 

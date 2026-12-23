@@ -17,5 +17,7 @@ export async function esPersona(codigo: string, hostname: string, secreto?: stri
     body: JSON.stringify({ secret, response: codigo }),
     signal: AbortSignal.timeout(5000),
   })
-  return ((await res.json()) as { success?: boolean }).success === true
+  const datos = (await res.json()) as { success?: boolean; hostname?: string }
+  // El widget también vale para el dominio propio: un código obtenido en otra web no sirve en esta.
+  return datos.success === true && (esLocal(hostname) || datos.hostname === hostname)
 }

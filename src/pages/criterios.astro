@@ -3,7 +3,7 @@ import Layout from '../components/Layout.astro'
 import '../styles/articulo.css'
 import Externo from '../components/Externo.astro'
 import Icon from '../components/Icon.astro'
-import { marca, proyectoOriginal, titular } from '../data/sitio'
+import { direccion, marca, proyectoOriginal, titular } from '../data/sitio'
 
 export const prerender = true
 ---
@@ -14,6 +14,19 @@ export const prerender = true
 >
   <article>
     <h1>Criterios y privacidad</h1>
+    <ul class="indice" aria-label="En esta página">
+      <li><a href="#responsable">Quién está detrás</a></li>
+      <li><a href="#registro">Qué recoge el registro</a></li>
+      <li><a href="#datos">Qué datos se expusieron</a></li>
+      <li><a href="#plazos">Cómo contamos los días</a></li>
+      <li><a href="#riesgo">Cómo estimamos el riesgo</a></li>
+      <li><a href="#etiquetas">Qué significan las etiquetas</a></li>
+      <li><a href="#usar">Cómo usar los datos</a></li>
+      <li><a href="#mis-empresas">Privacidad de «Mis entidades»</a></li>
+      <li><a href="#privacidad">Privacidad de los avisos</a></li>
+      <li><a href="#busquedas">Búsquedas</a></li>
+      <li><a href="#cookies">Cookies</a></li>
+    </ul>
     <h2 id="responsable">Quién está detrás</h2>
     <p>
       {marca} es una iniciativa independiente, publicada por{' '}
@@ -22,7 +35,7 @@ export const prerender = true
     </p>
     <p>
       El código procede de <Externo href={proyectoOriginal.url}>{proyectoOriginal.nombre}</Externo>, el
-      registro español creado por midudev, y también es abierto.
+      registro español creado por midudev, con licencia MIT.
     </p>
     <h2 id="registro">Qué recoge el registro</h2>
     <p>
@@ -50,14 +63,18 @@ export const prerender = true
       los reunimos en <a href="/ataques/">ciberataques confirmados</a>.
     </p>
     <p>
-      La fecha es la del aviso de la entidad o la de la primera publicación documentada. Si conocemos la fecha
-      del incidente, también la indicamos. Agrupamos las novedades del mismo caso y contamos por separado
-      incidentes distintos.
+      La fecha de una ficha es el día en que el caso se hizo público: cuando avisó la entidad o, si no lo hizo,
+      cuando salió la primera publicación que citamos. Si conocemos la fecha del incidente, también la
+      indicamos. Agrupamos las novedades del mismo caso y contamos por separado incidentes distintos.
+    </p>
+    <p>
+      Cuando corregimos una ficha, actualizamos su fecha de revisión y anotamos en ella qué cambió y por qué.
+      Si la entidad publica su versión, la enlazamos como una fuente más. Así se{' '}
+      <a href="/aviso-legal/#correcciones">pide una corrección</a>.
     </p>
     <p>
       Nunca publicamos datos filtrados, enlaces para conseguirlos ni los mensajes que recibimos. Usamos
-      inteligencia artificial para buscar casos y redactar las fichas a partir de las fuentes enlazadas. Si
-      encuentras un error, <a href="/avisar/">avísanos</a>.
+      inteligencia artificial para buscar casos y redactar las fichas a partir de las fuentes enlazadas.
     </p>
     <h2 id="datos">Qué datos se expusieron</h2>
     <p>
@@ -66,11 +83,11 @@ export const prerender = true
       publicación citada. Si solo lo afirma quien atacó, la ficha lo dice. Si nadie lo ha aclarado, no lo
       suponemos.
     </p>
-    <h2 id="plazos">Cómo contamos los días hasta el aviso</h2>
+    <h2 id="plazos">Cómo contamos los días</h2>
     <p>
-      Restamos la fecha del aviso, o la de la primera publicación, de la del incidente y de la del día en que
-      la entidad lo detectó. Solo usamos días exactos que figuran en una fuente. En Guatemala ninguna ley
-      general fija un plazo, así que puedes compararlos con los{' '}
+      Contamos los días que pasaron desde el incidente, y desde que la entidad lo detectó, hasta que el caso se
+      hizo público. Solo usamos días exactos que figuran en una fuente. En Guatemala ninguna ley general fija
+      un plazo, así que puedes compararlos con los{' '}
       <a href="/estandares/#avisar">estándares internacionales</a>.
     </p>
     <h2 id="riesgo">Cómo estimamos el riesgo</h2>
@@ -81,7 +98,8 @@ export const prerender = true
     <ul class="niveles">
       <li class="level0">
         <strong>Muy alto.</strong> Datos de salud o información de tarjeta que puede facilitar pagos
-        fraudulentos.
+        fraudulentos. También si un ataque cifró o bloqueó datos de salud, aunque no se sepa si alguien los
+        copió.
       </li>
       <li class="level1">
         <strong>Alto.</strong> Documentos de identidad, datos bancarios, facturas o claves que pueden facilitar
@@ -89,7 +107,8 @@ export const prerender = true
       </li>
       <li class="level2">
         <strong>Medio.</strong> Datos de contacto o perfil que pueden facilitar engaños personalizados. También
-        lo usamos de forma provisional si la entidad confirma el ataque y no se sabe qué datos salieron.
+        lo usamos de forma provisional si la entidad confirma el ataque y no se sabe qué datos personales
+        afectó.
       </li>
       <li class="level3">
         <strong>Bajo.</strong> Solo la dirección de correo electrónico, sin nombre ni ningún otro dato.
@@ -107,9 +126,10 @@ export const prerender = true
     <ul class="leyenda">
       <li>
         <Icon name="pendiente" />
-        <strong>Alcance por confirmar.</strong> El ataque está confirmado o documentado, pero no se ha aclarado
-        si hubo datos personales afectados o cuáles. El riesgo es provisional. Volvemos a revisar estos casos y
-        quitamos la etiqueta cuando se aclaran. No la usamos si solo falta el número de personas afectadas.
+        <strong>Alcance por confirmar.</strong> El caso está confirmado o documentado, pero no se ha aclarado
+        si hubo datos personales afectados, cuáles, o si los datos publicados son de la entidad. El riesgo es
+        provisional. Volvemos a revisar estos casos y quitamos la etiqueta cuando se aclaran. No la usamos si
+        solo falta el número de personas afectadas.
       </li>
       <li>
         <Icon name="publica" />
@@ -130,10 +150,29 @@ export const prerender = true
       Una empresa o una asociación privada que recibe fondos públicos no lleva etiqueta, aunque la{' '}
       <a href="/estandares/#guatemala">Ley de Acceso a la Información Pública</a> también la obligue.
     </p>
+    <h2 id="usar">Cómo usar los datos</h2>
+    <p>
+      Puedes descargar todas las fichas con sus fuentes en{' '}
+      <a href="/datos/brechas.csv" download="brechas-gt.csv">CSV</a>, para abrirlas en una hoja de cálculo, o en{' '}
+      <a href="/datos/brechas.json" download="brechas-gt.json">JSON</a>. Como el registro es parcial, no sirve
+      para calcular cuántas brechas hay en el país ni para comparar entidades.
+    </p>
+    <ul>
+      <li>
+        <strong>Novedades.</strong> El <a href="/rss.xml">canal RSS</a> avisa de cada ficha nueva o corregida.
+      </li>
+      <li>
+        <strong>Citas.</strong> Cada ficha termina con una referencia lista para copiar.
+      </li>
+      <li>
+        <strong>Asistentes de IA.</strong> Pueden consultar el registro con el protocolo MCP en{' '}
+        <code>{direccion}/mcp</code>, sin cuenta ni clave. Admite 30 consultas por minuto.
+      </li>
+    </ul>
     <h2 id="mis-empresas">Privacidad de «Mis entidades»</h2>
     <p>
       La lista de <a href="/mis-empresas/">Mis entidades</a> se guarda en el almacenamiento local de tu
-      navegador, sin cookies. Para enseñarte los resultados, tu navegador descarga el registro entero y lo
+      navegador, sin cookies. Para mostrarte los resultados, tu navegador descarga el registro entero y lo
       filtra él mismo, así que no nos llega cuáles has marcado. Los monogramas llegan todos juntos en una sola
       imagen, porque pedirlos uno a uno las delataría. Si abres una ficha o un historial, el servidor recibe esa
       visita como cualquier otra. Puedes borrar la lista cuando quieras. Quien use este mismo navegador también
@@ -142,24 +181,32 @@ export const prerender = true
     <h2 id="privacidad">Privacidad de los avisos</h2>
     <p>
       El formulario cifra el texto en tu navegador. El buzón guarda el mensaje cifrado durante un máximo de 30
-      días. La clave para leerlo se conserva fuera del servidor. La aplicación no guarda tu IP junto al aviso.
-      Cloudflare procesa la conexión para servir la web y limitar abusos.
+      días. La clave para leerlo se conserva fuera del servidor.
+    </p>
+    <p>
+      La aplicación no guarda tu IP junto al aviso. Para frenar los envíos masivos, cuenta durante un minuto
+      cuántos llegan desde tu IP (en IPv6, desde su bloque /64). Esa cuenta va aparte del aviso y se borra sola
+      tras un minuto sin actividad. Cloudflare procesa la conexión para servir la web.
     </p>
     <p>
       El texto y los detalles del incidente podrían identificarte. Evita compartir información personal,
       archivos o muestras de datos filtrados.
     </p>
     <p>
-      Usamos los avisos para investigar posibles brechas y corregir fichas. Ningún mensaje se publica. Puedes{' '}
-      <a href="/avisar/">enviarnos una corrección</a> indicando la ficha y una fuente que la demuestre.
+      Usamos los avisos para investigar posibles brechas y corregir fichas. Ningún mensaje se publica. Si dejas
+      un correo para que te contestemos, solo lo usamos para eso.
     </p>
-    <h3>Búsquedas</h3>
+    <h2 id="busquedas">Búsquedas</h2>
     <p>
-      En las listas, el buscador filtra el registro en tu navegador. Si buscas desde la portada o abres un
-      enlace con una búsqueda, la consulta llega al servidor. Evita escribir datos personales. Las búsquedas no
-      se guardan en la caché compartida. Esta web no usa analítica de terceros.
+      El buscador filtra el registro en tu navegador mientras escribes. La consulta solo llega al servidor si
+      presionas Enter en la portada, recargas la página, abres un enlace con una búsqueda o navegas sin
+      JavaScript. Esas búsquedas no se guardan en la caché compartida.
     </p>
-    <h3 id="cookies">Cookies</h3>
+    <p>
+      Si escribes algo que parece un DPI, un teléfono o un correo, tu navegador no lo busca ni lo pone en la
+      dirección de la página. Esta web no usa analítica de terceros.
+    </p>
+    <h2 id="cookies">Cookies</h2>
     <p>
       No usamos cookies propias, de publicidad ni de analítica. Al enviar un aviso se carga Turnstile, de
       Cloudflare, que comprueba que no eres un programa. Para ello analiza tu conexión y tu navegador y puede

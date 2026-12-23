@@ -1,7 +1,5 @@
 import { beforeAll, expect, spyOn, test } from 'bun:test'
-import { join } from 'node:path'
-import type { Window } from 'happy-dom'
-import { $, abrir, assets, escribir, hasta } from './navegador'
+import { $, abrir, conEstilos, escribir, hasta } from './navegador'
 
 beforeAll(() => abrir('/'))
 
@@ -51,6 +49,21 @@ test('al escribir filtra la lista y cambia la URL; al borrar o volver repone la 
   comoAlPrincipio()
 })
 
+test('un DPI no sale del navegador: explica dónde mirar y, al borrarlo, repone la portada', async () => {
+  const buscar = $<HTMLInputElement>('#buscar')
+  const ultimas = filas()
+  escribir(buscar, '2345 67890 0101')
+  await hasta(() => $('#empty .titular')?.textContent!.includes('no puedes buscar tu DPI'))
+  expect(location.pathname + location.search).toBe('/')
+  const ir = spyOn(location, 'assign').mockImplementation(() => {})
+  $<HTMLFormElement>('#buscador').requestSubmit()
+  for (const [destino] of ir.mock.calls) expect(String(destino)).not.toMatch(/\d{4}/)
+  ir.mockRestore()
+  $('#borrar').click()
+  await hasta(() => filas().length > 0)
+  expect(filas()).toEqual(ultimas)
+})
+
 test('avisa, antes del recuento, de que el registro no recoge todas las brechas', () => {
   const aviso = $('.intro .parcial')
   expect(aviso.textContent).toContain('No están todas')
@@ -72,27 +85,24 @@ test('explica qué protege hoy en Guatemala y enlaza a los estándares', () => {
 })
 
 test('en un teléfono la fecha no llega a tocar el menú', async () => {
-  // Con letra de 12 px, en una pantalla de 390 quedaban 4 px entre la fecha y el primer enlace.
-  const { happyDOM } = window as unknown as Window
-  const { innerWidth, innerHeight } = window
-  const hojas = await Promise.all(
-    [...document.querySelectorAll('link[rel="stylesheet"]')].map((hoja) =>
-      Bun.file(join(assets, hoja.getAttribute('href')!)).text(),
-    ),
-  )
-  // happy-dom recuerda el estilo ya calculado: se carga de nuevo en cada ancho.
-  const letra = (width: number) => {
-    happyDOM.setViewport({ width, height: 844 })
-    const estilo = document.createElement('style')
-    estilo.textContent = hojas.join('\n')
-    document.head.append(estilo)
-    const { fontSize } = getComputedStyle($('header'))
-    estilo.remove()
-    return fontSize
+  // En una pantalla de 390 quedaban 4 px entre la fecha y el primer enlace: el menú baja a otra línea.
+  const cabecera = () => {
+    const { fontSize, flexWrap } = getComputedStyle($('header'))
+    return [fontSize, flexWrap === 'wrap']
   }
-  try {
-    expect([360, 390, 393, 412].map(letra)).toEqual(['11px', '11px', '11px', '12px'])
-  } finally {
-    happyDOM.setViewport({ width: innerWidth, height: innerHeight })
-  }
+  expect(await conEstilos([360, 390, 393, 412], cabecera)).toEqual([
+    ['13px', true],
+    ['13px', true],
+    ['13px', true],
+    ['12px', false],
+  ])
+})
+
+test('el texto oculto de la tira de casos graves no ensancha la página en el móvil', async () => {
+  const [oculto] = document.querySelectorAll<HTMLElement>('.tira .risk .sr')
+  const posiciones = () => [oculto, oculto.parentElement!].map((el) => getComputedStyle(el).position)
+  expect(await conEstilos([360, 1280], posiciones)).toEqual([
+    ['absolute', 'relative'],
+    ['absolute', 'relative'],
+  ])
 })

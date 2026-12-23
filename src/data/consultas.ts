@@ -1,7 +1,7 @@
-import { completarBrecha, leerDetalles, leerIndice, type Entrada } from './almacen'
-import { contiene, normalizar, palabras } from './busqueda'
+import { leerIndice, type Entrada } from './almacen'
+import { contiene, normalizar, palabras, textoAdicional } from './busqueda'
 import { claveSector, ordenar, type Filtros } from './filtros'
-import { graves, type Brecha, type Empresa, type Resumen } from './registro'
+import { graves, type Empresa, type Resumen } from './registro'
 
 export async function totales() {
   return (await leerIndice()).totales
@@ -11,7 +11,7 @@ export async function ultimas(cantidad: number): Promise<Resumen[]> {
   return (await leerIndice()).brechas.slice(0, cantidad)
 }
 
-/** Las de mayor riesgo del último mes. Con el mismo riesgo, primero la más reciente. */
+/** Las de mayor riesgo del último año (graves.dias). Con el mismo riesgo, primero la más reciente. */
 export async function masGraves(): Promise<Resumen[]> {
   const desde = new Date(Date.now() - graves.dias * 864e5).toISOString().slice(0, 10)
   const { brechas } = await leerIndice()
@@ -31,10 +31,6 @@ export async function masGraves(): Promise<Resumen[]> {
   return mayores.concat(siguientes).slice(0, graves.cantidad)
 }
 
-export async function recientesPorRevision(cantidad: number): Promise<Entrada[]> {
-  return (await leerIndice()).porRevision().slice(0, cantidad)
-}
-
 export async function anios() {
   return (await leerIndice()).anios()
 }
@@ -44,6 +40,11 @@ export async function sectores() {
   return (await leerIndice()).sectores()
 }
 
+/** Alguna entidad tiene más de una brecha: sin eso, el filtro que las separa no sirve de nada. */
+export async function hayReiteradas() {
+  return (await leerIndice()).reiteradas().size > 0
+}
+
 /** Una URL con un sector que no existe debe dar 404. */
 export async function existeSector(clave?: string) {
   return !clave || (await sectores()).some((s) => claveSector(s) === clave)
@@ -51,10 +52,10 @@ export async function existeSector(clave?: string) {
 
 // Los textos normalizados solo se calculan una vez por ficha: cada pulsación del buscador los recorre.
 const textos = new WeakMap<Entrada, string>()
-function textoDe(b: Entrada) {
+function textoDe(b: Entrada, sector: string) {
   let texto = textos.get(b)
   if (texto === undefined) {
-    texto = normalizar([b.nombre, b.empresa, b.resumen, b.datos, b.titulo].join(' '))
+    texto = normalizar([b.nombre, b.empresa, b.resumen].join(' ')) + ' ' + textoAdicional(b, sector)
     textos.set(b, texto)
   }
   return texto
@@ -76,12 +77,13 @@ export async function filtrar({
   if (!riesgo && !sector && !reiteradas && !buscadas.length) return ordenar(origen, orden)
 
   const repetidas = reiteradas ? idx.reiteradas() : undefined
+  const sectorDe = (b: Entrada) => idx.entidades.get(b.empresa)!.sector
   const resultado = origen.filter(
     (b) =>
       (!riesgo || b.riesgo === riesgo) &&
-      (!sector || idx.entidades.get(b.empresa)!.sector === sector) &&
+      (!sector || sectorDe(b) === sector) &&
       (!repetidas || repetidas.has(b.empresa)) &&
-      contiene(textoDe(b), buscadas),
+      contiene(textoDe(b, sectorDe(b)), buscadas),
   )
   return ordenar(resultado, orden)
 }
@@ -90,32 +92,4 @@ export async function filtrar({
 export async function empresas(ids?: Set<string>): Promise<Empresa[]> {
   const ordenadas = (await leerIndice()).empresasOrdenadas()
   return ids ? ordenadas.filter((e) => ids.has(e.id)) : ordenadas
-}
-
-export async function ficha(id: string) {
-  const idx = await leerIndice()
-  const entrada = idx.porSlug.get(id)
-  if (!entrada) return null
-  const detalles = await leerDetalles()
-  const brecha = completarBrecha(entrada, detalles.porSlug.get(id)!)
-  return { brecha, total: idx.porEmpresa.get(entrada.empresa)!.length }
-}
-
-export async function historial(id: string) {
-  const idx = await leerIndice()
-  const empresa = idx.entidades.get(id)
-  const entradas = idx.porEmpresa.get(id)
-  if (!empresa || !entradas?.length) return null
-  const detalles = await leerDetalles()
-  const casos: Brecha[] = entradas.map((e) => completarBrecha(e, detalles.porSlug.get(e.slug)!))
-  // Los casos del mismo sector, del más cercano en el tiempo al más lejano.
-  const ref = entradas[0].fechaMs
-  const casosSector = (idx.porSector().get(empresa.sector) ?? []).toSorted(
-    (a, b) => Math.abs(a.fechaMs - ref) - Math.abs(b.fechaMs - ref) || (a.empresa < b.empresa ? -1 : 1),
-  )
-  return { ...empresa, casos, casosSector }
-}
-
-export async function indice() {
-  return leerIndice()
 }

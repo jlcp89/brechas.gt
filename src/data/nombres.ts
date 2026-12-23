@@ -2,7 +2,7 @@
 const masculino =
   /^(Archivo|Centro|Colegio|Congreso|Consejo|Fondo|Hospital|Instituto|Laboratorio|Ministerio|Organismo|Registro|Tribunal) /
 const femenino =
-  /^(Asociación|Contraloría|Corte|Dirección|Embajada|Fiscalía|Fundación|Municipalidad|Policía|Procuraduría|Secretaría|Superintendencia|Universidad) /
+  /^(Asociación|Contraloría|Corte|Dirección|Embajada|Fiscalía|Fundación|Municipalidad|Policía|Procuraduría|Secretaría|Superintendencia|Universidad) |^Digecam$/
 
 /** «el Ministerio de Trabajo», «la Universidad de San Carlos» o «Cemaco». */
 export const conArticulo = (nombre: string) =>

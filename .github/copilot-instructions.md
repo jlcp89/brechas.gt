@@ -4,5 +4,5 @@
 - Escribe los tests en e2e/*.test.ts con bun:test. Nada de dependencias nuevas.
 - Si la lógica que hay que probar está en un .astro, sácala a una función en src/data/ y que la página la use.
 - Cada arreglo lleva un test con el caso que fallaba.
-- Ejecuta los tests con bun test e2e/ antes de terminar.
+- Ejecuta los tests con `bun run datos && bun run build && bun run e2e` antes de terminar. `bun run e2e` los aísla; `bun test` a secas no.
 - Nombra los tests en español, describiendo el caso.

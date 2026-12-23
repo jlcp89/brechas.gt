@@ -26,9 +26,13 @@ const orientacionSib =
   'https://www.sib.gob.gt/atencion-al-usuario/orientacion-para-solicitudes-y-gestiones/'
 const diacoTarjetas =
   'https://agn.gt/diaco-instala-unidad-para-orientar-a-usuarios-de-tarjetas-de-credito'
+const diacoQueja = 'https://diaco.gob.gt/tramite-de-queja/'
 const estafas = 'https://agn.gt/pnc-fortalece-acciones-de-prevencion-ante-alertas-por-estafas-digitales/'
 const cui =
   'https://www.renap.gob.gt/sites/default/files/boletines-publicaciones/inforenap_163_-_08042021_-_que_es_el_cui.pdf'
+
+/** La línea 1574, para no repetirla: https://agn.gt/pnc-suma-mas-de-mil-782-capturas-por-extorsion */
+const lineaExtorsion = '[1574](tel:1574), la línea contra las extorsiones'
 
 const denunciar = (pruebas: string): Paso => [
   'Denuncia',
@@ -37,11 +41,11 @@ const denunciar = (pruebas: string): Paso => [
 
 export const guias: Record<Dato, Guia> = {
   dpi: {
-    titulo: 'Qué hago si se ha filtrado mi DPI o pasaporte',
+    titulo: 'Qué hago si se filtró mi DPI o pasaporte',
     descripcion:
       'Cómo vigilar si alguien usa tu DPI en Guatemala: historial crediticio gratis en la Superintendencia de Bancos, denuncia en el Ministerio Público y qué reclamar.',
     entrada: [
-      'Con tu nombre y tu número de DPI, alguien puede intentar pedir un préstamo, contratar un servicio o abrir una cuenta en tu lugar. Si también se ha filtrado la foto del documento, lo tiene más fácil.',
+      'Con tu nombre y tu número de DPI, alguien puede intentar pedir un préstamo, contratar un servicio o abrir una cuenta en tu lugar. Si también se filtró la foto del documento, lo tiene más fácil.',
       `El número del DPI es tu CUI: [te lo asignan al inscribir tu nacimiento y no cambia nunca](${cui}). Por eso lo más útil es vigilar si alguien lo usa.`,
     ],
     ahora: [
@@ -51,7 +55,11 @@ export const guias: Record<Dato, Guia> = {
       ],
       [
         'Pide tu historial crediticio',
-        `Muestra los créditos que hay a tu nombre. Lo da la [Superintendencia de Bancos](${historialSib}), es gratis y personal. Pide el usuario en tu banca en línea, si tu banco lo ofrece, o en persona y sin cita en la 15 avenida 7-18, zona 13, edificio Zepto, de lunes a viernes de 8:00 a 16:00, con tu DPI vigente y tu NIT. Repite la consulta pasados unos meses.`,
+        `Lo da la [Superintendencia de Bancos](${historialSib}), es gratis y personal. Se consulta en línea con un usuario, que puedes pedir en tu banca en línea, si tu banco lo ofrece, o en persona y sin cita en la 15 avenida 7-18, zona 13, edificio Zepto, de lunes a viernes de 8:00 a 16:00. Lleva tu DPI vigente y en buen estado y tu NIT.`,
+      ],
+      [
+        'Busca créditos que no sean tuyos',
+        'El historial muestra los préstamos y las tarjetas de crédito de los últimos cinco años que tienen a tu nombre los bancos, las financieras y las demás entidades que vigila la Superintendencia. Un crédito de una entidad que no le reporta puede no aparecer. Repite la consulta pasados unos meses.',
       ],
       [
         'Desconfía si te niegan un crédito sin motivo',
@@ -87,7 +95,7 @@ export const guias: Record<Dato, Guia> = {
     ],
   },
   cuenta: {
-    titulo: 'Qué hago si se ha filtrado mi cuenta bancaria',
+    titulo: 'Qué hago si se filtró mi cuenta bancaria',
     descripcion:
       'Qué pueden hacer con tu número de cuenta, por qué el mayor riesgo es una llamada falsa de «tu banco» y qué hacer si aparece un movimiento que no reconoces.',
     entrada: [
@@ -131,7 +139,7 @@ export const guias: Record<Dato, Guia> = {
       ],
     },
     innecesario: [
-      'No hace falta cambiar de cuenta solo porque se conozca el número. Plantéatelo si aparecen movimientos que no son tuyos.',
+      'No hace falta cambiar de cuenta solo porque se conozca el número. Considéralo si aparecen movimientos que no son tuyos.',
     ],
     fuentes: [
       ['Superintendencia de Bancos · Orientación para solicitudes y gestiones', orientacionSib],
@@ -140,16 +148,16 @@ export const guias: Record<Dato, Guia> = {
     ],
   },
   tarjeta: {
-    titulo: 'Qué hago si se ha filtrado mi tarjeta bancaria',
+    titulo: 'Qué hago si se filtró mi tarjeta bancaria',
     descripcion:
       'Cuándo hay que anular la tarjeta, cómo vigilar los cargos y a quién reclamar en Guatemala si aparece una compra que no hiciste: emisor, Diaco y Ministerio Público.',
     entrada: [
-      'Depende de lo que haya salido. Con el número completo, el vencimiento y el código de seguridad, alguien puede intentar comprar por internet.',
+      'Depende de lo que salió. Con el número completo, el vencimiento y el código de seguridad, alguien puede intentar comprar por internet.',
       'Con los cuatro últimos números no se puede pagar, pero sí hacer más creíble una llamada falsa de tu banco.',
     ],
     ahora: [
       [
-        'Anula la tarjeta si ha salido el número completo',
+        'Anula la tarjeta si salió el número completo',
         'Pide otra desde la aplicación del banco o por teléfono. Si no puedes hacerlo ahora, bloquéala: muchas aplicaciones dejan apagarla y encenderla.',
       ],
       ['Activa los avisos de cada compra', 'Así verás al momento un pago que no has hecho.'],
@@ -171,20 +179,21 @@ export const guias: Record<Dato, Guia> = {
       pasos: [
         [
           'Reclama al emisor por escrito',
-          'Llama para bloquear la tarjeta y presenta después el reclamo con los cargos que no reconoces. Pide que te respondan por escrito y guarda la constancia: la necesitarás si no hay acuerdo.',
+          'Llama para bloquear la tarjeta y presenta después el reclamo con los cargos que no reconoces. El emisor tiene 15 días para responderte por escrito. Guarda la constancia: la necesitarás si no hay acuerdo.',
         ],
         [
           'Acude a la Diaco si no llegan a un acuerdo',
-          `Tiene una [unidad para usuarios de tarjetas de crédito](${diacoTarjetas}), creada por la Ley de Tarjeta de Crédito. Atiende en sus sedes, en [diaco.gob.gt](https://diaco.gob.gt/) y en el teléfono [1544](tel:1544). Antes tienes que haber reclamado al emisor.`,
+          `Tiene una [unidad para usuarios de tarjetas de crédito](${diacoTarjetas}), creada por la Ley de Tarjetas de Crédito. Antes tienes que haber reclamado al emisor. Presenta la queja [en su página](${diacoQueja}), en el [1544](tel:1544) o en una de sus sedes. En los cinco días hábiles siguientes, envía a la dirección que indica esa página el número de queja, una copia de tu DPI, el estado de cuenta y la constancia de tu reclamo.`,
         ],
         denunciar('Lleva el estado de cuenta con los cargos marcados y tu reclamo al emisor.'),
       ],
     },
     innecesario: [
-      'Si lo que ha salido es una tarjeta de puntos o de cliente, no hay que anular nada en el banco.',
+      'Si lo que salió es una tarjeta de puntos o de cliente, no hay que anular nada en el banco.',
       'No hace falta cambiar de cuenta: la tarjeta nueva llevará otro número.',
     ],
     fuentes: [
+      ['Diaco · Trámite de queja', diacoQueja],
       ['AGN · Unidad de la Diaco para usuarios de tarjetas de crédito', diacoTarjetas],
       [
         'Prensa Libre · Primeras quejas ante la Diaco por cargos no reconocidos',
@@ -194,9 +203,9 @@ export const guias: Record<Dato, Guia> = {
     ],
   },
   contrasena: {
-    titulo: 'Qué hago si se ha filtrado mi contraseña',
+    titulo: 'Qué hago si se filtró mi contraseña',
     descripcion:
-      'Dónde hay que cambiarla primero, por qué no basta con añadir un número y cómo proteger tus otras cuentas con un gestor, doble factor y claves de acceso.',
+      'Dónde cambiarla primero, por qué no basta con añadir un número y cómo proteger tus otras cuentas con un gestor, la verificación en dos pasos y las llaves de acceso.',
     entrada: [
       'El riesgo no está solo en esa página. Quien consigue tu correo y tu contraseña los prueba en muchas otras: el correo, las redes, las tiendas.',
       'Que la entidad diga que estaba cifrada ayuda, pero no lo resuelve. Si era corta o común, se puede averiguar.',
@@ -207,7 +216,7 @@ export const guias: Record<Dato, Guia> = {
         'Escribe tú la dirección. No uses el enlace de un mensaje, aunque parezca el aviso oficial.',
       ],
       [
-        'Cámbiala donde la repitieras',
+        'Cámbiala donde también la usabas',
         'Empieza por tu correo electrónico. Quien entra en él puede pedir una contraseña nueva en casi todas las demás cuentas.',
       ],
       [
@@ -223,7 +232,7 @@ export const guias: Record<Dato, Guia> = {
         'Aunque alguien tenga tu contraseña, le faltará el segundo paso. Mejor con una aplicación o una llave física que con un SMS, pero con un SMS ya es mucho mejor que sin nada.',
       ],
       [
-        'Prueba las claves de acceso',
+        'Prueba las llaves de acceso',
         'En inglés se llaman «passkeys». Entras con la huella, la cara o el PIN del celular y [no hay contraseña que robar](https://www.incibe.es/ciudadania/blog/passkeys-inicia-sesion-sin-contrasenas-de-forma-segura). Cada vez más páginas las ofrecen en los ajustes de seguridad.',
       ],
     ],
@@ -246,7 +255,7 @@ export const guias: Record<Dato, Guia> = {
       ],
     },
     innecesario: [
-      'No escribas tu contraseña en una página que prometa decirte si se ha filtrado. Para saber en qué filtraciones conocidas aparece tu correo, usa [Have I Been Pwned](https://haveibeenpwned.com/), que es gratis y está en inglés.',
+      'No escribas tu contraseña en una página que prometa decirte si se filtró. Para saber en qué filtraciones conocidas aparece tu correo, usa [Have I Been Pwned](https://haveibeenpwned.com/), que es gratis y está en inglés.',
     ],
     fuentes: [
       [
@@ -260,9 +269,9 @@ export const guias: Record<Dato, Guia> = {
     ],
   },
   contacto: {
-    titulo: 'Qué hago si se ha filtrado mi teléfono, correo o dirección',
+    titulo: 'Qué hago si se filtró mi teléfono, correo o dirección',
     descripcion:
-      'Cómo reconocer las llamadas, los mensajes y los correos falsos que llegan tras una filtración, y qué hacer si te quedas sin señal o ya has dado tus datos.',
+      'Cómo reconocer las llamadas, los mensajes y los correos falsos que llegan tras una filtración, y qué hacer si te quedas sin señal o ya diste tus datos.',
     entrada: [
       'Es lo que más se filtra y lo que más se usa para engañar. El mensaje falso puede llevar tu nombre, tu dirección o tu última compra y parecer auténtico.',
     ],
@@ -272,7 +281,7 @@ export const guias: Record<Dato, Guia> = {
         'Que sepan tu nombre, tu dirección o lo que compraste no prueba nada: pueden haberlo sacado de la filtración.',
       ],
       [
-        'No pulses el enlace',
+        'No abras el enlace',
         'Abre tú la aplicación o escribe tú la dirección de la página. Si el aviso es cierto, lo verás allí.',
       ],
       [
@@ -281,11 +290,11 @@ export const guias: Record<Dato, Guia> = {
       ],
       [
         'Si te quedas sin señal sin motivo, actúa rápido',
-        'Alguien puede haber conseguido [un duplicado de tu SIM](https://www.incibe.es/ciudadania/blog/por-que-un-ciberdelincuente-le-interesa-duplicar-tu-tarjeta-sim) para recibir tus SMS. Llama a tu operador desde otro teléfono y después a tu banco.',
+        'Alguien puede haber conseguido [un duplicado de tu SIM](https://www.incibe.es/ciudadania/blog/por-que-un-ciberdelincuente-le-interesa-duplicar-tu-tarjeta-sim) para recibir tus SMS. Llama a tu compañía telefónica desde otro teléfono y después a tu banco.',
       ],
       [
         'Quita los SMS de tus cuentas importantes',
-        'Si el correo o el banco te dejan verificar el acceso con una aplicación o una clave de acceso, úsala en lugar del SMS. En WhatsApp, activa la verificación en dos pasos.',
+        'Si el correo o el banco te dejan verificar el acceso con una aplicación o una llave de acceso, úsala en lugar del SMS. En WhatsApp, activa la verificación en dos pasos.',
       ],
       [
         'No pagues por paquetes ni premios que no esperas',
@@ -293,19 +302,19 @@ export const guias: Record<Dato, Guia> = {
       ],
     ],
     usado: {
-      titulo: 'Si ya has pulsado o has dado datos',
+      titulo: 'Si ya abriste el enlace o diste datos',
       pasos: [
         ['Datos del banco', 'Llama a tu banco, bloquea la tarjeta y revisa los movimientos.'],
         [
           'Una contraseña',
-          'Cámbiala ahora mismo en esa página y en las que la repitieras. Tienes los pasos en [la guía de contraseñas](/guias/contrasena/).',
+          'Cámbiala ahora mismo en esa página y en las que también la usabas. Tienes los pasos en [la guía de contraseñas](/guias/contrasena/).',
         ],
         [
           'Guarda las pruebas',
           'Haz capturas del mensaje, del número y de la página antes de borrar o bloquear nada.',
         ],
         denunciar(
-          'Si te están extorsionando o necesitas ayuda en el momento, llama al [110](tel:110) de la PNC.',
+          `Si te están extorsionando, llama al ${lineaExtorsion}. Si necesitas ayuda en el momento, al [110](tel:110) de la PNC.`,
         ),
       ],
     },
@@ -322,7 +331,7 @@ export const guias: Record<Dato, Guia> = {
     ],
   },
   salud: {
-    titulo: 'Qué hago si se han filtrado mis datos de salud',
+    titulo: 'Qué hago si se filtraron mis datos de salud',
     descripcion:
       'Qué preguntar al hospital, al laboratorio o a la aseguradora, qué hacer si te amenazan con publicar tu expediente y qué protege la ley en Guatemala.',
     entrada: [
@@ -331,12 +340,12 @@ export const guias: Record<Dato, Guia> = {
     ],
     ahora: [
       [
-        'Pregunta qué ha salido exactamente',
+        'Pregunta qué salió exactamente',
         'No es lo mismo una cita que un informe o una imagen. Puedes usar [el texto que hemos preparado](/guias/#preguntar) y pedir que te digan qué documentos tuyos están afectados.',
       ],
       [
         'No pagues si te amenazan',
-        `Pagar no garantiza que borren nada. Guarda el mensaje, no contestes y denuncia en el [Ministerio Público](${denunciaMp}) o en el [110](tel:110) de la PNC.`,
+        `Pagar no garantiza que borren nada. Guarda el mensaje, no contestes y denuncia en el [Ministerio Público](${denunciaMp}) o en el ${lineaExtorsion}. Si estás en peligro, llama al [110](tel:110) de la PNC.`,
       ],
       [
         'Comprueba las citas, los cobros y los resultados',
@@ -362,7 +371,7 @@ export const guias: Record<Dato, Guia> = {
       ],
     },
     innecesario: [
-      'No tienes que cambiar de médico ni de seguro por la filtración. Lo que ya ha salido no vuelve atrás por irte.',
+      'No tienes que cambiar de médico ni de seguro por la filtración. Lo que ya salió no vuelve atrás por irte.',
     ],
     fuentes: [
       ['Ley de Acceso a la Información Pública, artículos 9 y 31 (PDF)', leyAcceso],

@@ -11,6 +11,10 @@ declare module 'cloudflare:workers' {
   export const waitUntil: (tarea: Promise<unknown>) => void
 }
 
+declare module 'virtual:ataques-sin-ficha' {
+  export const sinFicha: import('./data/ataques').SinFicha[]
+}
+
 declare module 'virtual:registro-estatico' {
   export type BrechaEstatica = import('./data/registro').Brecha & {
     sector: string
@@ -23,10 +27,16 @@ declare module 'virtual:registro-estatico' {
     deteccion: string | null
     aviso: string
     privacidad: string | null
+    /** Día en que la ficha apareció en el registro. */
+    publicada: string
+    /** Lo que se corrigió después, del último cambio al primero. */
+    cambios: [dia: string, motivo: string][]
   }
   export type EmpresaEstatica = import('./data/registro').Distintivos & {
     id: string
     nombre: string
+    /** Como se la conoce, si no es por su nombre: «USAC», «Mintrab». */
+    sigla: string | null
     sector: string
     /** Correo que publica la entidad para pedirle información o hacer consultas sobre datos personales. */
     privacidad: string | null

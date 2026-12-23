@@ -1,6 +1,6 @@
 import { cfAsincrono, lanzarCf } from './cf.mjs'
 import { config } from './config.mjs'
-import { agrupar, citar } from './leer-aviso.mjs'
+import { agrupar, citar, limpiar } from './leer-aviso.mjs'
 import { createDecipheriv, privateDecrypt, createPublicKey } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -83,7 +83,11 @@ avisos.sort((a, b) => a.enviado - b.enviado)
 const grupos = agrupar(avisos).map((aviso) => ({ ...aviso, motivos: sospechas(aviso.texto) }))
 for (const name of errores) console.error(name + ': aviso ilegible')
 
-if (opciones.json) process.stdout.write(JSON.stringify(grupos))
+const limpio = (aviso) => ({ ...aviso, texto: limpiar(aviso.texto) })
+if (opciones.json)
+  process.stdout.write(
+    JSON.stringify(grupos.map((g) => ({ ...limpio(g), repetidos: g.repetidos.map(limpio) }))),
+  )
 else mostrar()
 
 function mostrar() {

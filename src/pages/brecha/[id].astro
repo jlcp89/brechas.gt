@@ -3,6 +3,7 @@ import { brechas } from 'virtual:registro-estatico'
 import Layout from '../../components/Layout.astro'
 import '../../styles/articulo.css'
 import '../../styles/ayuda.css'
+import Citar from '../../components/Citar.astro'
 import Compartir from '../../components/Compartir.astro'
 import Etiquetas from '../../components/Etiquetas.astro'
 import Externo from '../../components/Externo.astro'
@@ -38,6 +39,7 @@ const plazo = frasePlazo(b)
 
 <Layout
   title={tituloBrecha(b)}
+  published={b.publicada}
   modified={b.revision}
   description={descripcionBrecha(b)}
   article={{ headline: b.titulo, company: nombre, url, sources: b.fuentes.map(([, href]) => href).filter(Boolean) }}
@@ -54,12 +56,12 @@ const plazo = frasePlazo(b)
       </a>
       <Etiquetas empresa={b} porConfirmar={!!b.revisar} enlaces />
       <span>
-        Aviso del <time datetime={b.fecha}>{fecha(b.fecha)}</time>
+        Se hizo público el <time datetime={b.fecha}>{fecha(b.fecha)}</time>
       </span>
     </div>
     <h1>{b.titulo}</h1>
     <div class="rating">
-      Riesgo estimado <Riesgo nivel={b.riesgo} /> <a href="/criterios/#riesgo">¿Cómo lo valoramos?</a>
+      Riesgo estimado <Riesgo nivel={b.riesgo} etiqueta={false} /> <a href="/criterios/#riesgo">¿Cómo lo valoramos?</a>
     </div>
     <h2>Qué pasó</h2>
     <p>{b.hechos}</p>
@@ -102,11 +104,28 @@ const plazo = frasePlazo(b)
         <li>{href ? <Externo href={href}>{label}</Externo> : label}</li>
       ))}
     </ul>
+    {b.cambios.length > 0 && (
+      <>
+        <h2 id="cambios">Cambios en esta ficha</h2>
+        <ul>
+          {b.cambios.map(([dia, motivo]) => (
+            <li>
+              <time datetime={dia}>{fecha(dia)}</time>: {motivo}
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
     <Mia id={b.empresa} />
     <a class="history" href={url}>
-      Historial {deEntidad(nombre)} · {count} {count === 1 ? 'brecha' : 'brechas'} <Icon name="arrow" />
+      Historial {deEntidad(nombre)}&nbsp;· {count} {count === 1 ? 'brecha' : 'brechas'} <Icon name="arrow" />
     </a>
-    <p class="note">Última revisión de la ficha: <time datetime={b.revision}>{fecha(b.revision)}</time>.</p>
+    <Citar titulo={b.titulo} ruta={`/brecha/${b.slug}/`} revision={b.revision} />
+    <p class="note">
+      Publicamos esta ficha el <time datetime={b.publicada}>{fecha(b.publicada)}</time>. Última revisión:{' '}
+      <time datetime={b.revision}>{fecha(b.revision)}</time>. Si algo no es correcto,{' '}
+      <a href="/aviso-legal/#correcciones">pide una corrección</a>.
+    </p>
     <p class="note">
       Ver <a href={ruta('brechas', { anio: b.fecha.slice(0, 4) })}>brechas de {b.fecha.slice(0, 4)}</a>,{' '}
       <a href={ruta('brechas', { riesgo: b.riesgo })}>brechas de riesgo {b.riesgo.toLowerCase()}</a> o{' '}

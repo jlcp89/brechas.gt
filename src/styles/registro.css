@@ -134,7 +134,6 @@
 .search input::-webkit-search-cancel-button {
   display: none;
 }
-.search kbd,
 #borrar {
   display: grid;
   place-items: center;
@@ -143,17 +142,7 @@
   border-radius: 5px;
   flex-shrink: 0;
 }
-.search kbd {
-  font: 13px var(--sans);
-  border: 1px solid #e0dfdd;
-  color: #717171;
-  background: #f8f8f7;
-}
-.search:has(input:not(:placeholder-shown)) kbd,
 .search:has(input:placeholder-shown) #borrar {
-  display: none;
-}
-.search:focus-within kbd {
   visibility: hidden;
 }
 #borrar::after {
@@ -769,6 +758,8 @@ input[type='checkbox'] {
     margin: 0;
     border-radius: 11px;
     background: #d9d8d6;
+    /* Sin borde, el interruptor apagado apenas se distingue del fondo. */
+    box-shadow: inset 0 0 0 1px #87878a;
     cursor: pointer;
     transition: background 0.2s var(--ease-out);
   }
@@ -785,6 +776,7 @@ input[type='checkbox'] {
   }
   #filtros .opcion input:checked {
     background: var(--ink);
+    box-shadow: none;
   }
   #filtros .opcion input:checked::after {
     translate: 14px 0;

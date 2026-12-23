@@ -1,0 +1,59 @@
+import { beforeAll, describe, expect, test } from 'bun:test'
+import { $, delServidor } from './navegador'
+
+type Ficha = { id: string; url: string; fuentes: { titulo: string; url: string }[] }
+let fichas: Ficha[]
+let csv: string
+const pedir = (ruta: string) => Bun.fetch(process.env.E2E_URL + ruta)
+
+/** Las celdas de un CSV con las reglas de la RFC 4180. */
+function leerCsv(texto: string) {
+  const filas: string[][] = [[]]
+  for (const [, citada, simple, fin] of texto.matchAll(/(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n)/g)) {
+    filas.at(-1)!.push(citada?.replaceAll('""', '"') ?? simple)
+    if (fin !== ',') filas.push([])
+  }
+  return filas.slice(0, -1)
+}
+
+beforeAll(async () => {
+  fichas = ((await (await pedir('/datos/brechas.json')).json()) as { brechas: Ficha[] }).brechas
+  csv = await (await pedir('/datos/brechas.csv')).text()
+})
+
+describe('descarga de los datos', () => {
+  test('lleva todas las fichas de la lista, en el mismo orden', async () => {
+    const lista = [...(await delServidor('/brechas/')).querySelectorAll('#resultados a.row')]
+    expect(fichas.map((b) => `/brecha/${b.id}/`)).toEqual(lista.map((a) => a.getAttribute('href')!))
+  })
+
+  test('cada una lleva las fuentes que enlaza su página', async () => {
+    for (const { id, url, fuentes } of fichas) {
+      const pagina = await delServidor(`/brecha/${id}/`)
+      expect($('link[rel="canonical"]', pagina).getAttribute('href')).toBe(url)
+      const enlaces = [...pagina.querySelectorAll('.sources a')].map((a) => a.getAttribute('href')!)
+      expect(fuentes.map((f) => f.url).filter(Boolean)).toEqual(enlaces)
+    }
+  })
+
+  test('la hoja de cálculo tiene las mismas fichas y Excel lee sus tildes', async () => {
+    const bytes = await (await pedir('/datos/brechas.csv')).bytes()
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
+    const [columnas, ...filas] = leerCsv(csv.replace(/^\ufeff/, ''))
+    expect(columnas).toContain('se_hizo_publico')
+    expect(filas.map((fila) => fila[0])).toEqual(fichas.map((b) => b.id))
+    for (const fila of filas) expect(fila).toHaveLength(columnas.length)
+  })
+
+  test('ninguna celda empieza como una fórmula', () => {
+    for (const celda of leerCsv(csv.replace(/^\ufeff/, '')).flat())
+      expect(celda).not.toMatch(/^[=+\-@\t]/)
+  })
+
+  test('los criterios explican cómo descargarlos y que el registro es parcial', async () => {
+    const criterios = await delServidor('/criterios/')
+    for (const ruta of ['/datos/brechas.csv', '/datos/brechas.json'])
+      expect($(`a[href="${ruta}"][download]`, criterios)).not.toBeNull()
+    expect($('#usar + p', criterios).textContent).toContain('no sirve')
+  })
+})

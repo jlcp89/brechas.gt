@@ -12,8 +12,9 @@ export interface Entidad extends Distintivos {
 
 export interface Entrada extends Resumen {
   revision: string
+  /** Datos con guía propia que se dan por expuestos, como «dpi,contacto». */
+  expuestos: string
   slug: string
-  fechaMs: number
 }
 
 export interface Detalle {
@@ -28,17 +29,14 @@ export interface Indice {
   /** De la más reciente a la más antigua (mismo día: primero la última añadida). */
   brechas: Entrada[]
   entidades: Map<string, Entidad>
-  porSlug: Map<string, Entrada>
   porEmpresa: Map<string, Entrada[]>
   totales: { brechas: number; empresas: number; revision: string }
   // Vistas derivadas perezosas: solo se construyen si el isolate sirve una ruta que las necesita.
-  porSector: () => Map<string, Entrada[]>
   porAnio: () => Map<string, Entrada[]>
   reiteradas: () => Set<string>
   empresasOrdenadas: () => Empresa[]
   anios: () => string[]
   sectores: () => string[]
-  porRevision: () => Entrada[]
 }
 
 export interface Detalles {
@@ -62,6 +60,7 @@ type FilaIndice = [
   datos: string,
   revision: string,
   revisar: string | null,
+  expuestos: string,
 ]
 type FilaDetalle = [id: string, hechos: string, respuesta: string, consejo: string]
 type FilaFuente = [id: string, titulo: string, url: string]
@@ -85,12 +84,12 @@ interface Comprobacion {
 
 const intervaloSuave = 15 * 60_000
 const intervaloDuro = 60 * 60_000
-const formato = '1'
+const formato = '2'
 const alfabetico = new Intl.Collator('es').compare
 const ultimaMigracion =
   "SELECT id || ' ' || applied_at version FROM d1_migrations ORDER BY id DESC LIMIT 1"
 const sqlBrechas =
-  'SELECT rowid, empresa, fecha, riesgo, resumen, titulo, hechos, datos, respuesta, consejo, revision, revisar FROM brechas'
+  'SELECT rowid, empresa, fecha, riesgo, resumen, titulo, hechos, datos, respuesta, consejo, revision, revisar, expuestos FROM brechas'
 const sqlEmpresas = 'SELECT id, nombre, sector, publica, participacion_publica FROM empresas'
 const sqlFuentes = 'SELECT empresa, fecha, orden, titulo, url FROM fuentes'
 
@@ -166,7 +165,7 @@ function comprobar() {
   return comprobando
 }
 
-/** Versión de los datos. Un cambio tarda cinco minutos en verse y, si no hay visitas, quince como máximo. */
+/** Versión de los datos. Se comprueba cada quince minutos y KV la guarda otros quince: un cambio tarda hasta media hora en verse. */
 export async function version() {
   const edad = () => Date.now() - (comprobacion?.hora ?? 0)
   // En desarrollo, los cambios se ven al momento.
@@ -177,7 +176,7 @@ export async function version() {
         const guardada = await recuperar<Comprobacion>('version')
         if (guardada && guardada.hora > (comprobacion?.hora ?? 0)) comprobacion = guardada
         if (edad() > intervaloDuro) {
-          // Si la base de datos no responde, sirve la última copia conocida y lo reintenta en cinco minutos.
+          // Si la base de datos no responde, sirve la última copia conocida y lo reintenta en quince minutos.
           await comprobar().catch((error) => {
             if (!comprobacion) throw error
             comprobacion = { ...comprobacion, hora: Date.now() }
@@ -195,7 +194,10 @@ export async function version() {
   return comprobacion!.version
 }
 
-type FilaBrechaDB = Omit<Brecha, keyof Distintivos | 'nombre' | 'fuentes'> & { rowid: number }
+type FilaBrechaDB = Omit<Brecha, keyof Distintivos | 'nombre' | 'fuentes'> & {
+  rowid: number
+  expuestos: string
+}
 interface FilaFuenteDB {
   empresa: string
   fecha: string
@@ -245,6 +247,7 @@ function cargarDesdeDB() {
           b.datos,
           b.revision,
           b.revisar,
+          b.expuestos,
         ]),
       }
       const detalle: CopiaDetalle = {
@@ -269,12 +272,13 @@ function construirIndice(copia: CopiaIndice): Indice {
     entidades.set(id, { id, nombre, sector, publica, participacion_publica })
 
   const brechas: Entrada[] = new Array(copia.b.length)
-  const porSlug = new Map<string, Entrada>()
   const porEmpresa = new Map<string, Entrada[]>()
   let ultimaRevision = ''
 
   for (let i = 0; i < copia.b.length; i++) {
-    const [empresa, fecha, riesgo, resumen, titulo, datos, revision, revisar] = copia.b[i]
+    // Entre el despliegue y la publicación de los datos, KV aún guarda la copia anterior, sin «expuestos».
+    const [empresa, fecha, riesgo, resumen, titulo, datos, revision, revisar, expuestos = ''] =
+      copia.b[i]
     const entidad = entidades.get(empresa)!
     const id = empresa + '-' + fecha
     const entrada: Entrada = {
@@ -289,11 +293,10 @@ function construirIndice(copia: CopiaIndice): Indice {
       datos,
       revision,
       revisar,
+      expuestos,
       slug: id,
-      fechaMs: Date.parse(fecha),
     }
     brechas[i] = entrada
-    porSlug.set(id, entrada)
     if (revision > ultimaRevision) ultimaRevision = revision
 
     let listaEmpresa = porEmpresa.get(empresa)
@@ -301,13 +304,11 @@ function construirIndice(copia: CopiaIndice): Indice {
     listaEmpresa.push(entrada)
   }
 
-  let cacheSector: Map<string, Entrada[]> | undefined
   let cacheAnio: Map<string, Entrada[]> | undefined
   let cacheReiteradas: Set<string> | undefined
   let cacheEmpresas: Empresa[] | undefined
   let cacheAnios: string[] | undefined
   let cacheSectores: string[] | undefined
-  let cacheRevision: Entrada[] | undefined
 
   const porAnio = () => {
     if (!cacheAnio) {
@@ -326,21 +327,8 @@ function construirIndice(copia: CopiaIndice): Indice {
     version: copia.v,
     brechas,
     entidades,
-    porSlug,
     porEmpresa,
     totales: { brechas: brechas.length, empresas: porEmpresa.size, revision: ultimaRevision },
-    porSector: () => {
-      if (!cacheSector) {
-        cacheSector = new Map()
-        for (const b of brechas) {
-          const sector = entidades.get(b.empresa)!.sector
-          let lista = cacheSector.get(sector)
-          if (!lista) cacheSector.set(sector, (lista = []))
-          lista.push(b)
-        }
-      }
-      return cacheSector
-    },
     porAnio,
     reiteradas: () => {
       if (!cacheReiteradas) {
@@ -372,10 +360,6 @@ function construirIndice(copia: CopiaIndice): Indice {
       (cacheSectores ??= [
         ...new Set([...porEmpresa.keys()].map((id) => entidades.get(id)!.sector)),
       ].sort(alfabetico)),
-    porRevision: () =>
-      (cacheRevision ??= brechas.toSorted((a, b) =>
-        a.revision < b.revision ? 1 : a.revision > b.revision ? -1 : 0,
-      )),
   }
 }
 
@@ -458,8 +442,4 @@ export async function leerDetalles(): Promise<Detalles> {
     })
   }
   return cargandoDetalles
-}
-
-export function completarBrecha(entrada: Entrada, detalle: Detalle): Brecha {
-  return { ...entrada, ...detalle }
 }

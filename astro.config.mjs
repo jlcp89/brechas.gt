@@ -5,11 +5,12 @@ import { leerRegistro } from './scripts/registro.mjs'
 import { defineConfig, passthroughImageService } from 'astro/config'
 import cloudflare from '@astrojs/cloudflare'
 import { codigoTransiciones } from './src/data/transiciones.ts'
-import { normalizar } from './src/data/busqueda.ts'
+import { atacadasSinFicha } from './src/data/ataques.ts'
+import { textoAdicional } from './src/data/busqueda.ts'
 import { detallar } from './src/data/detalle.ts'
 import { leerDatos } from './src/data/guias.ts'
 import { rutaMosaico } from './src/data/mosaico.ts'
-import { riesgos } from './src/data/registro.ts'
+import { riesgos, slug } from './src/data/registro.ts'
 import { direccion } from './src/data/sitio.ts'
 
 const hashTransiciones = 'sha256-' + createHash('sha256').update(codigoTransiciones).digest('base64')
@@ -28,18 +29,13 @@ function registroEstaticoPlugin() {
     load(origen) {
       if (origen !== resuelto) return
       if (!cache) {
-        const { brechas: brechasRaw, empresas: empresasRaw, fuentes: fuentesRaw } = leerRegistro()
+        const { brechas: brechasRaw, empresas: empresasRaw, altas, ...registro } = leerRegistro()
         const entidades = new Map(empresasRaw.map((e) => [e.id, e]))
-        const fuentesPorSlug = new Map()
-        for (const f of fuentesRaw) {
-          const k = f.empresa + '-' + f.fecha
-          let lista = fuentesPorSlug.get(k)
-          if (!lista) fuentesPorSlug.set(k, (lista = []))
-          lista.push([f.titulo, f.url])
-        }
+        const fuentes = Map.groupBy(registro.fuentes, slug)
+        const cambios = Map.groupBy(registro.cambios, slug)
         const brechas = brechasRaw.map((b) => {
           const e = entidades.get(b.empresa)
-          const s = b.empresa + '-' + b.fecha
+          const s = slug(b)
           return {
             empresa: b.empresa,
             nombre: e.nombre,
@@ -63,7 +59,9 @@ function registroEstaticoPlugin() {
             aviso: b.aviso ?? b.fecha,
             privacidad: e.privacidad,
             slug: s,
-            fuentes: fuentesPorSlug.get(s) ?? [],
+            fuentes: (fuentes.get(s) ?? []).map((f) => [f.titulo, f.url]),
+            publicada: altas.get(s),
+            cambios: (cambios.get(s) ?? []).map((c) => [c.dia, c.motivo]),
           }
         })
         const indiceEmpresa = new Map(empresasRaw.map((e, i) => [e.id, i]))
@@ -74,7 +72,7 @@ function registroEstaticoPlugin() {
             b.fecha,
             riesgos.indexOf(b.riesgo),
             b.resumen,
-            normalizar(b.datos + ' ' + b.titulo),
+            textoAdicional({ ...b, expuestos: b.expuestos.join() }, b.sector),
             b.revisar ? 1 : 0,
             detallar(b.datos, b.expuestos),
           ]),
@@ -83,6 +81,17 @@ function registroEstaticoPlugin() {
       }
       return cache
     },
+  }
+}
+
+// Los ataques sin ficha, en pocas palabras: el buscador los propone y así no carga la lista completa.
+function ataquesSinFichaPlugin() {
+  const id = 'virtual:ataques-sin-ficha'
+  return {
+    name: 'ataques-sin-ficha',
+    resolveId: (origen) => (origen === id ? '\0' + id : undefined),
+    load: (origen) =>
+      origen === '\0' + id ? `export const sinFicha = ${JSON.stringify(atacadasSinFicha())}` : undefined,
   }
 }
 
@@ -140,7 +149,7 @@ export default defineConfig({
   ],
   build: { inlineStylesheets: 'never' },
   vite: {
-    plugins: [registroEstaticoPlugin(), sinModulePreloadPlugin()],
+    plugins: [registroEstaticoPlugin(), ataquesSinFichaPlugin(), sinModulePreloadPlugin()],
     build: { assetsInlineLimit: 0, modulePreload: false },
     define: {
       'import.meta.env.BRECHAS_BUILD': JSON.stringify(Date.now().toString(36)),

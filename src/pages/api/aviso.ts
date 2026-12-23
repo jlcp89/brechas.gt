@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro'
 import { env } from 'cloudflare:workers'
 import { entretener, esGuion, permitir } from '../../data/abuso'
+import { bytes } from '../../data/aviso'
 import { esPersona } from '../../data/turnstile'
 
 export const prerender = false
@@ -18,9 +19,8 @@ export const ALL: APIRoute = async ({ request, url }) => {
   }
   if (request.headers.get('origin') !== url.origin) return response(403)
   if (request.headers.get('content-type') !== 'application/octet-stream') return response(415)
-  // 384 bytes of wrapped key + 12 of IV + 16 of tag + 20–9000 of UTF-8.
   const size = Number(request.headers.get('content-length'))
-  if (!Number.isInteger(size) || size < 432 || size > 9412) return response(413)
+  if (!Number.isInteger(size) || size < bytes.minimo || size > bytes.maximo) return response(413)
   const codigo = request.headers.get('x-turnstile')
   if (!codigo || codigo.length > 2048) return response(403)
   try {

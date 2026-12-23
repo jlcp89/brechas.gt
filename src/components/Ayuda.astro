@@ -4,7 +4,7 @@ import Icon from './Icon.astro'
 import { datos, datosConGuia } from '../data/guias'
 
 const paginas = [
-  ['/mis-empresas/', 'Mis entidades', 'Marca dónde tienes datos y mira cuáles se pueden juntar.'],
+  ['/mis-empresas/', 'Mis entidades', 'Marca dónde tienes datos y mira cuáles pudieron salir.'],
   ['/guias/#preguntar', 'Pregunta qué tienen de ti', 'Un texto listo para una institución pública o una empresa.'],
   ['/estandares/', 'Estándares internacionales', 'Qué dice la ley en Guatemala y qué se pide en otros países.'],
   ['/avisar/', 'Avisar de una brecha', 'Un formulario cifrado, sin dar tu nombre ni tu correo.'],
@@ -12,8 +12,8 @@ const paginas = [
 ---
 
 <section class="tus-datos" aria-labelledby="tus-datos">
-  <h2 id="tus-datos">¿Se han filtrado tus datos?</h2>
-  <p>Elige qué ha salido y te decimos qué hacer primero.</p>
+  <h2 id="tus-datos">¿Se filtraron tus datos?</h2>
+  <p>Elige qué salió y te decimos qué hacer primero.</p>
   <ul class="guias-portada">
     {datos.map((d) => (
       <li>

@@ -4,7 +4,7 @@ import { enCuantas } from '../src/data/guias'
 import { aEntidad, conArticulo, deEntidad, iniciales } from '../src/data/nombres'
 import { frasePlazo } from '../src/data/plazos'
 import { correo, solicitudPrivada, solicitudPublica } from '../src/data/pregunta'
-import { resumirHistorial, tituloBrecha } from '../src/data/textos'
+import { resumirHistorial, tituloBrecha, tituloEmpresa } from '../src/data/textos'
 
 describe('nombres de las entidades', () => {
   test('las instituciones llevan artículo y las marcas, no', () => {
@@ -14,6 +14,8 @@ describe('nombres de las entidades', () => {
     expect(aEntidad('Laboratorio Nacional de Salud')).toBe('al Laboratorio Nacional de Salud')
     expect(conArticulo('Corte de Constitucionalidad')).toBe('la Corte de Constitucionalidad')
     expect(aEntidad('Embajada de México')).toBe('a la Embajada de México')
+    expect(conArticulo('Digecam')).toBe('la Digecam')
+    expect(deEntidad('Digecam')).toBe('de la Digecam')
   })
 
   test('una marca que empieza como una institución no se confunde con ella', () => {
@@ -34,19 +36,39 @@ describe('nombres de las entidades', () => {
       'El Ministerio de Trabajo registra',
     )
   })
+
+  test('el título no habla de una brecha de datos si no consta que salieran', () => {
+    const abril = { fecha: '2026-04-27', nombre: 'Universidad de San Carlos' }
+    expect(tituloBrecha({ ...abril, resumen: 'Sin datos personales confirmados' })).toBe(
+      'Brecha de la Universidad de San Carlos (abril de 2026)',
+    )
+    expect(tituloBrecha({ ...abril, resumen: 'DPI, salario y datos bancarios de su personal' })).toBe(
+      'Brecha de datos de la Universidad de San Carlos (abril de 2026)',
+    )
+  })
+
+  test('el historial lleva la sigla con la que se busca a la institución', () => {
+    expect(tituloEmpresa('Universidad de San Carlos', 'USAC')).toContain(
+      'de la Universidad de San Carlos (USAC)',
+    )
+    expect(tituloEmpresa('Cemaco', null)).toBe('Historial de brechas de seguridad de Cemaco')
+  })
 })
 
-describe('días hasta el aviso', () => {
-  test('un aviso del mismo día no dice que pasaron 0 días', () => {
+describe('días hasta que se hizo público', () => {
+  test('un caso conocido el mismo día no dice que pasaron 0 días', () => {
     const dia = '2026-04-27'
     expect(frasePlazo({ incidente: dia, deteccion: null, aviso: dia })).toBe(
-      'El aviso llegó el mismo día del incidente.',
+      'El caso se hizo público el mismo día del incidente.',
+    )
+    expect(frasePlazo({ incidente: null, deteccion: dia, aviso: dia })).toBe(
+      'Se hizo público el mismo día en que se detectó.',
     )
   })
 
   test('cuenta desde el incidente y desde que se detectó', () => {
     expect(frasePlazo({ incidente: '2026-04-07', deteccion: '2026-04-09', aviso: '2026-04-10' })).toBe(
-      'Pasaron 3 días desde el incidente hasta el aviso y 1 desde que se detectó.',
+      'Pasaron 3 días desde el incidente hasta que se hizo público y 1 desde que se detectó.',
     )
   })
 })

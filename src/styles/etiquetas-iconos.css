@@ -44,7 +44,7 @@
     animation: aparecer 0.15s var(--ease-out) 0.3s backwards;
   }
   .icono.pendiente:hover::after {
-    content: 'Alcance por confirmar: aún no se ha aclarado si hubo datos personales afectados o cuáles';
+    content: 'Alcance por confirmar: aún no se ha aclarado si hubo datos personales afectados, cuáles, o si los publicados son de la entidad';
   }
   .icono.publica-empresa:hover::after {
     content: 'Empresa pública: más de la mitad de su capital es público';

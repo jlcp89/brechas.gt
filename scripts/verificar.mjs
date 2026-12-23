@@ -1,6 +1,6 @@
 // Comprueba el registro y, si se indica una URL, el sitio publicado.
 import { strict as assert } from 'node:assert'
-import { accessSync } from 'node:fs'
+import { accessSync, readdirSync, readFileSync } from 'node:fs'
 import { leerRegistro } from './registro.mjs'
 import { cruzables } from '../src/data/cruce.ts'
 import { detallar } from '../src/data/detalle.ts'
@@ -20,8 +20,26 @@ import {
   tituloEmpresa,
 } from '../src/data/textos.ts'
 
-const { brechas, empresas, historial, fuentes } = leerRegistro()
+const { brechas, empresas, historial, fuentes, cambios, corregidas, movidas } = leerRegistro()
 const anios = [...new Set(brechas.map((b) => b.fecha.slice(0, 4)))]
+
+// Con dos migraciones del mismo número, producción y una base nueva las aplicarían en distinto orden.
+for (const [i, archivo] of readdirSync('migrations').sort().entries())
+  assert.match(
+    archivo,
+    new RegExp(`^${String(i + 1).padStart(4, '0')}_[a-z0-9_]+\\.sql$`),
+    'Migración mal numerada: ' + archivo,
+  )
+// Quien ya leyó o citó una ficha tiene que poder ver qué cambió, y su enlace no puede dejar de funcionar.
+const anotados = new Set(cambios.map((cambio) => slug(cambio) + ' ' + cambio.dia))
+for (const { ficha, fecha, archivo } of corregidas)
+  assert(anotados.has(ficha + ' ' + fecha), `Falta en «cambios» lo que ${archivo} corrige en ${ficha}`)
+const redirecciones = readFileSync('public/_redirects', 'utf8').split('\n')
+for (const ficha of movidas)
+  assert(
+    redirecciones.some((regla) => regla.startsWith(`/brecha/${ficha}/ /`) && regla.endsWith(' 301')),
+    'Falta en public/_redirects la dirección nueva de ' + ficha,
+  )
 
 for (const { id, sector, publica, participacion_publica } of empresas) {
   // Va sin escapar en las direcciones y en los atributos del buscador.
@@ -98,9 +116,9 @@ function verificarTextos(title, description, path) {
 }
 for (const b of brechas)
   verificarTextos(conMarca(tituloBrecha(b)), descripcionBrecha(b), `/brecha/${slug(b)}/`)
-for (const { id, nombre } of empresas)
+for (const { id, nombre, sigla } of empresas)
   verificarTextos(
-    conMarca(tituloEmpresa(nombre)),
+    conMarca(tituloEmpresa(nombre, sigla)),
     descripcionEmpresa(nombre, historial.get(id)),
     `/empresa/${id}/`,
   )
@@ -162,6 +180,8 @@ if (host) {
     'X-Content-Type-Options',
     'X-Frame-Options',
     'Permissions-Policy',
+    'Strict-Transport-Security',
+    'Cross-Origin-Opener-Policy',
   ]
   // Compara la política de las páginas sin los hashes ni el Turnstile del formulario.
   const proteccion = (res) =>
@@ -230,12 +250,23 @@ if (host) {
   assert.equal(rssItems, Math.min(20, brechas.length), 'RSS item count')
   const revisadas = brechas.toSorted((a, b) => b.revision.localeCompare(a.revision)).slice(0, 20)
   assert.equal(contar(rssText, /<category>/g), rssItems * 2, 'RSS categories')
-  assert.equal(contar(rssText, /Aviso del \d/g), rssItems, 'RSS breach dates')
+  assert.equal(contar(rssText, /Se hizo público el \d/g), rssItems, 'RSS breach dates')
   assert.equal(
     contar(rssText, /Alcance por confirmar/g),
     revisadas.filter((b) => b.revisar).length,
     'RSS pending scope',
   )
+  // Las descargas llevan todas las fichas.
+  const descarga = await pedir('/datos/brechas.json')
+  assert.deepEqual(
+    (await descarga.json()).brechas.map((b) => b.id),
+    brechas.map(slug),
+  )
+  const hoja = await pedir('/datos/brechas.csv')
+  assert.match(hoja.headers.get('content-type') ?? '', /^text\/csv/)
+  await hoja.body.cancel()
+  const contacto = await pedir('/.well-known/security.txt')
+  assert((await contacto.text()).includes(`Contact: ${site}/avisar/`), 'Contacto de security.txt')
   const image = await pedir('/registro.png')
   assert.equal(image.headers.get('content-type'), 'image/png')
   await image.body.cancel()
@@ -306,7 +337,7 @@ if (host) {
       assert.deepEqual(page.citation ?? [], enlaces, 'Fuentes citadas en ' + path)
       assert.equal(html.includes(`<li>${sinEnlace}</li>`), propias.length > enlaces.length, path)
       const { fecha, revision } = brechas.find((b) => path === `/brecha/${slug(b)}/`)
-      assert(html.includes(`Aviso del <time datetime="${fecha}"`), 'Fecha del aviso en ' + path)
+      assert(html.includes(`Se hizo público el <time datetime="${fecha}"`), 'Fecha del caso en ' + path)
       assert(html.includes(`<time datetime="${revision}"`), 'Fecha de revisión en ' + path)
     }
     if (listas.has(path)) {

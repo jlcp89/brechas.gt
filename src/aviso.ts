@@ -100,13 +100,13 @@ function actualizar(texto: HTMLTextAreaElement) {
   if (!texto.value) ayuda.textContent = `Mínimo ${texto.minLength} caracteres`
   else if (faltan > 0)
     ayuda.textContent = faltan === 1 ? 'Falta 1 carácter' : `Faltan ${faltan} caracteres`
-  else ayuda.textContent = 'Solo texto'
+  else ayuda.textContent = 'Solo texto, sin archivos'
 
   button.disabled =
     !cifradoDisponible || texto.readOnly || faltan > 0 || texto.value.length > texto.maxLength
   if (!cifradoDisponible)
     estado.textContent =
-      'Para cifrar el aviso, abre la web por HTTPS en un navegador compatible con Web Crypto.'
+      'Tu navegador no puede cifrar el aviso. Actualízalo o prueba con otro navegador.'
   sinScript.hidden = true
   return { button, estado, mensaje }
 }

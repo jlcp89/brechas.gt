@@ -1,12 +1,16 @@
 import { expect, test } from 'bun:test'
-// @ts-expect-error Los scripts no tienen tipos.
-import { agrupar, citar } from '../scripts/leer-aviso.mjs'
+import { agrupar, citar, limpiar } from '../scripts/leer-aviso.mjs'
 import { enlaceWeb } from '../src/data/enlace-web'
 
 test('un aviso no puede hacerse pasar por otro ni manejar el terminal', () => {
   const lineas = citar('Hola\r\naviso-falso · 2026\rotra\u2028más\u001b[2J').split('\n')
   expect(lineas.every((linea: string) => linea.startsWith('│ '))).toBe(true)
   expect(lineas.join('')).not.toMatch(/[\u001b\r\u2028]/)
+})
+
+test('quita los caracteres que ocultan texto o manejan el terminal', () => {
+  expect(limpiar('a\u202Eb\u200Bc\u009Bd\u001b[2J')).toBe('abcd[2J')
+  expect(limpiar('uno\r\ndos\ttres')).toBe('uno\ndos\ttres')
 })
 
 test('junta los avisos repetidos', () => {

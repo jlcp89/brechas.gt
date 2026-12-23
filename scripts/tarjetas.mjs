@@ -224,7 +224,7 @@ export async function tarjetas({ dir }) {
       path: '/brecha/' + slug(b) + '/',
       categoria: 'Ficha de seguridad',
       titulo: b.titulo,
-      pie: 'Aviso del ' + fecha(b.fecha),
+      pie: 'Se hizo público el ' + fecha(b.fecha),
       detalle: 'Riesgo estimado ' + b.riesgo.toLowerCase(),
       empresa: b.empresa,
     })),
@@ -234,7 +234,7 @@ export async function tarjetas({ dir }) {
         path: '/empresa/' + e.id + '/',
         categoria: 'Historial',
         titulo: contar(casos),
-        pie: 'Último aviso del ' + fecha(casos[0].fecha),
+        pie: 'Último caso: ' + fecha(casos[0].fecha),
         detalle: e.sector,
         empresa: e.id,
       }
@@ -273,7 +273,7 @@ export async function tarjetas({ dir }) {
     resumen('/avisar/', 'Avisar de una brecha de seguridad', 'Formulario cifrado'),
     resumen('/criterios/', 'Cómo verificamos las brechas de seguridad', 'Criterios y privacidad'),
     resumen('/aviso-legal/', 'Aviso legal', 'Titular y condiciones'),
-    resumen('/guias/', 'Qué hacer si se han filtrado tus datos', 'Guías paso a paso'),
+    resumen('/guias/', 'Qué hacer si se filtraron tus datos', 'Guías paso a paso'),
     ...datos.map((dato) => resumen(datosConGuia[dato].ruta, guias[dato].titulo, 'Guía paso a paso')),
     resumen('/mis-empresas/', 'Qué datos tuyos se pueden juntar', 'La lista no sale de tu navegador'),
   ]

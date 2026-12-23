@@ -1,4 +1,4 @@
-import { beforeAll, expect, test } from 'bun:test'
+import { afterAll, beforeAll, expect, test } from 'bun:test'
 import type { Window } from 'happy-dom'
 import { $, abrir, delServidor, escribir, hasta } from './navegador'
 
@@ -13,6 +13,8 @@ async function comoElServidor() {
 }
 
 beforeAll(() => abrir('/brechas/'))
+// El buscador espera 80 ms a que se deje de escribir: la última búsqueda no puede llegar con la página cerrada.
+afterAll(() => Bun.sleep(100))
 
 test('la búsqueda filtra sin recargar y deja la URL', async () => {
   const todas = fichas().length
@@ -49,6 +51,56 @@ test('los filtros llevan a su URL canónica', async () => {
   await comoElServidor()
 })
 
+test('un DPI no se busca ni llega a la URL, tampoco sus primeras cifras', async () => {
+  const buscar = $<HTMLInputElement>('#buscar')
+  escribir(buscar, '123456')
+  await hasta(() => location.search === '?q=123456')
+  escribir(buscar, '1234567890101')
+  await hasta(() => $('#empty .titular')?.textContent!.includes('no puedes buscar tu DPI'))
+  expect(location.search).toBe('')
+  expect(document.title).not.toContain('123456')
+  expect($('#total').textContent).toContain('no puedes buscar tu DPI')
+  $('#borrar').click()
+  await hasta(() => fichas().length > 0)
+  await comoElServidor()
+})
+
+test('el navegador encuentra lo mismo que el Worker al buscar un tipo de dato', async () => {
+  $('#limpiar').click()
+  for (const q of ['salud', 'dpi', 'gobierno']) {
+    escribir($<HTMLInputElement>('#buscar'), q)
+    await hasta(() => location.search === '?q=' + q)
+    expect(fichas().length).toBeGreaterThan(0)
+    await comoElServidor()
+  }
+  $('#borrar').click()
+  await hasta(() => !location.search)
+})
+
+test('al ordenar con el teclado, el foco se queda en el mismo enlace', async () => {
+  const orden = () => document.querySelectorAll<HTMLElement>('.orden')[0]
+  orden().focus()
+  orden().click()
+  await hasta(() => location.search.startsWith('?orden='))
+  expect(document.activeElement).toBe(orden())
+  await comoElServidor()
+  // Otra vez, para dejar el orden como estaba.
+  orden().click()
+  await hasta(() => !location.search)
+  expect(document.activeElement).toBe(orden())
+})
+
+test('cada fila dice que el nivel es el del riesgo', async () => {
+  expect($('#resultados a.row .risk').textContent).toStartWith('Riesgo ')
+  expect($('#resultados a.row .risk', await delServidor('/brechas/')).textContent).toStartWith('Riesgo ')
+})
+
+test('solo ofrece las entidades con más de una brecha si hay alguna', () => {
+  const entidades = fichas().map((href) => href!.slice(0, -'-2026-01-01/'.length))
+  const repetidas = new Set(entidades).size < entidades.length
+  expect($('.opcion').hasAttribute('hidden')).toBe(!repetidas)
+})
+
 test('sin resultados propone la entidad parecida', async () => {
   $('#limpiar').click()
   escribir($<HTMLInputElement>('#buscar'), 'cemako')
@@ -67,6 +119,10 @@ test('en el móvil, al volver atrás con el cajón abierto las fichas marcan el 
     await hasta(() => location.pathname + location.search === '/brechas/')
     $('#filtrar').click()
     expect($('#filtros').classList.contains('abierto')).toBe(true)
+    // Con el cajón abierto, el tabulador no puede salir de él. El recuento se sigue anunciando.
+    for (const fuera of ['header', '.toolbar', 'footer'])
+      expect($(fuera).hasAttribute('inert')).toBe(true)
+    for (const dentro of ['#filtros', '#total']) expect($(dentro).hasAttribute('inert')).toBe(false)
     const fila = $('.chips[data-campo="year"]')
     const todos = $<HTMLButtonElement>('.chip[data-valor=""]', fila)
     const anio = $<HTMLButtonElement>('.chip:not([data-valor=""])', fila)
@@ -83,8 +139,10 @@ test('en el móvil, al volver atrás con el cajón abierto las fichas marcan el 
     // Y la ficha del año vuelve a filtrar.
     anio.click()
     await hasta(() => location.pathname === `/brechas/${anio.dataset.valor}/`)
-  } finally {
     $('#cerrar-filtros').click()
+    expect([...document.querySelectorAll('[inert]')].map((el) => el.id)).toEqual(['filtros'])
+  } finally {
+    if ($('#filtros').classList.contains('abierto')) $('#cerrar-filtros').click()
     happyDOM.setViewport({ width: innerWidth, height: innerHeight })
   }
 })

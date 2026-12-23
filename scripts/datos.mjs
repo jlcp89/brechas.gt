@@ -38,6 +38,7 @@ if (remoto && estado === 0 && config.namespace) {
       b.datos,
       b.revision,
       b.revisar,
+      b.expuestos,
     ]),
   }
   const detalle = {
