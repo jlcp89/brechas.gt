@@ -1,58 +1,144 @@
-import { beforeAll, expect, test } from 'bun:test'
-import { $, abrir, escribir, hasta } from './navegador'
+import { beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { $, abrir, conEstilos, escribir, hasta } from './navegador'
 
-beforeAll(() => abrir('/mis-empresas/'))
-
-test('añade una entidad y la guarda solo en el navegador', async () => {
-  escribir($<HTMLInputElement>('#empresa'), 'cemaco')
-  const anadir = await hasta(() =>
-    document.querySelector<HTMLElement>('#resultados [data-anadir="cemaco"]'),
+const campo = () => $<HTMLInputElement>('#empresa')
+const estado = () => $('#estado').textContent!
+const boton = (id: string) => $<HTMLButtonElement>(`#todas [data-entidad="${id}"]`)
+const visibles = () =>
+  [...document.querySelectorAll<HTMLElement>('#todas li:not([hidden]) button')].map(
+    (b) => b.dataset.entidad!,
   )
-  // Pedir los logos sueltos revelaría al servidor qué entidades busca o ha marcado cada persona.
-  expect(document.querySelectorAll('#resultados img')).toHaveLength(0)
-  anadir.click()
-  expect(localStorage.getItem('mis-empresas')).toBe('["cemaco"]')
-  expect($('#estado').textContent).toMatch(/^Cemaco está en tu lista\. \+\d+ datos\.$/)
-  expect($('#lista').hidden).toBe(false)
-  expect($('#casos a').getAttribute('href')).toStartWith('/brecha/cemaco-')
-  expect(document.querySelectorAll('#lista img')).toHaveLength(0)
-  const logo = $('#marcadas .logo-mia').style.backgroundImage
-  expect(logo).toContain('/logos/todos.avif')
-  expect(logo).not.toContain('cemaco')
+const marcada = (id: string) => boton(id).getAttribute('aria-pressed') === 'true'
+const pulsar = async (id: string) => {
+  const antes = marcada(id)
+  boton(id).click()
+  await hasta(() => marcada(id) !== antes)
+}
+let todas: string[]
+
+beforeAll(async () => {
+  await abrir('/mis-empresas/')
+  todas = visibles()
+})
+beforeEach(async () => {
+  escribir(campo(), '')
+  await hasta(() => visibles().length === todas.length)
+  for (const id of todas) if (marcada(id)) await pulsar(id)
 })
 
-test('junta los datos expuestos en todas sus brechas', async () => {
-  const anadir = async (id: string) => {
-    escribir($<HTMLInputElement>('#empresa'), id)
-    const boton = await hasta(() =>
-      document.querySelector<HTMLElement>(`#resultados [data-anadir="${id}"]`),
-    )
-    boton.click()
+describe('al marcar entidades', () => {
+  test('las demás siguen a la vista y en su sitio para elegir la siguiente', async () => {
+    expect(todas.length).toBeGreaterThan(10)
+    for (const id of ['cemaco', 'usac', 'claro']) {
+      await pulsar(id)
+      expect(visibles()).toEqual(todas)
+    }
+    expect(localStorage.getItem('mis-empresas')).toBe('["cemaco","usac","claro"]')
+    // El buscador no recibe el foco: en el móvil abriría el teclado encima de la lista.
+    expect(document.activeElement).not.toBe(campo())
+  })
+
+  test('se ofrecen todas las del registro', async () => {
+    const res = await fetch(process.env.E2E_URL + '/datos/registro.json')
+    const { e } = (await res.json()) as { e: [string][] }
+    expect(todas.toSorted()).toEqual(e.map(([id]) => id).toSorted())
+  })
+
+  test('la lista se guarda solo en el navegador y los logos no la delatan', async () => {
+    await pulsar('cemaco')
+    expect(estado()).toMatch(/^Cemaco está en tu lista\. Suma \d+ datos tuyos que pudieron salir\.$/)
+    expect($('#casos a').getAttribute('href')).toStartWith('/brecha/cemaco-')
+    // Pedir los logos sueltos revelaría al servidor qué entidades ha marcado cada persona.
+    expect(document.querySelectorAll('#mias img')).toHaveLength(0)
+    for (const logo of document.querySelectorAll<HTMLElement>('#mias .logo-mia')) {
+      expect(logo.style.backgroundImage).toContain('/logos/todos.avif')
+      expect(logo.style.backgroundImage).not.toContain('cemaco')
+    }
+  })
+
+  test('junta los datos expuestos en todas sus brechas', async () => {
+    await pulsar('cemaco')
+    const antes = Number($('#cuantos').textContent)
+    expect($('#de-donde').textContent).toBe('datos tuyos en 1 entidad')
+    expect($('#resumen').textContent).toBe(`${antes} datos tuyos pudieron salir. Ver cuáles`)
+    await pulsar('incan')
+    expect($('#de-donde').textContent).toBe('datos tuyos al juntar 2 entidades')
+    expect(Number($('#cuantos').textContent)).toBe(antes + 1)
+    expect($('#circulando .nuevo').textContent).toContain('SaludInstituto de Cancerología')
+  })
+
+  test('en el móvil, una barra al pie cuenta lo que suma sin dejar de marcar', async () => {
+    await pulsar('cemaco')
+    const barra = () => {
+      const { display, position } = getComputedStyle($('#resumen'))
+      return display === 'none' ? display : position
+    }
+    expect(await conEstilos([390, 1280], barra)).toEqual(['sticky', 'none'])
+    expect(document.getElementById($('#resumen').getAttribute('href')!.slice(1))).not.toBeNull()
+  })
+
+  test('sin datos conocidos no muestra un cero', async () => {
+    await pulsar('claro')
+    expect($('#cuantos').textContent).toBe('?')
+    expect($('#resumen').textContent).toBe('Ver qué se sabe')
+  })
+
+  test('al quitar la última, desaparece el resultado', async () => {
+    await pulsar('cemaco')
+    for (const id of ['#lista', '#resumen', '#vaciar']) expect($(id).hidden).toBe(false)
+    await pulsar('cemaco')
+    expect(estado()).toBe('Hemos quitado Cemaco.')
+    expect(localStorage.getItem('mis-empresas')).toBeNull()
+    for (const id of ['#lista', '#resumen', '#vaciar']) expect($(id).hidden).toBe(true)
+  })
+
+  test('borrar la lista las desmarca todas', async () => {
+    await pulsar('cemaco')
+    await pulsar('usac')
+    // happy-dom no trae confirm: si se responde que no, todo sigue igual.
+    let respuesta = false
+    Object.assign(window, { confirm: () => respuesta })
+    $('#vaciar').click()
+    expect(todas.filter(marcada)).toHaveLength(2)
+    respuesta = true
+    $('#vaciar').click()
+    expect(todas.filter(marcada)).toEqual([])
+    expect(localStorage.getItem('mis-empresas')).toBeNull()
+  })
+})
+
+describe('al escribir', () => {
+  const buscar = async (texto: string, aviso: string) => {
+    escribir(campo(), texto)
+    await hasta(() => estado().startsWith(aviso))
   }
-  const antes = Number($('#cuantos').textContent)
-  expect($('#de-donde').textContent).toBe('datos tuyos en 1 entidad')
-  await anadir('incan')
-  expect($('#de-donde').textContent).toBe('datos tuyos al juntar 2 entidades')
-  expect(Number($('#cuantos').textContent)).toBe(antes + 1)
-  expect($('#circulando .nuevo').textContent).toContain('SaludInstituto de Cancerología')
-  $('[data-quitar="incan"]').click()
-})
 
-test('sin datos conocidos no muestra un cero', async () => {
-  $('[data-quitar="cemaco"]').click()
-  escribir($<HTMLInputElement>('#empresa'), 'claro')
-  const claro = await hasta(() =>
-    document.querySelector<HTMLElement>('#resultados [data-anadir="claro"]'),
-  )
-  claro.click()
-  expect($('#cuantos').textContent).toBe('?')
-  $('[data-quitar="claro"]').click()
-  escribir($<HTMLInputElement>('#empresa'), 'cemaco')
-  $('#resultados [data-anadir="cemaco"]').click()
-})
+  test('la lista se acorta y, al marcar, vuelve a verse entera', async () => {
+    await buscar('cance', '1 entidad coincide.')
+    expect(visibles()).toEqual(['incan'])
+    await pulsar('incan')
+    expect(campo().value).toBe('')
+    expect(visibles()).toEqual(todas)
+  })
 
-test('quitarla vacía la lista', () => {
-  $('[data-quitar="cemaco"]').click()
-  expect(localStorage.getItem('mis-empresas')).toBeNull()
-  expect($('#lista').hidden).toBe(true)
+  test('encuentra una entidad por su sigla, también si ya está marcada', async () => {
+    await pulsar('usac')
+    await buscar('USAC', '1 entidad coincide.')
+    expect(visibles()).toEqual(['usac'])
+    expect(marcada('usac')).toBe(true)
+  })
+
+  test('Intro marca la primera que coincide', async () => {
+    await buscar('landivar', '1 entidad coincide.')
+    $<HTMLFormElement>('#anadir').requestSubmit()
+    await hasta(() => marcada('landivar'))
+    expect(visibles()).toEqual(todas)
+  })
+
+  test('si se equivoca en una letra propone la parecida, y si no consta lo dice', async () => {
+    await buscar('cemako', 'No tenemos ninguna brecha de «cemako». ¿Es una de estas?')
+    expect(visibles()).toEqual(['cemaco'])
+    await buscar('zapatería', 'No tenemos ninguna brecha de «zapatería». Puede que no conste')
+    expect(visibles()).toEqual([])
+  })
 })

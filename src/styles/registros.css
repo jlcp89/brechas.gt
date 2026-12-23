@@ -111,9 +111,9 @@
 #anadir {
   margin-top: 36px;
 }
-#anadir label {
-  display: block;
-  font-weight: 600;
+#anadir h2 {
+  font: 600 16px/1.5 var(--sans);
+  letter-spacing: normal;
 }
 #anadir input {
   width: 100%;
@@ -164,29 +164,58 @@
 .elegir img {
   border-radius: 4px;
 }
-[data-anadir]::after,
-[data-quitar]::after {
+/* Marcada o sin marcar, cada una ocupa lo mismo: nada cambia de sitio al pulsar. */
+.elegir [aria-pressed]::after {
   content: '+';
+  /* Sin texto alternativo, un lector de pantalla leería el signo junto al nombre. */
+  content: '+' / '';
+  width: 14px;
   color: var(--muted);
   font-size: 17px;
   line-height: 1;
+  text-align: center;
 }
-[data-quitar]::after {
-  content: '×';
+.elegir [aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: white;
+}
+.elegir [aria-pressed='true']::after {
+  content: '✓';
+  content: '✓' / '';
+  color: inherit;
+  font-size: 14px;
+}
+#circulan {
+  scroll-margin-top: 20px;
 }
 /* La línea del estado ya separa el buscador de la lista. */
-#lista > section:first-child,
-#sugeridas {
-  margin-top: 12px;
+#todas {
+  margin-top: 8px;
 }
-.tuyas {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-}
-.tuyas + .elegir {
+/* En el móvil, cuenta lo que suma la lista mientras el resultado queda fuera de la pantalla. */
+.resumen {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: block;
   margin-top: 12px;
+  padding: 13px 16px;
+  border-radius: 10px;
+  background: var(--red);
+  color: white;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 6px 20px #19191b33;
+}
+.resumen:hover {
+  color: white;
+}
+@media (min-width: 761px) {
+  .resumen {
+    display: none;
+  }
 }
 .logo-mia {
   flex: none;
@@ -198,9 +227,6 @@
   width: 32px;
   height: 32px;
   border-radius: 5px;
-}
-#tuyas:focus {
-  outline: none;
 }
 .enlace {
   min-height: 44px;
