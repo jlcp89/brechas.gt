@@ -21,6 +21,10 @@ describe('estándares internacionales', () => {
     expect($('main').textContent).not.toContain('inconstitucional')
   })
 
+  test('la noticia enlazada también dice que la suspensión es provisional', () => {
+    expect(suspension).toContain('provisional')
+  })
+
   test('no presenta una iniciativa como si fuera ley', () => {
     expect(locales.find((n) => n.url === iniciativa)!.texto).toContain('no es ley')
   })

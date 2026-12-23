@@ -11,8 +11,9 @@ export interface Norma {
 
 /** Texto oficial de la ley que sí protege los datos en manos del Estado. */
 export const leyAcceso = 'https://sgp.gob.gt/web/images/uip/Decreto-57-2008.pdf'
+/** Noticia que confirma las dos cosas que decimos: es provisional y falta la decisión definitiva. */
 export const suspension =
-  'https://www.prensalibre.com/guatemala/justicia/la-cc-suspende-la-ley-marco-de-ciberseguridad-un-dia-antes-de-que-entrara-en-vigor-breaking/'
+  'https://www.infobae.com/guatemala/2026/12/17/la-corte-de-constitucionalidad-suspende-provisionalmente-la-ley-de-ciberseguridad-recien-aprobada-en-guatemala/'
 export const iniciativa = 'https://www.congreso.gob.gt/detalle_pdf/iniciativas/6196'
 const rgpd = 'https://eur-lex.europa.eu/legal-content/ES/TXT/HTML/?uri=CELEX:32016R0679'
 const ripd = 'https://www.redipd.org/documentos/estandares-iberoamericanos-de-proteccion-de-datos'
