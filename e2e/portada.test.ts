@@ -1,5 +1,7 @@
 import { beforeAll, expect, spyOn, test } from 'bun:test'
-import { $, abrir, escribir, hasta } from './navegador'
+import { join } from 'node:path'
+import type { Window } from 'happy-dom'
+import { $, abrir, assets, escribir, hasta } from './navegador'
 
 beforeAll(() => abrir('/'))
 
@@ -54,4 +56,30 @@ test('explica qué protege hoy en Guatemala y enlaza a los estándares', () => {
   expect($('.hoy', contexto).textContent).toContain('suspendió de forma provisional')
   expect(contexto.querySelectorAll('.avisos a[href^="https://"]').length).toBeGreaterThan(2)
   expect($('a.mas', contexto).getAttribute('href')).toBe('/estandares/')
+})
+
+test('en un teléfono la fecha no llega a tocar el menú', async () => {
+  // Con letra de 12 px, en una pantalla de 390 quedaban 4 px entre la fecha y el primer enlace.
+  const { happyDOM } = window as unknown as Window
+  const { innerWidth, innerHeight } = window
+  const hojas = await Promise.all(
+    [...document.querySelectorAll('link[rel="stylesheet"]')].map((hoja) =>
+      Bun.file(join(assets, hoja.getAttribute('href')!)).text(),
+    ),
+  )
+  // happy-dom recuerda el estilo ya calculado: se carga de nuevo en cada ancho.
+  const letra = (width: number) => {
+    happyDOM.setViewport({ width, height: 844 })
+    const estilo = document.createElement('style')
+    estilo.textContent = hojas.join('\n')
+    document.head.append(estilo)
+    const { fontSize } = getComputedStyle($('header'))
+    estilo.remove()
+    return fontSize
+  }
+  try {
+    expect([360, 390, 393, 412].map(letra)).toEqual(['11px', '11px', '11px', '12px'])
+  } finally {
+    happyDOM.setViewport({ width: innerWidth, height: innerHeight })
+  }
 })

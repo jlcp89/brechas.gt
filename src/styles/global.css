@@ -498,12 +498,15 @@ footer a:hover {
     white-space: nowrap;
   }
 }
+/* Hasta 400 y no 380: en los teléfonos de 390 y 393, la fecha de la portada tocaba el primer enlace. */
+@media (max-width: 400px) {
+  header {
+    font-size: 11px;
+  }
+}
 @media (max-width: 380px) {
   .frame {
     width: calc(100% - 28px);
-  }
-  header {
-    font-size: 11px;
   }
 }
 @media (max-width: 350px) {
