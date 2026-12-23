@@ -102,7 +102,7 @@ Los títulos y las descripciones de las fichas se generan en `src/data/textos.ts
 
 Las fuentes WOFF2 de `src/fonts` son subconjuntos de Inter y Source Serif 4 con [licencia OFL](src/fonts/OFL.txt). Solo contienen los caracteres del español y las letras acentuadas de Europa occidental. `bun run verificar` avisa si el registro usa alguno que falte. La cursiva solo incluye las letras de los textos de ayuda de los campos: si cambias esos textos, comprueba que se ven bien. La serif solo conserva los ejes de peso (400–700) y de tamaño óptico (20–60), y la sans, las cifras tabulares.
 
-Si la zona tiene activado Bot Fight Mode, Cloudflare añade un script a las páginas. La política de seguridad solo lo permite en `/avisar/`; en el resto lo bloquea y la consola del navegador muestra ese aviso.
+Según cómo esté la zona, Cloudflare añade scripts a las páginas: el de su analítica web y el de Bot Fight Mode. La política de seguridad los bloquea en todas y la consola del navegador muestra ese aviso. No pongas un nonce en la política: Cloudflare lo copia en sus scripts y se ejecutarían. Con uno en `/avisar/`, su analítica medía las visitas al formulario.
 
 ## Servidor MCP
 

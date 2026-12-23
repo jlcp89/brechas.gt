@@ -162,15 +162,12 @@ if (host) {
     'X-Frame-Options',
     'Permissions-Policy',
   ]
-  // Compara la política de las páginas sin los hashes, el nonce ni el Turnstile del formulario.
+  // Compara la política de las páginas sin los hashes ni el Turnstile del formulario.
   const proteccion = (res) =>
     seguridad.map((nombre) =>
       res.headers
         .get(nombre)
-        ?.replace(
-          / '(?:nonce|sha256)-[^']+'|(?:; frame-src)? https:\/\/challenges\.cloudflare\.com/g,
-          '',
-        ),
+        ?.replace(/ 'sha256-[^']+'|(?:; frame-src)? https:\/\/challenges\.cloudflare\.com/g, ''),
     )
   const criterios = await pedir('/criterios/')
   const referencia = proteccion(criterios)
@@ -181,19 +178,18 @@ if (host) {
   descriptions.clear()
   const robots = await pedir('/robots.txt')
   assert((await robots.text()).includes('Sitemap: ' + site + '/sitemap.xml'))
-  // El nonce de Cloudflare ha de cambiar incluso cuando el HTML está en caché.
-  const nonce = async () => {
-    const res = await pedir('/avisar/')
-    const valor = res.headers.get(seguridad[0]).match(/'nonce-([^']+)'/)?.[1]
+  // Solo el formulario permite el script antibots, y ninguna página los que añade Cloudflare: se
+  // ejecutarían si la política llevara un nonce.
+  for (const [ruta, antibots] of [
+    ['/', false],
+    ['/avisar/', true],
+  ]) {
+    const res = await pedir(ruta)
     await res.body.cancel()
-    assert(valor)
-    return valor
+    const politica = res.headers.get(seguridad[0])
+    assert(!politica.includes('nonce-'), 'La política lleva un nonce: ' + ruta)
+    assert.equal(politica.includes('challenges'), antibots, 'Turnstile en ' + ruta)
   }
-  assert.notEqual(await nonce(), await nonce())
-  // Solo el formulario permite el script antibots.
-  const portada = await pedir('/')
-  assert(!/nonce-|challenges/.test(portada.headers.get(seguridad[0])))
-  await portada.body.cancel()
   // Los lectores de RSS no vuelven a descargar lo que no ha cambiado.
   const canal = await pedir('/rss.xml')
   await canal.body.cancel()

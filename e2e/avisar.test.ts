@@ -12,6 +12,15 @@ beforeAll(async () => {
   enviar = $('#aviso button[type="submit"]')
 })
 
+test('en el formulario solo se pueden ejecutar nuestro código y Turnstile', async () => {
+  // Cloudflare copia el nonce de la política en los scripts que añade, como el de su analítica: con uno
+  // aquí, se ejecutaría justo en la página donde se escriben los avisos.
+  const res = await Bun.fetch(new URL('/avisar/', process.env.E2E_URL))
+  const politica = res.headers.get('content-security-policy')!
+  expect(politica.match(/script-src ([^;]+)/)?.[1]).toBe("'self' https://challenges.cloudflare.com")
+  expect(politica.match(/frame-src ([^;]+)/)?.[1]).toBe('https://challenges.cloudflare.com')
+})
+
 test('la nota bajo el formulario ocupa todo el ancho, sin equilibrar las líneas', async () => {
   // happy-dom no descarga el CSS: se añade el de la compilación.
   for (const hoja of document.querySelectorAll('link[rel="stylesheet"]')) {

@@ -113,14 +113,12 @@ function entregar(
     // Early Hints (103): Cloudflare empieza a enviar fuentes y CSS antes del primer byte de HTML.
     if (respuesta.status === 200)
       headers.set('Link', hintsPorTipo.get(tipoRuta(pathname)) ?? enlaceFuentes)
-    // Bot Fight Mode añade a cada página un script de 25 KB que solo se ejecuta si la política lleva
-    // un nonce. Se permite donde se reciben mensajes; en el resto, el navegador no llega a pedirlo.
+    // Turnstile se permite por su dirección y nunca con un nonce: Cloudflare lo copia en los scripts que
+    // añade a las páginas, como el de su analítica, y se ejecutarían justo donde se escriben los avisos.
     if (pathname === '/avisar/') {
-      const nonce = crypto.getRandomValues(new Uint8Array(16)).toBase64()
       headers.set(
         'Content-Security-Policy',
-        csp.replace("script-src 'self'", `$& 'nonce-${nonce}' ${origenTurnstile}`) +
-          `; frame-src ${origenTurnstile}`,
+        csp.replace("script-src 'self'", `$& ${origenTurnstile}`) + `; frame-src ${origenTurnstile}`,
       )
       headers.set('Cache-Control', 'private, max-age=60')
       headers.delete('ETag')
