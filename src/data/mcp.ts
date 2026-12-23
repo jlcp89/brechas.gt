@@ -1,5 +1,6 @@
 import { leerDetalles, leerIndice, type Entrada } from './almacen'
 import { contiene, normalizar, palabras } from './busqueda'
+import { textoDatos } from './indexar'
 import type { Riesgo } from './registro'
 import { marca } from './sitio'
 
@@ -47,7 +48,7 @@ export const herramienta = {
       affectedData: {
         ...busqueda,
         description:
-          'Words in the published description of affected data. All of them must appear, in any order. Use Spanish terms such as DPI, cuenta bancaria or teléfono.',
+          'Words in the published description of affected data. All of them must appear, in any order. Use Spanish terms such as DPI, contraseña or teléfono. Data that a notice rules out, or that nobody has confirmed, does not match.',
       },
       limit: {
         type: 'integer',
@@ -163,12 +164,13 @@ const nombresNorm = new WeakMap<Entrada, string>()
 const datosNorm = new WeakMap<Entrada, string>()
 const nombreDe = (b: Entrada) => {
   let valor = nombresNorm.get(b)
-  if (valor === undefined) nombresNorm.set(b, (valor = normalizar(b.nombre + ' ' + b.empresa)))
+  if (valor === undefined)
+    nombresNorm.set(b, (valor = normalizar([b.nombre, b.sigla, b.empresa].join(' '))))
   return valor
 }
 const datosDe = (b: Entrada) => {
   let valor = datosNorm.get(b)
-  if (valor === undefined) datosNorm.set(b, (valor = normalizar(b.resumen + '\n' + b.datos)))
+  if (valor === undefined) datosNorm.set(b, (valor = normalizar(b.resumen) + ' ' + textoDatos(b)))
   return valor
 }
 

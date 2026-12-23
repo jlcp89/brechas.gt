@@ -1,7 +1,7 @@
 import { defineMiddleware } from 'astro:middleware'
 import { waitUntil } from 'cloudflare:workers'
 import { version } from './data/almacen'
-import { ordenDe } from './data/filtros'
+import { llevaParametros, ordenDe } from './data/filtros'
 import { origenTurnstile } from './data/turnstile'
 import serif from './fonts/RegistroSerif.woff2?url'
 import sans from './fonts/RegistroSans.woff2?url'
@@ -163,12 +163,7 @@ export const onRequest = defineMiddleware(async ({ isPrerendered, request, url }
   const busqueda = lista && url.searchParams.has('q')
   const esAviso = url.pathname === '/avisar/'
   const esPortada = url.pathname === '/'
-  const redirigeFiltro =
-    lista &&
-    (url.searchParams.has('anio') ||
-      url.searchParams.has('riesgo') ||
-      url.searchParams.has('sector') ||
-      url.searchParams.has('reiteradas'))
+  const redirigeFiltro = lista && llevaParametros(url.searchParams)
   const cacheable = esLectura && !busqueda && !redirigeFiltro
 
   const cache = (caches as unknown as { default: Cache }).default

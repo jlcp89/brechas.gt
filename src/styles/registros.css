@@ -200,7 +200,9 @@
   z-index: 5;
   display: block;
   margin-top: 12px;
-  padding: 13px 16px;
+  padding: 12px 15px;
+  /* Solo se ve con los colores forzados, que quitan el fondo. */
+  border: 1px solid transparent;
   border-radius: 10px;
   background: var(--red);
   color: white;
@@ -215,6 +217,12 @@
 @media (min-width: 761px) {
   .resumen {
     display: none;
+  }
+}
+/* Al recorrer la lista con el teclado, el botón enfocado no queda debajo de la barra. */
+@media (max-width: 760px) {
+  :is(#todas button, #vaciar) {
+    scroll-margin-bottom: 76px;
   }
 }
 .logo-mia {

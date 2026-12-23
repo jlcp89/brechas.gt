@@ -1,5 +1,5 @@
-import { beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { $, abrir, conEstilos, escribir, hasta } from './navegador'
+import { beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { $, abrir, conEstilos, escribir, hasta, sinAlmacen } from './navegador'
 
 const campo = () => $<HTMLInputElement>('#empresa')
 const estado = () => $('#estado').textContent!
@@ -87,7 +87,7 @@ describe('al marcar entidades', () => {
     await pulsar('cemaco')
     for (const id of ['#lista', '#resumen', '#vaciar']) expect($(id).hidden).toBe(false)
     await pulsar('cemaco')
-    expect(estado()).toBe('Hemos quitado Cemaco.')
+    expect(estado()).toBe('Cemaco ya no está en tu lista.')
     expect(localStorage.getItem('mis-empresas')).toBeNull()
     for (const id of ['#lista', '#resumen', '#vaciar']) expect($(id).hidden).toBe(true)
   })
@@ -106,6 +106,16 @@ describe('al marcar entidades', () => {
     expect(localStorage.getItem('mis-empresas')).toBeNull()
   })
 })
+
+test('si el navegador no deja guardar nada, la lista dura lo que la visita y lo avisa', () =>
+  sinAlmacen(async () => {
+    await pulsar('mintrab')
+    expect(marcada('mintrab')).toBe(true)
+    expect($('#resumen').hidden).toBe(false)
+    expect(estado()).toContain('se borrará al salir')
+    await pulsar('mintrab')
+    expect($('#lista').hidden).toBe(true)
+  }))
 
 describe('al escribir', () => {
   const buscar = async (texto: string, aviso: string) => {
@@ -126,6 +136,22 @@ describe('al escribir', () => {
     await buscar('USAC', '1 entidad coincide.')
     expect(visibles()).toEqual(['usac'])
     expect(marcada('usac')).toBe(true)
+    await buscar('URL', '1 entidad coincide.')
+    expect(visibles()).toEqual(['landivar'])
+  })
+
+  test('al marcarla con el teclado sigue a la vista, y con el dedo la página no se mueve', async () => {
+    const mover = spyOn(boton('landivar'), 'scrollIntoView')
+    for (const [detail, veces] of [
+      [1, 0],
+      [0, 1],
+    ]) {
+      const antes = marcada('landivar')
+      await buscar('landi', '1 entidad coincide.')
+      boton('landivar').dispatchEvent(new MouseEvent('click', { bubbles: true, detail }))
+      await hasta(() => marcada('landivar') !== antes)
+      expect(mover).toHaveBeenCalledTimes(veces)
+    }
   })
 
   test('Intro marca la primera que coincide', async () => {
@@ -138,7 +164,7 @@ describe('al escribir', () => {
   test('si se equivoca en una letra propone la parecida, y si no consta lo dice', async () => {
     await buscar('cemako', 'No tenemos ninguna brecha de «cemako». ¿Es una de estas?')
     expect(visibles()).toEqual(['cemaco'])
-    await buscar('zapatería', 'No tenemos ninguna brecha de «zapatería». Puede que no conste')
+    await buscar('zapatería', 'No tenemos ninguna brecha de «zapatería». Puede que no haya')
     expect(visibles()).toEqual([])
   })
 })

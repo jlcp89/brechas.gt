@@ -28,7 +28,7 @@ if (remoto && estado === 0 && config.namespace) {
   const slug = (b) => b.empresa + '-' + b.fecha
   const indice = {
     v: version,
-    e: empresas.map((e) => [e.id, e.nombre, e.sector, e.publica, e.participacion_publica]),
+    e: empresas.map((e) => [e.id, e.nombre, e.sector, e.publica, e.participacion_publica, e.sigla]),
     b: brechas.map((b) => [
       b.empresa,
       b.fecha,

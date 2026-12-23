@@ -109,6 +109,22 @@
 .ic-up {
   rotate: -90deg;
 }
+/* Con los colores forzados de Windows, un fondo recortado desaparece si no usa los del sistema. */
+@media (forced-colors: active) {
+  .ic,
+  .externo::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  a .ic,
+  a.externo::after,
+  a .externo::after {
+    background: LinkText;
+  }
+  button .ic {
+    background: ButtonText;
+  }
+}
 body {
   margin: 0;
   min-height: 100svh;

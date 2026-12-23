@@ -111,9 +111,18 @@ function actualizar(texto: HTMLTextAreaElement) {
   return { button, estado, mensaje }
 }
 
+/** Quien llega desde una ficha para corregirla la lleva detrás de la almohadilla: no se envía al servidor. */
+function prepararCorreccion(texto: HTMLTextAreaElement) {
+  const [, ficha] = location.hash.match(/^#ficha=([a-z0-9-]+-\d{4}-\d\d-\d\d)$/) ?? []
+  if (ficha && !texto.value)
+    texto.value = `Corrección de ${location.origin}/brecha/${ficha}/\n\nQué debe cambiar: \n\nDónde se comprueba: `
+}
+
 function iniciar() {
   const texto = document.querySelector<HTMLTextAreaElement>('#aviso textarea#texto')
-  if (texto) actualizar(texto)
+  if (!texto) return
+  prepararCorreccion(texto)
+  actualizar(texto)
 }
 
 function mostrarRecibo(form: HTMLFormElement, recibido: boolean) {

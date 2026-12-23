@@ -44,7 +44,7 @@ Si ya no los necesitan, les pido que los borren y me lo confirmen.
 
 Guatemala todavía no tiene una ley general que fije un plazo para responder. Les pido que sigan los Estándares de Protección de Datos de los Estados Iberoamericanos y me contesten por escrito en un mes.
 
-Me pueden identificar por este correo. No adjunto mi DPI porque no hace falta para esta solicitud.
+Me pueden identificar por este correo. Si necesitan comprobar mi identidad de otra forma, díganme cómo y para qué. Por seguridad, no adjunto una copia de mi DPI.
 
 Atentamente,
 [nombre completo]`

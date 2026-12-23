@@ -57,8 +57,8 @@ bun run verificar https://brechasgt.d3sarrollo.dev    # media hora después
    - `participacion_publica`: qué parte del capital tiene el Estado si es menos de la mitad.
    - `privacidad`: el correo para datos personales o información pública que publica la entidad.
    - Ejecuta `bun run logos` para dibujar su monograma en `public/logos`. No usamos los logotipos de las entidades.
-4. Añade la ficha en `brechas`. La combinación de entidad y fecha determina la dirección y debe ser única. Si es una novedad de un caso que ya está, actualiza su ficha. A igual fecha, las listas muestran primero la última que se añadió.
-   - `fecha`: el día en que la entidad avisó o el de la primera publicación citada, no el del incidente.
+4. Añade la ficha en `brechas`. La combinación de entidad y fecha determina la dirección y debe ser única. Si es una novedad de un caso que ya está, no crees otra: [corrige su ficha](#corregir-una-ficha). A igual fecha, las listas muestran primero la última que se añadió.
+   - `fecha`: el día en que la entidad avisó o el de la primera publicación citada, no el del incidente. Si primero lo negó, el día en que lo reconoció.
    - `riesgo`: según los criterios de `/criterios/#riesgo`, resumidos en `src/components/AyudaRiesgo.astro`.
    - `resumen`: los datos afectados en pocas palabras, como «DPI, salario y datos bancarios». Si no se sabe, «Sin datos personales confirmados».
    - `titulo`: qué pasó, en una frase corta y sin punto.
@@ -121,15 +121,17 @@ Una página estática nueva necesita su regla de caché en `public/_headers` y l
 
 Al buscar o filtrar, el navegador descarga el registro y lo filtra él mismo con `src/registro-motor.ts`. Tiene que dar lo mismo que el Worker y repite el marcado de `Listado.astro`, `Filas.astro` y `Etiquetas.astro`: si cambias uno, cambia el otro. El mensaje de las búsquedas sin resultados sale siempre de `src/data/sin-resultados.ts`. El panel de filtros es de `src/cajon-filtros.ts`, igual en la portada y en las listas.
 
+El buscador mira el nombre, la sigla (`empresas.sigla`), el resumen, el titular, los datos y el sector. Un dato personal, como «contraseña», solo cuenta en las fichas que dicen que salió, no en las que lo descartan: lo decide `src/data/indexar.ts`, que usan la compilación y el Worker.
+
 Lo que parece un DPI, un teléfono o un correo no se busca ni se pone en la dirección de la página (`patronPersonal`, en `src/data/busqueda.ts`).
 
-`/datos/brechas.csv` y `/datos/brechas.json` llevan todas las fichas y se generan en la compilación con `src/data/abiertos.ts`. Hay quien puede depender de los nombres de sus campos: añade los que hagan falta, pero no cambies ni quites los que ya están.
+`/datos/brechas.csv` y `/datos/brechas.json` llevan todas las fichas y se generan en la compilación con `src/data/abiertos.ts`. Hay quien puede depender de los nombres de sus campos: añade los que hagan falta, con su significado en `campos`, pero no cambies ni quites los que ya están.
 
 `/.well-known/security.txt` dice dónde avisar de un fallo de seguridad de la web. Caduca once meses después de la última publicación.
 
 En Chrome de escritorio, `public/precarga.json` prepara la página siguiente al pulsar un enlace. En el móvil no se usa, porque cada toque para desplazarse pediría una ficha.
 
-Cada combinación de filtros tiene su propia URL, como `/brechas/2026/riesgo-alto/` o `/empresas/2026/?q=dpi`. `src/data/filtros.ts` las genera y las interpreta. El orden va aparte, en `?orden=` (`antiguas`, `mayor-riesgo` o `menor-riesgo`), y no cambia la URL canónica. Las búsquedas y las listas vacías no se indexan.
+Cada combinación de filtros tiene su propia URL, como `/brechas/2026/riesgo-alto/`, `/brechas/instituciones-publicas/` o `/empresas/2026/?q=dpi`. `src/data/filtros.ts` las genera, las interpreta y escribe el título, la descripción y el recuento de cada lista. El orden va aparte, en `?orden=` (`antiguas`, `mayor-riesgo` o `menor-riesgo`), y no cambia la URL canónica. Las búsquedas y las listas vacías no se indexan.
 
 Los títulos y las descripciones de las fichas se generan en `src/data/textos.ts`. Se elige la versión más completa que no pasa de 65 y 165 caracteres. `bun run verificar` falla si alguno se pasa o se repite.
 

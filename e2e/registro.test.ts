@@ -67,9 +67,9 @@ test('un DPI no se busca ni llega a la URL, tampoco sus primeras cifras', async 
 
 test('el navegador encuentra lo mismo que el Worker al buscar un tipo de dato', async () => {
   $('#limpiar').click()
-  for (const q of ['salud', 'dpi', 'gobierno']) {
+  for (const q of ['salud', 'dpi', 'contraseña', 'gobierno', 'URL']) {
     escribir($<HTMLInputElement>('#buscar'), q)
-    await hasta(() => location.search === '?q=' + q)
+    await hasta(() => new URLSearchParams(location.search).get('q') === q)
     expect(fichas().length).toBeGreaterThan(0)
     await comoElServidor()
   }
@@ -98,7 +98,22 @@ test('cada fila dice que el nivel es el del riesgo', async () => {
 test('solo ofrece las entidades con más de una brecha si hay alguna', () => {
   const entidades = fichas().map((href) => href!.slice(0, -'-2026-01-01/'.length))
   const repetidas = new Set(entidades).size < entidades.length
-  expect($('.opcion').hasAttribute('hidden')).toBe(!repetidas)
+  expect($('#repite').closest('.opcion')!.hasAttribute('hidden')).toBe(!repetidas)
+})
+
+test('separa las brechas de las instituciones públicas, sean del sector que sean', async () => {
+  const delEstado = [...document.querySelectorAll('#resultados a.row')]
+    .filter((fila) => fila.querySelector('.publica-organismo, .publica-empresa'))
+    .map((fila) => fila.getAttribute('href'))
+  const casilla = $<HTMLInputElement>('#publicas')
+  casilla.click()
+  await hasta(() => location.pathname === '/brechas/instituciones-publicas/')
+  expect(fichas()).toEqual(delEstado)
+  expect($('#titulo').textContent).toBe('Brechas de seguridad en instituciones públicas')
+  await comoElServidor()
+  $('#limpiar').click()
+  await hasta(() => location.pathname === '/brechas/')
+  expect(casilla.checked).toBe(false)
 })
 
 test('sin resultados propone la entidad parecida', async () => {

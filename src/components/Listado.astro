@@ -10,7 +10,7 @@ import Leyenda from './Leyenda.astro'
 import Layout from './Layout.astro'
 import Logo from './Logo.astro'
 import * as datos from '../data/consultas'
-import { describir, ruta, type Filtros, type Vista } from '../data/filtros'
+import { ruta, textosLista, type Filtros, type Vista } from '../data/filtros'
 import { fecha, slug } from '../data/registro'
 import { sinResultados } from '../data/sin-resultados'
 
@@ -38,35 +38,19 @@ const vacio = brechas.length
       (await datos.filtrar({ q: filtros.q })).length,
     )
 
-const detalle = describir(filtros, vista, sectores)
-const titulo =
-  (porEmpresa
-    ? 'Entidades con brechas de seguridad'
-    : detalle
-      ? 'Brechas de seguridad'
-      : 'Todas las brechas') +
-  (detalle ? ' ' + detalle : porEmpresa ? '' : ' de seguridad') +
-  (filtros.q ? ` con «${filtros.q}»` : '')
-const total =
-  brechas.length +
-  (brechas.length === 1 ? ' brecha en ' : ' brechas en ') +
-  ids.size +
-  (ids.size === 1 ? ' entidad' : ' entidades')
+const { titulo, total, descripcion } = textosLista(vista, filtros, sectores, {
+  brechas: brechas.length,
+  entidades: ids.size,
+})
+// Cada filtro tiene su tarjeta; con varios, la del primero.
+const { anio, riesgo, sector, publicas } = filtros
+const tarjeta = anio ? { anio } : riesgo ? { riesgo } : sector ? { sector } : { publicas }
 ---
 
 <Layout
   title={titulo}
-  imagePath={
-    ruta(
-      vista,
-      filtros.anio
-        ? { anio: filtros.anio }
-        : filtros.riesgo
-          ? { riesgo: filtros.riesgo }
-          : { sector: filtros.sector },
-    )
-  }
-  description={`${titulo}: ${total} en Guatemala, con ${porEmpresa ? 'el número de casos y la fecha del último de cada una' : 'los datos afectados, la fecha y las fuentes de cada caso'}.`}
+  imagePath={ruta(vista, tarjeta)}
+  description={descripcion}
   items={
     porEmpresa ? empresas.map((e) => `/empresa/${e.id}/`) : brechas.map((b) => `/brecha/${slug(b)}/`)
   }

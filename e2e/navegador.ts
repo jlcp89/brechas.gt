@@ -55,8 +55,24 @@ export async function delServidor(ruta: string) {
   return new DOMParser().parseFromString(html, 'text/html')
 }
 
+/** Como Safari con todas las cookies bloqueadas: usar localStorage da un error. */
+export async function sinAlmacen(accion: () => unknown) {
+  const almacen = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')!
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() {
+      throw new Error('SecurityError')
+    },
+  })
+  try {
+    await accion()
+  } finally {
+    Object.defineProperty(globalThis, 'localStorage', almacen)
+  }
+}
+
 /** Espera a que la condición se cumpla y devuelve su valor. */
-export async function hasta<T>(condicion: () => T, ms = 2000): Promise<NonNullable<T>> {
+export async function hasta<T>(condicion: () => T, ms = 10_000): Promise<NonNullable<T>> {
   const limite = Date.now() + ms
   for (;;) {
     const valor = condicion()

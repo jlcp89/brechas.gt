@@ -1,6 +1,7 @@
 import { leerIndice, type Entrada } from './almacen'
-import { contiene, normalizar, palabras, textoAdicional } from './busqueda'
+import { contiene, normalizar, palabras } from './busqueda'
 import { claveSector, ordenar, type Filtros } from './filtros'
+import { textoAdicional } from './indexar'
 import { graves, type Empresa, type Resumen } from './registro'
 
 export async function totales() {
@@ -55,7 +56,8 @@ const textos = new WeakMap<Entrada, string>()
 function textoDe(b: Entrada, sector: string) {
   let texto = textos.get(b)
   if (texto === undefined) {
-    texto = normalizar([b.nombre, b.empresa, b.resumen].join(' ')) + ' ' + textoAdicional(b, sector)
+    texto =
+      normalizar([b.nombre, b.sigla, b.empresa, b.resumen].join(' ')) + ' ' + textoAdicional(b, sector)
     textos.set(b, texto)
   }
   return texto
@@ -65,6 +67,7 @@ export async function filtrar({
   anio,
   riesgo,
   sector: clave,
+  publicas,
   reiteradas,
   q,
   orden,
@@ -74,7 +77,7 @@ export async function filtrar({
   const sector = clave && idx.sectores().find((s) => claveSector(s) === clave)
   if (clave && !sector) return []
   const origen = anio ? (idx.porAnio().get(anio) ?? []) : idx.brechas
-  if (!riesgo && !sector && !reiteradas && !buscadas.length) return ordenar(origen, orden)
+  if (!riesgo && !sector && !publicas && !reiteradas && !buscadas.length) return ordenar(origen, orden)
 
   const repetidas = reiteradas ? idx.reiteradas() : undefined
   const sectorDe = (b: Entrada) => idx.entidades.get(b.empresa)!.sector
@@ -82,6 +85,7 @@ export async function filtrar({
     (b) =>
       (!riesgo || b.riesgo === riesgo) &&
       (!sector || sectorDe(b) === sector) &&
+      (!publicas || b.publica) &&
       (!repetidas || repetidas.has(b.empresa)) &&
       contiene(textoDe(b, sectorDe(b)), buscadas),
   )

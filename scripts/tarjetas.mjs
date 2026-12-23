@@ -218,6 +218,8 @@ export async function tarjetas({ dir }) {
   })
 
   const sectores = new Map(empresas.map((e) => [e.id, e.sector]))
+  const publicas = new Set(empresas.filter((e) => e.publica).map((e) => e.id))
+  const delEstado = brechas.filter((b) => publicas.has(b.empresa))
 
   const tareas = [
     ...brechas.map((b) => ({
@@ -264,6 +266,12 @@ export async function tarjetas({ dir }) {
         ),
       ]
     }),
+    resumen(ruta('brechas', { publicas: true }), 'Brechas en instituciones públicas', contar(delEstado)),
+    resumen(
+      ruta('empresas', { publicas: true }),
+      'Instituciones públicas con brechas',
+      entidades(delEstado),
+    ),
     resumen(
       '/estandares/',
       'Estándares internacionales y leyes de Guatemala',

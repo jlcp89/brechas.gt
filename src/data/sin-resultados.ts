@@ -19,7 +19,7 @@ export const avisoPersonal = {
     '<p>Si alguien te llama y cita tu DPI, cuelga y llama tú a la entidad por su número oficial.</p></div>',
 }
 
-/** Un ataque reconocido por una entidad sin ficha, como la SAT: no consta que expusiera datos personales. */
+/** Un ataque reconocido por una entidad sin ficha, como la SAT: que se sepa, solo afectó a sus páginas. */
 function atacada(q: string) {
   const buscadas = palabras(q)
   const ataque = sinFicha.find(([entidad]) => contiene(normalizar(entidad), buscadas))
@@ -28,7 +28,7 @@ function atacada(q: string) {
   const sujeto = conArticulo(entidad)
   return (
     `<p class="sugerencia">${esc(sujeto[0].toUpperCase() + sujeto.slice(1))} reconoció un ciberataque ` +
-    `(${esc(efecto)}, ${cuando}). No tiene ficha porque no consta que expusiera datos personales. ` +
+    `(${esc(efecto)}, ${cuando}). No tiene ficha porque, hasta donde se sabe, solo afectó a sus páginas o servicios en línea. ` +
     'Está en <a href="/ataques/">Ciberataques confirmados</a>.</p>'
   )
 }
@@ -39,23 +39,28 @@ function atacada(q: string) {
  */
 export function sinResultados(
   vista: Vista,
-  { q, anio, riesgo, sector, reiteradas }: Filtros,
+  { q, anio, riesgo, sector, publicas, reiteradas }: Filtros,
   empresas: { id: string; nombre: string }[],
   sinFiltros: number,
 ) {
   if (q && pareceDatoPersonal(q)) return avisoPersonal.html
-  const filtrada = !!(anio || riesgo || sector || reiteradas)
+  const filtrada = !!(anio || riesgo || sector || publicas || reiteradas)
   const sugeridas = q && !sinFiltros ? parecidos(q, empresas) : []
   const enlaces = sugeridas.map((e) => `<a href="/empresa/${e.id}/">${esc(e.nombre)}</a>`)
   const lista =
     enlaces.length > 1 ? `${enlaces.slice(0, -1).join(', ')} o ${enlaces.at(-1)}` : (enlaces[0] ?? '')
+  const atacado = q && !sinFiltros ? atacada(q) : ''
   const titular = q
     ? `No tenemos ninguna brecha documentada con «${esc(q)}»${filtrada ? ' y estos filtros' : ''}`
     : 'No tenemos ninguna brecha documentada con estos filtros'
   return (
     `<div id="empty"><p class="titular">${titular}</p>` +
     (lista ? `<p class="sugerencia">¿Buscabas ${lista}?</p>` : '') +
-    (q && !sinFiltros ? atacada(q) : '') +
+    atacado +
+    (q && !sinFiltros && !lista && !atacado
+      ? '<p class="sugerencia">Si se filtró un dato tuyo o te robaron una cuenta, mira ' +
+        '<a href="/guias/">qué hacer según el dato</a>.</p>'
+      : '') +
     (q && filtrada && sinFiltros
       ? `<p class="sugerencia"><a href="${esc(ruta(vista, { q }))}">Quitar los filtros</a> y ver ${sinFiltros === 1 ? '1 brecha' : sinFiltros + ' brechas'}</p>`
       : '') +

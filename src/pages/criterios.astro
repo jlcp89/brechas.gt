@@ -3,6 +3,7 @@ import Layout from '../components/Layout.astro'
 import '../styles/articulo.css'
 import Externo from '../components/Externo.astro'
 import Icon from '../components/Icon.astro'
+import { campos } from '../data/abiertos'
 import { direccion, marca, proyectoOriginal, titular } from '../data/sitio'
 
 export const prerender = true
@@ -13,6 +14,10 @@ export const prerender = true
   description="Cómo elegimos y contrastamos los casos de brechas de seguridad en Guatemala, cómo estimamos el riesgo y cómo protegemos la privacidad de quien nos escribe."
 >
   <article>
+    <a class="back" href="/">
+      <Icon name="back" />
+      Portada
+    </a>
     <h1>Criterios y privacidad</h1>
     <ul class="indice" aria-label="En esta página">
       <li><a href="#responsable">Quién está detrás</a></li>
@@ -59,13 +64,16 @@ export const prerender = true
       </li>
     </ul>
     <p>
-      Hay ataques que tumbaron un servicio sin que se sepa de datos personales expuestos. No tienen ficha, pero
-      los reunimos en <a href="/ataques/">ciberataques confirmados</a>.
+      Un ataque que entró en los sistemas de una entidad tiene ficha aunque no se sepa si tocó datos
+      personales: lleva la etiqueta «Alcance por confirmar». Los que, hasta donde se sabe, solo alteraron una
+      página o interrumpieron un servicio en línea no la tienen: están en{' '}
+      <a href="/ataques/">ciberataques confirmados</a>.
     </p>
     <p>
       La fecha de una ficha es el día en que el caso se hizo público: cuando avisó la entidad o, si no lo hizo,
-      cuando salió la primera publicación que citamos. Si conocemos la fecha del incidente, también la
-      indicamos. Agrupamos las novedades del mismo caso y contamos por separado incidentes distintos.
+      cuando salió la primera publicación que citamos. Si al principio lo negó, contamos el día en que lo
+      reconoció. Si conocemos la fecha del incidente, también la indicamos. Agrupamos las novedades del mismo
+      caso y contamos por separado incidentes distintos.
     </p>
     <p>
       Cuando corregimos una ficha, actualizamos su fecha de revisión y anotamos en ella qué cambió y por qué.
@@ -107,8 +115,8 @@ export const prerender = true
       </li>
       <li class="level2">
         <strong>Medio.</strong> Datos de contacto o perfil que pueden facilitar engaños personalizados. También
-        lo usamos de forma provisional si la entidad confirma el ataque y no se sabe qué datos personales
-        afectó.
+        lo usamos de forma provisional si el ataque está confirmado o documentado y no se sabe qué datos
+        personales afectó.
       </li>
       <li class="level3">
         <strong>Bajo.</strong> Solo la dirección de correo electrónico, sin nombre ni ningún otro dato.
@@ -134,7 +142,8 @@ export const prerender = true
       <li>
         <Icon name="publica" />
         <strong>Institución pública.</strong> El Estado y lo que depende de él: ministerios, municipalidades,
-        cortes, hospitales y universidades públicas.
+        cortes, hospitales y universidades públicas. Puedes ver{' '}
+        <a href="/brechas/instituciones-publicas/">solo sus brechas</a>.
       </li>
       <li>
         <Icon name="publica" />
@@ -152,11 +161,24 @@ export const prerender = true
     </p>
     <h2 id="usar">Cómo usar los datos</h2>
     <p>
-      Puedes descargar todas las fichas con sus fuentes en{' '}
+      Puedes descargar todas las fichas, con sus fuentes y sus correcciones, en{' '}
       <a href="/datos/brechas.csv" download="brechas-gt.csv">CSV</a>, para abrirlas en una hoja de cálculo, o en{' '}
       <a href="/datos/brechas.json" download="brechas-gt.json">JSON</a>. Como el registro es parcial, no sirve
       para calcular cuántas brechas hay en el país ni para comparar entidades.
     </p>
+    <details class="campos">
+      <summary>Qué significa cada columna</summary>
+      <dl>
+        {Object.entries(campos).map(([campo, significado]) => (
+          <>
+            <dt>
+              <code>{campo}</code>
+            </dt>
+            <dd>{significado}</dd>
+          </>
+        ))}
+      </dl>
+    </details>
     <ul>
       <li>
         <strong>Novedades.</strong> El <a href="/rss.xml">canal RSS</a> avisa de cada ficha nueva o corregida.

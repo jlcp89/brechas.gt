@@ -37,6 +37,11 @@ describe('búsqueda de /mcp', () => {
 
   test('encuentra una institución por su sigla', async () => {
     expect(await empresas({ company: 'USAC' })).toContain('Universidad de San Carlos')
+    expect(await empresas({ company: 'URL' })).toEqual(['Universidad Rafael Landívar'])
+  })
+
+  test('no da por expuesto un dato que la ficha descarta', async () => {
+    expect(await empresas({ affectedData: 'contraseña' })).toEqual(['Digecam'])
   })
 
   test('descarta las fichas en las que falta alguna palabra', async () => {

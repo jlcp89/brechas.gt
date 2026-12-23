@@ -5,12 +5,14 @@ const ordenes = ['antiguas', 'mayor-riesgo', 'menor-riesgo'] as const
 export type Orden = (typeof ordenes)[number]
 export const ordenDe = (valor?: string | null) => ordenes.find((orden) => orden === valor)
 
-/** Cada combinación de filtros tiene una única URL: /brechas/2026/riesgo-alto/sector-salud/reiteradas/?q=dpi */
+/** Cada combinación de filtros tiene una única URL: /brechas/2026/riesgo-alto/sector-salud/instituciones-publicas/?q=dpi */
 export interface Filtros {
   anio?: string
   riesgo?: Riesgo
   /** Clave del sector, como «salud». */
   sector?: string
+  /** Solo las del Estado: ningún sector las reúne todas. */
+  publicas?: boolean
   reiteradas?: boolean
   q?: string
   orden?: Orden
@@ -30,12 +32,20 @@ const esSector = (valor?: string | null) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(va
 const riesgoDe = (valor?: string | null) => riesgos.find((r) => clave(r) === valor)
 const esAnio = (valor?: string | null) => /^20\d\d$/.test(valor ?? '')
 
-export function ruta(vista: Vista, { anio, riesgo, sector, reiteradas, q, orden }: Filtros = {}) {
+/** El formulario envía los filtros como parámetros; la página los redirige a su camino. */
+const parametros = ['anio', 'riesgo', 'sector', 'publicas', 'reiteradas']
+export const llevaParametros = (query: URLSearchParams) => parametros.some((campo) => query.has(campo))
+
+export function ruta(
+  vista: Vista,
+  { anio, riesgo, sector, publicas, reiteradas, q, orden }: Filtros = {},
+) {
   const partes = [
     vista,
     anio,
     riesgo && 'riesgo-' + clave(riesgo),
     sector && 'sector-' + sector,
+    publicas && 'instituciones-publicas',
     reiteradas && 'reiteradas',
   ]
   const query = new URLSearchParams()
@@ -56,13 +66,14 @@ export function leer(camino: string | undefined, query: URLSearchParams): Filtro
     if (esAnio(parte) && !filtros.anio) filtros.anio = parte
     else if (riesgo && !filtros.riesgo) filtros.riesgo = riesgo
     else if (sector && esSector(sector) && !filtros.sector) filtros.sector = sector
+    else if (parte === 'instituciones-publicas' && !filtros.publicas) filtros.publicas = true
     else if (parte === 'reiteradas' && !filtros.reiteradas) filtros.reiteradas = true
     else return null
   }
-  // El formulario envía los filtros como parámetros; la página los redirige a su camino.
   if (esAnio(query.get('anio'))) filtros.anio = query.get('anio')!
   filtros.riesgo = riesgoDe(query.get('riesgo')) ?? filtros.riesgo
   if (esSector(query.get('sector'))) filtros.sector = query.get('sector')!
+  filtros.publicas ||= query.has('publicas') || undefined
   filtros.reiteradas ||= query.has('reiteradas') || undefined
   return filtros
 }
@@ -72,7 +83,7 @@ export const esCanonica = (url: URL, vista: Vista, filtros: Filtros) => {
   const corte = destino.indexOf('?')
   return (
     url.pathname === (corte < 0 ? destino : destino.slice(0, corte)) &&
-    !['anio', 'riesgo', 'sector', 'reiteradas'].some((campo) => url.searchParams.has(campo)) &&
+    !llevaParametros(url.searchParams) &&
     url.searchParams.get('q') !== ''
   )
 }
@@ -106,17 +117,39 @@ export function cabecera(filtros: Filtros) {
 }
 
 /** Los nombres de los sectores permiten escribirlos con sus tildes y mayúsculas. */
-export function describir(
-  { anio, riesgo, sector, reiteradas }: Filtros,
-  vista: Vista,
-  sectores: string[],
-) {
-  return [
+function titular(vista: Vista, filtros: Filtros, sectores: string[]) {
+  const { anio, riesgo, sector, publicas, reiteradas, q } = filtros
+  const porEntidad = vista === 'empresas'
+  const quienes = publicas ? 'instituciones públicas' : 'entidades'
+  const detalle = [
     riesgo && 'de riesgo ' + riesgo.toLowerCase(),
     anio && (riesgo ? 'en ' : 'de ') + anio,
     sector && 'del sector ' + (sectores.find((s) => claveSector(s) === sector) ?? sector),
-    reiteradas && (vista === 'empresas' ? 'en más de una ocasión' : 'en entidades con varios casos'),
-  ]
-    .filter(Boolean)
-    .join(' ')
+    !porEntidad && (publicas || reiteradas) && 'en ' + quienes,
+    reiteradas && (porEntidad ? 'en más de una ocasión' : 'con varios casos'),
+  ].filter(Boolean)
+  const sujeto = porEntidad
+    ? quienes[0].toUpperCase() + quienes.slice(1) + ' con brechas de seguridad'
+    : detalle.length
+      ? 'Brechas de seguridad'
+      : 'Todas las brechas de seguridad'
+  return [sujeto, ...detalle, q && `con «${q}»`].filter(Boolean).join(' ')
+}
+
+/** Los textos de una lista, los mismos en las páginas y en el buscador del navegador. */
+export function textosLista(
+  vista: Vista,
+  filtros: Filtros,
+  sectores: string[],
+  { brechas, entidades }: { brechas: number; entidades: number },
+) {
+  const titulo = titular(vista, filtros, sectores)
+  const total =
+    `${brechas} ${brechas === 1 ? 'brecha' : 'brechas'} en ` +
+    `${entidades} ${entidades === 1 ? 'entidad' : 'entidades'}`
+  const contenido =
+    vista === 'empresas'
+      ? 'el número de casos y la fecha del último de cada una'
+      : 'los datos afectados, la fecha y las fuentes de cada caso'
+  return { titulo, total, descripcion: `${titulo}: ${total} en Guatemala, con ${contenido}.` }
 }

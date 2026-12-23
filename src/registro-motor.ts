@@ -3,10 +3,10 @@ import {
   cabecera,
   clave,
   claveSector,
-  describir,
   leer,
   ordenar,
   ruta,
+  textosLista,
   type Filtros,
   type Orden,
   type Vista,
@@ -25,6 +25,7 @@ const filtrosSelect = [...panel.querySelectorAll<HTMLSelectElement>('select')]
 const year = campo<HTMLSelectElement>('year')
 const risk = campo<HTMLSelectElement>('risk')
 const sector = campo<HTMLSelectElement>('sector')
+const publicas = campo<HTMLInputElement>('publicas')
 const reiteradas = campo<HTMLInputElement>('repite')
 
 const entidadesHtml: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
@@ -76,7 +77,7 @@ function cargarDatos(): Promise<DatosLocales | null> {
         const brechas: BrechaLocal[] = new Array(raw.b.length)
         for (let i = 0; i < raw.b.length; i++) {
           const [ei, fechaIso, riesgoIdx, resumen, extraNorm, revisar] = raw.b[i]
-          const [id, nombre, publica, participacion_publica] = raw.e[ei]
+          const [id, nombre, publica, participacion_publica, , sigla] = raw.e[ei]
           conteo[ei]++
           if (!ultima[ei]) ultima[ei] = fechaIso
           brechas[i] = {
@@ -90,7 +91,7 @@ function cargarDatos(): Promise<DatosLocales | null> {
             sector: clavesSector[ei],
             resumen,
             revisar: !!revisar,
-            texto: `${normalizar(`${nombre} ${id} ${resumen}`)} ${extraNorm}`,
+            texto: `${normalizar(`${nombre} ${sigla ?? ''} ${id} ${resumen}`)} ${extraNorm}`,
           }
         }
         const repetidas = new Set<string>()
@@ -193,6 +194,7 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
     if (filtros.anio && !b.fecha.startsWith(filtros.anio)) continue
     if (filtros.riesgo && b.riesgo !== filtros.riesgo) continue
     if (filtros.sector && b.sector !== filtros.sector) continue
+    if (filtros.publicas && !b.publica) continue
     if (filtros.reiteradas && !datos.repetidas.has(b.empresa)) continue
     if (!contiene(b.texto, buscadas)) continue
     filtradas.push(b)
@@ -201,21 +203,10 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
   const ids = new Set(filtradas.map((b) => b.empresa))
   const empresas = porEmpresa ? datos.empresasOrdenadas.filter((e) => ids.has(e.id)) : []
 
-  const detalle = describir(filtros, vista, datos.sectores)
-  const titulo =
-    (porEmpresa
-      ? 'Entidades con brechas de seguridad'
-      : detalle
-        ? 'Brechas de seguridad'
-        : 'Todas las brechas') +
-    (detalle ? ' ' + detalle : porEmpresa ? '' : ' de seguridad') +
-    (filtros.q ? ` con «${filtros.q}»` : '')
-  const total =
-    filtradas.length +
-    (filtradas.length === 1 ? ' brecha en ' : ' brechas en ') +
-    ids.size +
-    (ids.size === 1 ? ' entidad' : ' entidades')
-  const descripcion = `${titulo}: ${total} en Guatemala, con ${porEmpresa ? 'el número de casos y la fecha del último de cada una' : 'los datos afectados, la fecha y las fuentes de cada caso'}.`
+  const textos = textosLista(vista, filtros, datos.sectores, {
+    brechas: filtradas.length,
+    entidades: ids.size,
+  })
   const noindex = !!filtros.q || !filtradas.length
   const url = ruta(vista, filtros)
   const path = url.split('?')[0]
@@ -247,7 +238,7 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
     `<a href="${esc(ruta('brechas', filtros))}"${vista === 'brechas' ? ' aria-current="true"' : ''}>Brechas <span>${filtradas.length}</span></a>` +
     `<a href="${esc(ruta('empresas', { ...filtros, orden: undefined }))}"${vista === 'empresas' ? ' aria-current="true"' : ''}>Entidades <span>${ids.size}</span></a>`
 
-  return { titulo, total, descripcion, noindex, canonical, resultadosHtml, vistasHtml }
+  return { ...textos, noindex, canonical, resultadosHtml, vistasHtml }
 }
 
 function aplicarSeo(descripcion: string, noindex: boolean, canonical: string) {
@@ -378,7 +369,10 @@ export async function actualizar(
   if (!escribiendo) aplicarSeo(descripcion, noindex, canonical)
   buscador.action = ruta(vistaFinal)
   fijarOrden(vistaFinal === 'brechas' ? filtrosFinal.orden : undefined)
-  filtrar.classList.toggle('active', filtrosSelect.some((f) => f.value) || reiteradas.checked)
+  filtrar.classList.toggle(
+    'active',
+    filtrosSelect.some((f) => f.value) || publicas.checked || reiteradas.checked,
+  )
   if (actual !== url) {
     actual = url
     // La primera búsqueda desde la portada deja una entrada para poder volver a ella.
@@ -415,6 +409,7 @@ export function alVolver() {
   year.value = estado.anio ?? ''
   risk.value = estado.riesgo ? clave(estado.riesgo) : ''
   sector.value = estado.sector ?? ''
+  publicas.checked = !!estado.publicas
   reiteradas.checked = !!estado.reiteradas
   fijarOrden(vista === 'brechas' ? estado.orden : undefined)
   void actualizar(false, true, { vista, filtros: estado })

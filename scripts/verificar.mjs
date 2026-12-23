@@ -142,6 +142,7 @@ if (host) {
   const pedir = (path) => fetch(new URL(path, host), { redirect: 'manual' })
   const contar = (html, patron) => html.match(patron)?.length ?? 0
   const sectorDe = new Map(empresas.map((e) => [e.id, claveSector(e.sector)]))
+  const publicas = new Set(empresas.filter((e) => e.publica).map((e) => e.id))
   // Cada filtro tiene su lista de brechas y su lista de entidades.
   const filtradas = [
     [{}, brechas],
@@ -153,6 +154,7 @@ if (host) {
       { sector },
       casos,
     ]),
+    [{ publicas: true }, brechas.filter((b) => publicas.has(b.empresa))],
   ]
   const listas = new Map([
     ['/', Math.min(10, brechas.length)],
@@ -391,6 +393,7 @@ if (host) {
     ['/brechas/?anio=2026&riesgo=alto&q=dpi', combinada],
     ['/brechas/riesgo-alto/2026/?q=dpi', combinada],
     ['/empresas/?anio=&riesgo=&reiteradas=1&q=', ruta('empresas', { reiteradas: true })],
+    ['/brechas/?anio=2026&publicas=1', ruta('brechas', { anio: '2026', publicas: true })],
     ['/brechas/?anio=&riesgo=&sector=salud&q=', ruta('brechas', { sector: 'salud' })],
   ]) {
     const res = await pedir(origen)

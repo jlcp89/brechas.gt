@@ -34,17 +34,24 @@ const descarte =
 const sinConfirmar = /^(no hay datos afectados confirmados|sin confirmar|no ha confirmado)/
 
 /**
+ * El texto de una ficha en minúsculas y sin tildes. Pasa por `cambiar` lo que no da por expuesto: lo que la
+ * entidad excluye, lo que asegura solo el atacante o, si nadie lo ha confirmado, el texto entero.
+ */
+export function separar(texto: string, cambiar: (parte: string) => string) {
+  const limpio = sinTildes(texto)
+  if (sinConfirmar.test(limpio)) return cambiar(limpio)
+  return limpio
+    .split(/[.;:]\s+/)
+    .map((frase) => frase.replace(descarte, (parte) => cambiar(parte)))
+    .join('. ')
+}
+
+/**
  * Letras de `cruzables` que cita el texto de una ficha. Los datos con guía salen de `expuestos`, que se
  * revisa a mano. El resto se busca en el texto, sin lo que la entidad excluye.
  */
 export function detallar(texto: string, expuestos: Dato[]) {
-  const limpio = sinTildes(texto)
-  const afirmado = sinConfirmar.test(limpio)
-    ? ''
-    : limpio
-        .split(/[.;:]\s+/)
-        .map((frase) => frase.replace(descarte, ''))
-        .join('. ')
+  const afirmado = separar(texto, () => '')
   const contacto = expuestos.includes('contacto')
   const letras = patrones
     .filter(([letra, patron]) => (contacto || !'eoa'.includes(letra)) && patron.test(afirmado))

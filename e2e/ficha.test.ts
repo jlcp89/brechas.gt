@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'bun:test'
-import { $, abrir, delServidor, hasta } from './navegador'
+import { $, abrir, delServidor, hasta, sinAlmacen } from './navegador'
 
 beforeAll(() => abrir('/empresa/cemaco/'))
 
@@ -31,3 +31,11 @@ test('marca la entidad como tuya', () => {
   expect(boton.getAttribute('aria-pressed')).toBe('false')
   expect(localStorage.getItem('mis-empresas')).toBeNull()
 })
+
+test('si el navegador no deja guardar nada, el botón lo dice', () =>
+  sinAlmacen(() => {
+    const boton = $('[data-mia="cemaco"]')
+    boton.click()
+    expect(boton.getAttribute('aria-pressed')).toBe('false')
+    expect(boton.textContent).toBe('Tu navegador no deja guardarla')
+  }))

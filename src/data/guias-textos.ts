@@ -50,6 +50,10 @@ export const guias: Record<Dato, Guia> = {
     ],
     ahora: [
       [
+        'Si te llaman sabiendo tu DPI, cuelga',
+        `Que sepan tu DPI, tu nombre o tu dirección no prueba que llamen de tu banco ni de una institución: pueden haberlo sacado de una filtración. Cuelga y llama tú a su número oficial. No des ningún código que te llegue por SMS o por WhatsApp. Si te amenazan o te piden dinero, llama al ${lineaExtorsion}. Hay más pasos en la [guía del teléfono](/guias/telefono/).`,
+      ],
+      [
         'Guarda el aviso',
         'Mira si habla solo del número o también de una copia del documento. Guarda el comunicado, el correo o una captura con la fecha: te servirá para demostrar de dónde salieron tus datos.',
       ],
@@ -63,7 +67,7 @@ export const guias: Record<Dato, Guia> = {
       ],
       [
         'Desconfía si te niegan un crédito sin motivo',
-        'Puede que alguien haya pedido otro por ti y no lo pagara. Pregunta qué información consultaron y de dónde salió.',
+        'Puede que alguien pidiera otro a tu nombre y no lo pagara. Pregunta qué información consultaron y de dónde salió.',
       ],
       [
         'No envíes otra copia de tu DPI',
@@ -71,7 +75,7 @@ export const guias: Record<Dato, Guia> = {
       ],
     ],
     usado: {
-      titulo: 'Si ya han usado tu identidad',
+      titulo: 'Si ya usaron tu identidad',
       pasos: [
         denunciar('Adjunta el aviso de la brecha y todo lo que demuestre que no fuiste tú.'),
         [
@@ -160,14 +164,14 @@ export const guias: Record<Dato, Guia> = {
         'Anula la tarjeta si salió el número completo',
         'Pide otra desde la aplicación del banco o por teléfono. Si no puedes hacerlo ahora, bloquéala: muchas aplicaciones dejan apagarla y encenderla.',
       ],
-      ['Activa los avisos de cada compra', 'Así verás al momento un pago que no has hecho.'],
+      ['Activa los avisos de cada compra', 'Así verás al momento un pago que no hiciste.'],
       [
         'Revisa los movimientos',
         'Fíjate también en los montos pequeños: a veces se usan para comprobar si la tarjeta funciona antes de hacer una compra grande.',
       ],
       [
         'No apruebes compras que no reconozcas',
-        'Si la aplicación del banco te pide confirmar un pago que no has hecho, recházalo y llama tú al banco. Nadie necesita que apruebes una operación para anularla.',
+        'Si la aplicación del banco te pide confirmar un pago que no hiciste, recházalo y llama tú al banco. Nadie necesita que apruebes una operación para anularla.',
       ],
       [
         'Cambia la tarjeta en tus suscripciones',
@@ -175,11 +179,11 @@ export const guias: Record<Dato, Guia> = {
       ],
     ],
     usado: {
-      titulo: 'Si ya te han hecho un cargo',
+      titulo: 'Si ya te hicieron un cargo',
       pasos: [
         [
           'Reclama al emisor por escrito',
-          'Llama para bloquear la tarjeta y presenta después el reclamo con los cargos que no reconoces. El emisor tiene 15 días para responderte por escrito. Guarda la constancia: la necesitarás si no hay acuerdo.',
+          'Llama para bloquear la tarjeta y presenta después el reclamo con los cargos que no reconoces. La Ley de Tarjetas de Crédito (Decreto 2-2024) da al emisor 15 días para responderte por escrito. Guarda la constancia: la necesitarás si no hay acuerdo.',
         ],
         [
           'Acude a la Diaco si no llegan a un acuerdo',
@@ -194,7 +198,7 @@ export const guias: Record<Dato, Guia> = {
     ],
     fuentes: [
       ['Diaco · Trámite de queja', diacoQueja],
-      ['AGN · Unidad de la Diaco para usuarios de tarjetas de crédito', diacoTarjetas],
+      ['AGN · Unidad de la Diaco y plazo de 15 días del emisor', diacoTarjetas],
       [
         'Prensa Libre · Primeras quejas ante la Diaco por cargos no reconocidos',
         'https://www.prensalibre.com/economia/diaco-recibe-primeras-quejas-contra-emisores-de-tarjetas-de-a-la-luz-de-nueva-ley/',
@@ -225,7 +229,7 @@ export const guias: Record<Dato, Guia> = {
       ],
       [
         'Usa un gestor de contraseñas',
-        'Crea y recuerda una distinta para cada página, y tú solo memorizas una. Tu celular o tu navegador ya llevan uno: Apple, Google, Microsoft y Firefox incluyen el suyo. También hay aplicaciones aparte, como Bitwarden, KeePassXC, 1Password o Proton Pass. Cualquiera de ellos es mejor que repetir contraseña.',
+        'El gestor crea y guarda una contraseña distinta para cada página, y tú solo memorizas una. Tu celular o tu navegador ya llevan uno: Apple, Google, Microsoft y Firefox incluyen el suyo. También hay aplicaciones aparte, como Bitwarden, KeePassXC, 1Password o Proton Pass. Cualquiera de ellos es mejor que repetir contraseña.',
       ],
       [
         'Activa la verificación en dos pasos',
@@ -237,15 +241,15 @@ export const guias: Record<Dato, Guia> = {
       ],
     ],
     usado: {
-      titulo: 'Si ya han entrado en una cuenta',
+      titulo: 'Si ya entraron en una cuenta',
       pasos: [
         [
-          'Échalos',
+          'Saca a quien entró',
           'Cambia la contraseña y cierra todas las sesiones abiertas. Suele estar en los ajustes de seguridad.',
         ],
         [
-          'Revisa lo que hayan podido dejar',
-          'Comprueba el teléfono y el correo de recuperación. En el correo, mira también si hay reenvíos o filtros que no has creado.',
+          'Revisa qué cambiaron',
+          'Comprueba el teléfono y el correo de recuperación. En el correo, mira también si hay reenvíos o filtros que no creaste.',
         ],
         ['Avisa a tus contactos', 'Es habitual que escriban en tu nombre para pedir dinero o códigos.'],
         [
@@ -299,6 +303,10 @@ export const guias: Record<Dato, Guia> = {
       [
         'No pagues por paquetes ni premios que no esperas',
         'Desconfía de quien pide un pago pequeño para entregarte algo, y de los códigos QR que piden tus claves.',
+      ],
+      [
+        'Mira si tu correo sale en filtraciones mundiales',
+        'En [Have I Been Pwned](https://haveibeenpwned.com/), gratis y en inglés, escribes tu correo y te dice en cuáles aparece. Casi nada de Guatemala está ahí: que no salgas no prueba que tus datos estén a salvo.',
       ],
     ],
     usado: {
@@ -357,7 +365,7 @@ export const guias: Record<Dato, Guia> = {
       ],
     ],
     usado: {
-      titulo: 'Si tus datos están publicados o te han perjudicado',
+      titulo: 'Si publicaron tus datos o te perjudicaron',
       pasos: [
         [
           'Pide que los retiren',

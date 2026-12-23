@@ -124,7 +124,8 @@ const plazo = frasePlazo(b)
     <p class="note">
       Publicamos esta ficha el <time datetime={b.publicada}>{fecha(b.publicada)}</time>. Última revisión:{' '}
       <time datetime={b.revision}>{fecha(b.revision)}</time>. Si algo no es correcto,{' '}
-      <a href="/aviso-legal/#correcciones">pide una corrección</a>.
+      <a href={`/avisar/#ficha=${b.slug}`}>pide una corrección</a>.{' '}
+      <a href="/aviso-legal/#correcciones">Cómo las atendemos</a>
     </p>
     <p class="note">
       Ver <a href={ruta('brechas', { anio: b.fecha.slice(0, 4) })}>brechas de {b.fecha.slice(0, 4)}</a>,{' '}

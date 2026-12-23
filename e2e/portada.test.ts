@@ -70,7 +70,7 @@ test('avisa, antes del recuento, de que el registro no recoge todas las brechas'
   expect($('a', aviso).getAttribute('href')).toBe('/criterios/#registro')
   const posicion = aviso.compareDocumentPosition($('#vistas'))
   expect(posicion & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  expect($('.note').textContent).toContain('no todos los que ha habido')
+  expect($('.note').textContent).toContain('¿Falta un caso?')
 })
 
 test('lo primero que ofrece es mirar si te afecta', () => {

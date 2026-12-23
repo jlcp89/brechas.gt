@@ -2,6 +2,7 @@
 import Layout from '../components/Layout.astro'
 import '../styles/articulo.css'
 import Externo from '../components/Externo.astro'
+import Icon from '../components/Icon.astro'
 import { marca, proyectoOriginal, titular } from '../data/sitio'
 
 export const prerender = true
@@ -12,6 +13,10 @@ export const prerender = true
   description={`Quién publica ${marca}, qué valor tiene la información del registro de brechas de seguridad en Guatemala y cómo pedir una corrección.`}
 >
   <article>
+    <a class="back" href="/">
+      <Icon name="back" />
+      Portada
+    </a>
     <h1>Aviso legal</h1>
     <h2 id="titular">Quién publica esta web</h2>
     <p>
@@ -32,8 +37,9 @@ export const prerender = true
     </p>
     <h2 id="correcciones">Cómo pedir una corrección</h2>
     <p>
-      Si una ficha tiene un error o te alude, usa el <a href="/avisar/">formulario cifrado</a>. Indica la
-      ficha, qué debe cambiar y una fuente que permita comprobarlo.
+      Si una ficha tiene un error o te alude, usa el enlace que lleva al final o el{' '}
+      <a href="/avisar/">formulario cifrado</a>. Indica la ficha, qué debe cambiar y una fuente que permita
+      comprobarlo.
     </p>
     <p>
       Si representas a la entidad o a la persona aludida y quieres respuesta, escribe en el aviso un correo de

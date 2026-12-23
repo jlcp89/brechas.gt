@@ -1,8 +1,14 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { $, delServidor } from './navegador'
 
-type Ficha = { id: string; url: string; fuentes: { titulo: string; url: string }[] }
+interface Ficha {
+  id: string
+  url: string
+  cambios: { dia: string; motivo: string }[]
+  fuentes: { titulo: string; url: string }[]
+}
 let fichas: Ficha[]
+let campos: Record<string, string>
 let csv: string
 const pedir = (ruta: string) => Bun.fetch(process.env.E2E_URL + ruta)
 
@@ -17,7 +23,12 @@ function leerCsv(texto: string) {
 }
 
 beforeAll(async () => {
-  fichas = ((await (await pedir('/datos/brechas.json')).json()) as { brechas: Ficha[] }).brechas
+  const json = (await (await pedir('/datos/brechas.json')).json()) as {
+    campos: Record<string, string>
+    brechas: Ficha[]
+  }
+  fichas = json.brechas
+  campos = json.campos
   csv = await (await pedir('/datos/brechas.csv')).text()
 })
 
@@ -27,12 +38,19 @@ describe('descarga de los datos', () => {
     expect(fichas.map((b) => `/brecha/${b.id}/`)).toEqual(lista.map((a) => a.getAttribute('href')!))
   })
 
-  test('cada una lleva las fuentes que enlaza su página', async () => {
-    for (const { id, url, fuentes } of fichas) {
+  test('cada una lleva las fuentes y los cambios que enseña su página', async () => {
+    for (const { id, url, cambios, fuentes } of fichas) {
       const pagina = await delServidor(`/brecha/${id}/`)
       expect($('link[rel="canonical"]', pagina).getAttribute('href')).toBe(url)
       const enlaces = [...pagina.querySelectorAll('.sources a')].map((a) => a.getAttribute('href')!)
       expect(fuentes.map((f) => f.url).filter(Boolean)).toEqual(enlaces)
+      const enseñados = [...pagina.querySelectorAll('#cambios + ul li')]
+      expect(cambios).toHaveLength(enseñados.length)
+      for (const [i, { dia, motivo }] of cambios.entries()) {
+        expect($('time', enseñados[i]).getAttribute('datetime')).toBe(dia)
+        expect(enseñados[i].textContent).toContain(motivo)
+        expect(csv).toContain(`${dia}: ${motivo}`)
+      }
     }
   })
 
@@ -43,6 +61,19 @@ describe('descarga de los datos', () => {
     expect(columnas).toContain('se_hizo_publico')
     expect(filas.map((fila) => fila[0])).toEqual(fichas.map((b) => b.id))
     for (const fila of filas) expect(fila).toHaveLength(columnas.length)
+  })
+
+  test('explica todos sus campos, también en la página', async () => {
+    const [columnas] = leerCsv(csv.replace(/^\ufeff/, ''))
+    expect(Object.keys(campos)).toEqual(columnas)
+    expect(Object.keys(fichas[0])).toEqual(columnas)
+    const filas = [...(await delServidor('/criterios/')).querySelectorAll('.campos dt')]
+    expect(filas.map((dt) => dt.textContent!.trim())).toEqual(columnas)
+  })
+
+  test('otra web puede leerlos desde el navegador', async () => {
+    for (const ruta of ['/datos/brechas.csv', '/datos/brechas.json'])
+      expect((await pedir(ruta)).headers.get('access-control-allow-origin')).toBe('*')
   })
 
   test('ninguna celda empieza como una fórmula', () => {

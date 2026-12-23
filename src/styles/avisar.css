@@ -14,8 +14,9 @@
     box-shadow 0.2s;
 }
 #aviso .carta:has(textarea:focus) {
-  border-color: #787570;
-  box-shadow: 0 0 0 3px #19191b0a;
+  /* En rojo parecería un error. */
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 #aviso label,
 #aviso .acciones,

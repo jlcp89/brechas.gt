@@ -6,7 +6,7 @@ const buscar = campo<HTMLInputElement>('buscar')
 const filtrar = campo('filtrar')
 const panel = campo('filtros')
 const filtrosSelect = [...panel.querySelectorAll<HTMLSelectElement>('select')]
-const reiteradas = campo<HTMLInputElement>('repite')
+const casillas = [...panel.querySelectorAll<HTMLInputElement>('[type="checkbox"]')]
 
 type Motor = typeof import('./registro-motor')
 let motor: Promise<Motor> | undefined
@@ -54,7 +54,7 @@ panel.addEventListener('change', () => usar((m) => m.actualizar()))
 campo('borrar').addEventListener('click', borrar)
 campo<HTMLButtonElement>('limpiar').addEventListener('click', () => {
   for (const f of filtrosSelect) f.value = ''
-  reiteradas.checked = false
+  for (const c of casillas) c.checked = false
   usar((m) => m.actualizar())
 })
 

@@ -26,6 +26,15 @@
   z-index: 20;
   background: white;
 }
+/* Al volver atrás con el teclado, la barra no tapa la fila enfocada. */
+#resultados :is(a, button) {
+  scroll-margin-top: 80px;
+}
+@media (max-width: 760px) {
+  #resultados :is(a, button) {
+    scroll-margin-top: 120px;
+  }
+}
 .cajon-cabecera,
 .cajon-listo,
 .cajon-velo,
@@ -76,6 +85,16 @@
 .toolbar a:hover {
   color: var(--ink);
   border-color: currentColor;
+}
+@media (forced-colors: active) {
+  /* El borde transparente se vería, y las dos pestañas parecerían la elegida. */
+  .toolbar a:not([aria-current='true']) {
+    border-color: Canvas;
+  }
+  /* El punto rojo que avisa de que hay filtros puestos. */
+  #filtrar.active::after {
+    forced-color-adjust: none;
+  }
 }
 .toolbar a span {
   font-size: 12px;
@@ -700,6 +719,12 @@ input[type='checkbox'] {
   .chip:focus-visible {
     outline-offset: -2px;
   }
+  @media (forced-colors: active) {
+    .chip[aria-pressed='true'] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
   /* Con el script, la opción elegida la marca una pieza que se desliza entre opciones. */
   .chips {
     position: relative;
@@ -749,6 +774,13 @@ input[type='checkbox'] {
     bottom: calc(100% + 10px);
     left: 4px;
   }
+  /* Las siguientes van debajo de la primera, sin repetir el título. */
+  #filtros .opcion + .opcion {
+    margin-top: 8px;
+  }
+  #filtros .opcion + .opcion::before {
+    content: none;
+  }
   #filtros .opcion input {
     order: 1;
     appearance: none;
@@ -785,6 +817,15 @@ input[type='checkbox'] {
     outline: 2px solid var(--red);
     outline-offset: 2px;
   }
+  /* Los fondos que dibujan el interruptor desaparecen con los colores forzados: vuelve a ser una casilla. */
+  @media (forced-colors: active) {
+    #filtros .opcion input {
+      appearance: auto;
+    }
+    #filtros .opcion input::after {
+      content: none;
+    }
+  }
   .cajon-pie {
     display: flex;
     align-items: center;
@@ -820,6 +861,8 @@ input[type='checkbox'] {
     color: white;
   }
   .toolbar {
+    /* El buscador se ve encima de las pestañas, y el tabulador lo sigue. */
+    reading-flow: flex-visual;
     flex-direction: column-reverse;
     align-items: stretch;
     gap: 0;

@@ -40,6 +40,28 @@ article .indice a {
   display: inline-block;
   padding: 6px 0;
 }
+/* Qué significa cada columna de las descargas. */
+.campos {
+  margin-top: 16px;
+  font: 400 15px/1.55 var(--sans);
+  letter-spacing: -0.015em;
+}
+.campos summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.campos summary:hover {
+  color: var(--red);
+}
+.campos dl {
+  margin: 12px 0 0;
+}
+.campos dt {
+  font-weight: 600;
+}
+.campos dd {
+  margin: 0 0 12px;
+}
 /* Los niveles de riesgo llevan su icono en lugar de la viñeta. */
 article .niveles {
   padding-left: 0;
@@ -80,6 +102,8 @@ form {
   color: var(--ink);
   font-weight: 550;
   font-size: 17px;
+  /* El nombre se parte al lado de su monograma, no debajo. */
+  flex-wrap: nowrap;
 }
 .meta a.sector {
   color: inherit;

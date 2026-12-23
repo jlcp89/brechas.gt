@@ -1,5 +1,5 @@
 import { limites } from './marca.ts'
-import { conArticulo, deEntidad } from './nombres.ts'
+import { deEntidad } from './nombres.ts'
 import { fecha, riesgos, type Brecha, type Resumen } from './registro.ts'
 import { idioma } from './sitio.ts'
 
@@ -16,8 +16,11 @@ export const mesAnio = /* @__PURE__ */ new Intl.DateTimeFormat(idioma, {
 /** Resumen de las fichas en las que no consta que se expusieran datos personales. */
 const sinConfirmar = 'Sin datos personales confirmados'
 
-export function tituloBrecha({ nombre, fecha, resumen }: Pick<Resumen, 'nombre' | 'fecha' | 'resumen'>) {
+export function tituloBrecha(b: Pick<Resumen, 'nombre' | 'fecha' | 'resumen' | 'titulo'>) {
+  const { nombre, fecha, resumen, titulo } = b
   const anio = fecha.slice(0, 4)
+  // «Brecha de…» daría por hecho lo que el titular solo atribuye a la entidad.
+  if (/atribuid/.test(titulo)) return elegir(limites.titulo, `${titulo} (${anio})`, titulo)
   const entidad = deEntidad(nombre)
   const conAnio = `Brecha ${entidad} (${anio}) · ${resumen}`
   if (conAnio.length <= limites.titulo) return conAnio
@@ -89,14 +92,12 @@ export const porRiesgo = (casos: Pick<Resumen, 'riesgo'>[]) => {
 export function resumirHistorial(nombre: string, casos: Pick<Resumen, 'fecha' | 'riesgo'>[]) {
   const [ultimo] = casos
   const riesgo = ultimo.riesgo.toLowerCase()
-  const sujeto = conArticulo(nombre)
-  const inicio = sujeto[0].toUpperCase() + sujeto.slice(1) + ' registra'
   if (casos.length === 1)
-    return `${inicio} 1 brecha documentada, que se hizo pública el ${fecha(ultimo.fecha)}, con riesgo estimado ${riesgo}.`
+    return `En el registro hay 1 brecha documentada ${deEntidad(nombre)}, que se hizo pública el ${fecha(ultimo.fecha)}, con riesgo estimado ${riesgo}.`
   const niveles = casos.every((c) => c.riesgo === ultimo.riesgo)
     ? `${casos.length === 2 ? 'ambas' : 'todas'} de riesgo ${riesgo}`
     : porRiesgo(casos)
-  return `${inicio} ${casos.length} brechas documentadas entre el ${fecha(casos.at(-1)!.fecha)} y el ${fecha(ultimo.fecha)}: ${niveles}.`
+  return `En el registro hay ${casos.length} brechas documentadas ${deEntidad(nombre)} entre el ${fecha(casos.at(-1)!.fecha)} y el ${fecha(ultimo.fecha)}: ${niveles}.`
 }
 
 export function descripcionEmpresa(
@@ -110,6 +111,6 @@ export function descripcionEmpresa(
     historial + ' Consulta los datos afectados y las fuentes.',
     historial + ' Consulta las fuentes.',
     historial,
-    `${nombre} registra ${casos.length} brechas documentadas, la última del ${fecha(casos[0].fecha)}. Consulta los datos afectados y las fuentes.`,
+    `Brechas documentadas ${deEntidad(nombre)}: ${casos.length}, la última del ${fecha(casos[0].fecha)}. Consulta los datos afectados y las fuentes.`,
   )
 }

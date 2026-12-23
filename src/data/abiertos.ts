@@ -24,8 +24,37 @@ export const publicar = (b: BrechaEstatica) => ({
   consejo: b.consejo,
   publicada: b.publicada,
   revision: b.revision,
+  cambios: b.cambios.map(([dia, motivo]) => ({ dia, motivo })),
   fuentes: b.fuentes.map(([titulo, url]) => ({ titulo, url })),
 })
+
+/** Qué significa cada campo. Va en el JSON y en /criterios/#usar. */
+export const campos: Record<keyof ReturnType<typeof publicar>, string> = {
+  id: 'Identificador de la ficha: la entidad y la fecha.',
+  url: 'Dirección de la ficha.',
+  entidad: 'Nombre de la entidad.',
+  tipo: 'Institución pública, empresa pública o privada.',
+  sector: 'Sector de la entidad.',
+  titulo: 'Qué pasó, en una frase.',
+  se_hizo_publico:
+    'Día en que avisó la entidad o, si no lo hizo, en que salió la primera publicación citada. No es el día del incidente.',
+  incidente: 'Primer día del incidente. Vacío si ninguna fuente da el día exacto.',
+  deteccion: 'Día en que la entidad lo supo. Vacío si ninguna fuente da el día exacto.',
+  riesgo: 'Nuestra estimación: muy alto, alto, medio o bajo.',
+  alcance_por_confirmar: 'Si falta aclarar qué datos personales se expusieron, o si hubo alguno.',
+  resumen: 'Datos expuestos, en pocas palabras.',
+  datos_expuestos:
+    'Solo los datos que tienen guía: salud, dpi (DPI o pasaporte), tarjeta, cuenta (bancaria), contrasena y contacto (teléfono, correo o dirección). Los demás se cuentan en «datos».',
+  hechos: 'Qué pasó y quién lo dice.',
+  datos: 'Qué pudo quedar expuesto.',
+  respuesta: 'Qué hizo la entidad.',
+  consejo: 'Qué puede hacer una persona afectada.',
+  publicada: 'Día en que publicamos la ficha.',
+  revision: 'Último día en que revisamos sus fuentes.',
+  cambios: 'Qué corregimos después de publicarla, del último cambio al primero.',
+  fuentes:
+    'Las fuentes citadas. Una sin dirección es un aviso que la entidad envió a cada persona afectada.',
+}
 
 /** El registro completo, con lo que hay que saber para usarlo. */
 export const enJson = (brechas: BrechaEstatica[]) =>
@@ -34,6 +63,7 @@ export const enJson = (brechas: BrechaEstatica[]) =>
       registro: marca,
       nota: `Registro parcial de brechas que afectan a personas en Guatemala. Criterios: ${direccion}/criterios/`,
       actualizado: brechas.reduce((ultima, b) => (b.revision > ultima ? b.revision : ultima), ''),
+      campos,
       brechas: brechas.map(publicar),
     },
     null,
@@ -52,6 +82,7 @@ export function enCsv(brechas: BrechaEstatica[]) {
     return {
       ...ficha,
       datos_expuestos: ficha.datos_expuestos.join(' '),
+      cambios: ficha.cambios.map(({ dia, motivo }) => `${dia}: ${motivo}`).join(' '),
       fuentes: ficha.fuentes.map(({ url }) => url).join(' '),
     }
   })

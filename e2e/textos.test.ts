@@ -28,17 +28,25 @@ describe('nombres de las entidades', () => {
   })
 
   test('aparecen con su artículo en los títulos y los resúmenes', () => {
-    const caso = { fecha: '2026-04-26', riesgo: 'Alto' as const, resumen: 'DPI' }
+    const caso = { fecha: '2026-04-26', riesgo: 'Alto' as const, resumen: 'DPI', titulo: 'Un ataque' }
     expect(tituloBrecha({ ...caso, nombre: 'Ministerio de Trabajo' })).toBe(
       'Brecha del Ministerio de Trabajo (2026) · DPI',
     )
+    // «La entidad registra una brecha» se leería como si ella la hubiera reconocido.
     expect(resumirHistorial('Ministerio de Trabajo', [caso])).toStartWith(
-      'El Ministerio de Trabajo registra',
+      'En el registro hay 1 brecha documentada del Ministerio de Trabajo, que se hizo pública',
     )
   })
 
+  test('el título no da por hecho lo que la ficha solo atribuye', () => {
+    const publicados = { nombre: 'Cemaco', fecha: '2026-11-18', resumen: 'Correo y nombre' }
+    expect(
+      tituloBrecha({ ...publicados, titulo: 'Publican datos atribuidos a clientes de Cemaco' }),
+    ).toBe('Publican datos atribuidos a clientes de Cemaco (2026)')
+  })
+
   test('el título no habla de una brecha de datos si no consta que salieran', () => {
-    const abril = { fecha: '2026-04-27', nombre: 'Universidad de San Carlos' }
+    const abril = { fecha: '2026-04-27', nombre: 'Universidad de San Carlos', titulo: 'Un ataque' }
     expect(tituloBrecha({ ...abril, resumen: 'Sin datos personales confirmados' })).toBe(
       'Brecha de la Universidad de San Carlos (abril de 2026)',
     )

@@ -28,15 +28,6 @@ function empieza(texto: string, buscada: string) {
 export const contiene = (texto: string, buscadas: string[]) => buscadas.every((p) => empieza(texto, p))
 
 /**
- * Lo que se busca de una ficha además de la entidad y el resumen, normalizado. El sector y los datos
- * expuestos, como «dpi,contacto», encuentran también las fichas que los dicen con otras palabras.
- */
-export const textoAdicional = (
-  { datos, titulo, expuestos }: { datos: string; titulo: string; expuestos: string },
-  sector: string,
-) => normalizar([datos, titulo, sector, expuestos].join(' '))
-
-/**
  * Un DPI, un NIT, un teléfono, una tarjeta o un correo. El registro no guarda datos filtrados, así que
  * buscarlos solo serviría para dejarlos en una URL. El campo lo lleva en data-personal para los scripts.
  */

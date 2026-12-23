@@ -8,10 +8,13 @@ export interface Entidad extends Distintivos {
   id: string
   nombre: string
   sector: string
+  /** Como se la conoce, si no es por su nombre: «USAC», «Mintrab». */
+  sigla: string | null
 }
 
 export interface Entrada extends Resumen {
   revision: string
+  sigla: string | null
   /** Datos con guía propia que se dan por expuestos, como «dpi,contacto». */
   expuestos: string
   slug: string
@@ -50,6 +53,7 @@ type FilaEntidad = [
   sector: string,
   publica: 'empresa' | 'organismo' | null,
   participacion_publica: string | null,
+  sigla?: string | null,
 ]
 type FilaIndice = [
   empresa: string,
@@ -84,13 +88,13 @@ interface Comprobacion {
 
 const intervaloSuave = 15 * 60_000
 const intervaloDuro = 60 * 60_000
-const formato = '2'
+const formato = '3'
 const alfabetico = new Intl.Collator('es').compare
 const ultimaMigracion =
   "SELECT id || ' ' || applied_at version FROM d1_migrations ORDER BY id DESC LIMIT 1"
 const sqlBrechas =
   'SELECT rowid, empresa, fecha, riesgo, resumen, titulo, hechos, datos, respuesta, consejo, revision, revisar, expuestos FROM brechas'
-const sqlEmpresas = 'SELECT id, nombre, sector, publica, participacion_publica FROM empresas'
+const sqlEmpresas = 'SELECT id, nombre, sector, publica, participacion_publica, sigla FROM empresas'
 const sqlFuentes = 'SELECT empresa, fecha, orden, titulo, url FROM fuentes'
 
 // La versión puede leerse de la réplica más cercana. Solo tiene efecto si se activan las réplicas de lectura en D1.
@@ -237,6 +241,7 @@ function cargarDesdeDB() {
           e.sector,
           e.publica,
           e.participacion_publica,
+          e.sigla,
         ]),
         b: brechasRaw.map((b) => [
           b.empresa,
@@ -268,22 +273,22 @@ function cargarDesdeDB() {
 
 function construirIndice(copia: CopiaIndice): Indice {
   const entidades = new Map<string, Entidad>()
-  for (const [id, nombre, sector, publica, participacion_publica] of copia.e)
-    entidades.set(id, { id, nombre, sector, publica, participacion_publica })
+  // Entre el despliegue y la publicación de los datos, KV aún guarda la copia anterior, sin «sigla».
+  for (const [id, nombre, sector, publica, participacion_publica, sigla = null] of copia.e)
+    entidades.set(id, { id, nombre, sector, publica, participacion_publica, sigla })
 
   const brechas: Entrada[] = new Array(copia.b.length)
   const porEmpresa = new Map<string, Entrada[]>()
   let ultimaRevision = ''
 
   for (let i = 0; i < copia.b.length; i++) {
-    // Entre el despliegue y la publicación de los datos, KV aún guarda la copia anterior, sin «expuestos».
-    const [empresa, fecha, riesgo, resumen, titulo, datos, revision, revisar, expuestos = ''] =
-      copia.b[i]
+    const [empresa, fecha, riesgo, resumen, titulo, datos, revision, revisar, expuestos] = copia.b[i]
     const entidad = entidades.get(empresa)!
     const id = empresa + '-' + fecha
     const entrada: Entrada = {
       empresa,
       nombre: entidad.nombre,
+      sigla: entidad.sigla,
       publica: entidad.publica,
       participacion_publica: entidad.participacion_publica,
       fecha,

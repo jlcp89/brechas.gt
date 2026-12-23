@@ -22,6 +22,7 @@ export const GET: APIRoute = ({ site }) => {
   const fechasRiesgo = [...porRiesgo].map(([riesgo, filas]) => [riesgo, reciente(filas)] as const)
   const fechasSector = [...porSector].map(([sector, filas]) => [sector, reciente(filas)] as const)
   const ultima = reciente(brechas)
+  const ultimaPublica = reciente(brechas.filter((b) => b.publica))
   const paths: [string, string?][] = [
     ['/', ultima],
     ...['/avisar/', '/aviso-legal/', '/criterios/', '/mis-empresas/'].map((path): [string] => [path]),
@@ -36,6 +37,7 @@ export const GET: APIRoute = ({ site }) => {
       ...fechasAnio.map(([anio, fecha]): [string, string] => [ruta(vista, { anio }), fecha]),
       ...fechasRiesgo.map(([riesgo, fecha]): [string, string] => [ruta(vista, { riesgo }), fecha]),
       ...fechasSector.map(([sector, fecha]): [string, string] => [ruta(vista, { sector }), fecha]),
+      [ruta(vista, { publicas: true }), ultimaPublica],
     ]),
     ...[...porEmpresa].map(([id, filas]): [string, string] => [`/empresa/${id}/`, reciente(filas)]),
     ...brechas.map((b): [string, string] => [`/brecha/${b.slug}/`, b.revision]),

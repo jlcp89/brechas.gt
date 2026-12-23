@@ -76,7 +76,7 @@ export const ataques: Ataque[] = [
     entidad: 'Ministerio de Trabajo (Mintrab)',
     efecto: 'Portal de empleo fuera de servicio',
     texto:
-      'El ataque entró en el portal Tu Empleo por una conexión antigua (API). El ministerio retiró el portal, corrigió la falla y dijo que lo restableció al día siguiente. Por los problemas que siguieron en otras páginas, no contó 30 días hábiles en los plazos de varios trámites.',
+      'El ataque entró en el portal Tu Empleo por una conexión antigua (API). El ministerio retiró el portal, corrigió la falla y dijo que lo restableció al día siguiente. Por los problemas que siguieron en otras páginas, suspendió durante 30 días hábiles los plazos de varios trámites.',
     fuentes: [
       [
         'AGN · Respuesta del ministerio',

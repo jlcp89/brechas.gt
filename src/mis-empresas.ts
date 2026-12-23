@@ -132,14 +132,23 @@ function pintarCruce(lista: Empresa[]) {
   $('matiz').hidden = !cruce.length
   pintados = new Set(cruce.map(({ letra }) => letra))
   const sinDetalle = lista.filter((e) => e.casos.some((c) => !c.letras))
-  $('sin-detalle').replaceChildren('Faltan detalles de alguna brecha de ', ...nombrar(sinDetalle), '.')
+  $('sin-detalle').replaceChildren('Falta saber qué datos salieron en: ', ...nombrar(sinDetalle), '.')
   $('sin-detalle').hidden = !sinDetalle.length || !cruce.length
 }
 
-const mias = () => leerMias().flatMap((id) => empresas.get(id) ?? [])
+/** La lista, solo si el navegador no deja guardarla: así funciona mientras la página está abierta. */
+let memoria: string[] | undefined
+const leer = () => memoria ?? leerMias()
+function guardar(ids: string[]) {
+  const guardada = guardarMias(ids)
+  memoria = guardada ? undefined : ids
+  return guardada
+}
+
+const mias = () => leer().flatMap((id) => empresas.get(id) ?? [])
 
 function marcar() {
-  const ids = leerMias()
+  const ids = leer()
   for (const [id, boton] of botones) boton.setAttribute('aria-pressed', String(ids.includes(id)))
 }
 
@@ -198,7 +207,9 @@ function filtrar() {
     lista = parecidos(texto, [...empresas.values()])
     aviso =
       `No tenemos ninguna brecha de «${texto}». ` +
-      (lista.length ? '¿Es una de estas?' : 'Puede que no conste o que nos falte.')
+      (lista.length
+        ? '¿Es una de estas?'
+        : 'Puede que no haya ninguna conocida o que aún no la tengamos.')
   } else if (texto)
     aviso = lista.length === 1 ? '1 entidad coincide.' : `${lista.length} entidades coinciden.`
   for (const [id, boton] of botones) boton.parentElement!.hidden = !lista.some((e) => e.id === id)
@@ -207,10 +218,10 @@ function filtrar() {
 
 /** Marca la entidad o le quita la marca, y vuelve a enseñar toda la lista para elegir la siguiente. */
 function alternar(id: string) {
-  const ids = leerMias()
+  const ids = leer()
   const marcada = ids.includes(id)
   const antes = cruzar(mias()).length
-  const guardado = guardarMias(marcada ? ids.filter((i) => i !== id) : [...ids, id])
+  const guardada = guardar(marcada ? ids.filter((i) => i !== id) : [...ids, id])
   campo.value = ''
   filtrar()
   pintar()
@@ -220,15 +231,15 @@ function alternar(id: string) {
     nuevos > 0
       ? ` Suma ${nuevos} ${nuevos === 1 ? 'dato tuyo que pudo' : 'datos tuyos que pudieron'} salir.`
       : ''
-  if (!guardado)
-    estado.textContent = 'Tu navegador no permite guardar la lista. Revisa si estás en modo privado.'
-  else estado.textContent = marcada ? `Hemos quitado ${nombre}.` : `${nombre} está en tu lista.${suma}`
+  estado.textContent =
+    (marcada ? `${nombre} ya no está en tu lista.` : `${nombre} está en tu lista.${suma}`) +
+    (guardada ? '' : ' Tu navegador no deja guardarla: se borrará al salir de esta página.')
 }
 
 /** Marca la primera que coincide con lo escrito, al pulsar Intro. */
 function marcarPrimera() {
-  const guardadas = leerMias()
-  const primera = campo.value.trim() && encontrar(campo.value).find((e) => !guardadas.includes(e.id))
+  const ids = leer()
+  const primera = campo.value.trim() && encontrar(campo.value).find((e) => !ids.includes(e.id))
   if (primera) alternar(primera.id)
 }
 
@@ -236,10 +247,10 @@ async function cargar() {
   const res = await fetch(`/datos/registro.json?v=${import.meta.env.BRECHAS_BUILD}`)
   if (!res.ok) throw new Error('Registro no disponible')
   const { e, b }: RegistroCliente = await res.json()
-  const lista = e.map(([id, nombre], i): Empresa => ({
+  const lista = e.map(([id, nombre, , , , sigla], i): Empresa => ({
     id,
     nombre,
-    texto: limpiar(nombre),
+    texto: limpiar(`${nombre} ${sigla ?? ''}`),
     logo: posicion(i, e.length),
     casos: [],
   }))
@@ -262,7 +273,14 @@ cargado.catch(() => {
 /** Lo que se pulsa antes de que llegue el registro se atiende en cuanto llega. */
 const alCargar = (accion: () => void) => void cargado.then(accion, () => {})
 
-for (const [id, boton] of botones) boton.addEventListener('click', () => alCargar(() => alternar(id)))
+for (const [id, boton] of botones)
+  boton.addEventListener('click', ({ detail }) =>
+    alCargar(() => {
+      alternar(id)
+      // Con el teclado no hay clics que contar: al volver la lista entera, el botón puede quedar fuera de la vista.
+      if (!detail) boton.scrollIntoView({ block: 'nearest' })
+    }),
+  )
 campo.addEventListener('input', () => alCargar(filtrar))
 $('anadir').addEventListener('submit', (evento) => {
   evento.preventDefault()
@@ -270,7 +288,7 @@ $('anadir').addEventListener('submit', (evento) => {
 })
 $('vaciar').addEventListener('click', () => {
   if (!confirm('¿Borrar la lista de este navegador?')) return
-  guardarMias([])
+  guardar([])
   pintar()
   estado.textContent = 'Hemos borrado la lista.'
   // El botón pulsado ya no está. El buscador no recibe el foco porque en el móvil abriría el teclado.

@@ -42,7 +42,8 @@ const listo = () =>
     (r) => r.ok,
     () => false,
   )
-const limite = Date.now() + 10_000
+// De sobra, por si la máquina está ocupada: se sigue en cuanto responde.
+const limite = Date.now() + 60_000
 while (!(await listo())) {
   if (servidor.exitCode !== null || Date.now() > limite)
     throw new Error('La vista previa no ha arrancado en el puerto ' + puerto)

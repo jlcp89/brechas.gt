@@ -6,9 +6,9 @@ import { defineConfig, passthroughImageService } from 'astro/config'
 import cloudflare from '@astrojs/cloudflare'
 import { codigoTransiciones } from './src/data/transiciones.ts'
 import { atacadasSinFicha } from './src/data/ataques.ts'
-import { textoAdicional } from './src/data/busqueda.ts'
 import { detallar } from './src/data/detalle.ts'
 import { leerDatos } from './src/data/guias.ts'
+import { textoAdicional } from './src/data/indexar.ts'
 import { rutaMosaico } from './src/data/mosaico.ts'
 import { riesgos, slug } from './src/data/registro.ts'
 import { direccion } from './src/data/sitio.ts'
@@ -66,7 +66,14 @@ function registroEstaticoPlugin() {
         })
         const indiceEmpresa = new Map(empresasRaw.map((e, i) => [e.id, i]))
         const registroCliente = {
-          e: empresasRaw.map((e) => [e.id, e.nombre, e.publica, e.participacion_publica, e.sector]),
+          e: empresasRaw.map((e) => [
+            e.id,
+            e.nombre,
+            e.publica,
+            e.participacion_publica,
+            e.sector,
+            e.sigla,
+          ]),
           b: brechas.map((b) => [
             indiceEmpresa.get(b.empresa),
             b.fecha,

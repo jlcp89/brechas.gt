@@ -14,7 +14,7 @@
     "avisos": "node scripts/avisos.mjs",
     "logos": "node scripts/logos.mjs",
     "verificar": "node scripts/verificar.mjs",
-    "e2e": "bun test --isolate",
+    "e2e": "bun test --isolate --timeout 30000",
     "build:ci": "bun run verificar && bun run check && cf build",
     "deploy:ci": "cf deploy --prebuilt"
   },

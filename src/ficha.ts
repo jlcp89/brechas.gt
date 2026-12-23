@@ -52,8 +52,9 @@ if (marcar) {
   }
   marcar.addEventListener('click', () => {
     const ids = leerMias()
-    guardarMias(ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id])
+    const guardada = guardarMias(ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id])
     pintar()
+    if (!guardada) voz.textContent = marcar.textContent = 'Tu navegador no deja guardarla'
   })
   pintar()
   // Si se marca en otra pestaña o se vuelve atrás, el botón se pone al día.

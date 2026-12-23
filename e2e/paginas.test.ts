@@ -42,6 +42,18 @@ describe('cabecera y apartados', () => {
   })
 })
 
+test('todas las páginas de texto empiezan con la vuelta a la portada', async () => {
+  for (const ruta of [
+    '/avisar/',
+    '/criterios/',
+    '/aviso-legal/',
+    '/estandares/',
+    '/ataques/',
+    '/guias/',
+  ])
+    expect([ruta, !!$('main a.back[href="/"]', await delServidor(ruta))]).toEqual([ruta, true])
+})
+
 describe('guías', () => {
   test('cada una enumera todas las brechas que anuncia', async () => {
     const indice = await delServidor('/guias/')
