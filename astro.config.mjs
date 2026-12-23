@@ -59,7 +59,16 @@ function registroEstaticoPlugin() {
             aviso: b.aviso ?? b.fecha,
             privacidad: e.privacidad,
             slug: s,
-            fuentes: (fuentes.get(s) ?? []).map((f) => [f.titulo, f.url]),
+            fuentes: (fuentes.get(s) ?? []).map((f) => ({
+              autor: f.autor,
+              publicada: f.publicada,
+              titulo: f.titulo,
+              traduccion: f.traduccion,
+              detalle: f.detalle,
+              medio: f.medio,
+              url: f.url,
+              aporta: f.aporta,
+            })),
             publicada: altas.get(s),
             cambios: (cambios.get(s) ?? []).map((c) => [c.dia, c.motivo]),
           }

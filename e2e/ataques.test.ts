@@ -31,11 +31,10 @@ describe('ciberataques confirmados', () => {
     todos.forEach(({ entidad, fecha, fuentes, ficha }, i) => {
       expect($('h3', elementos[i]).textContent).toBe(entidad)
       expect($('time', elementos[i]).getAttribute('datetime')).toBe(fecha)
-      const enlaces = [...elementos[i].querySelectorAll('a')].map((a) => a.getAttribute('href'))
-      expect(enlaces).toEqual([
-        ...fuentes.map(([, url]) => url),
-        ...(ficha ? [`/brecha/${ficha}/`] : []),
-      ])
+      const enlaces = [...elementos[i].querySelectorAll('.sources a')].map((a) => a.getAttribute('href'))
+      expect(enlaces.toSorted()).toEqual(fuentes.map(([, url]) => url).toSorted())
+      const suFicha = elementos[i].querySelector('p a')?.getAttribute('href')
+      expect(suFicha).toBe(ficha && `/brecha/${ficha}/`)
     })
   })
 

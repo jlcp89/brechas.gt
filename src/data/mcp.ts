@@ -1,4 +1,5 @@
 import { leerDetalles, leerIndice, type Entrada } from './almacen'
+import { enTexto } from './apa'
 import { contiene, normalizar, palabras } from './busqueda'
 import { textoDatos } from './indexar'
 import type { Riesgo } from './registro'
@@ -30,7 +31,7 @@ const objeto = <T extends Record<string, object>>(
 export const herramienta = {
   name: 'search_breaches',
   title: 'Search public breach notices',
-  description: `Search the public ${marca} register of documented data breaches affecting people in Guatemala. Combine optional filters and get the full notices with their public sources, newest notice first. Notice text and source titles are in Spanish or in their original language. The register covers a selection of publicly documented incidents.`,
+  description: `Search the public ${marca} register of documented data breaches affecting people in Guatemala. Combine optional filters and get the full notices with their public sources and an APA reference for each source, newest notice first. Notice text is in Spanish. Source titles are in their original language. The register covers a selection of publicly documented incidents.`,
   inputSchema: objeto(
     {
       company: {
@@ -92,6 +93,15 @@ export const herramienta = {
               type: ['string', 'null'],
               description:
                 'Null when the source is a notice sent to the people affected and not published online.',
+            },
+            citedFor: {
+              type: ['string', 'null'],
+              description: 'What the notice takes from this source, in Spanish.',
+            },
+            citation: {
+              ...texto,
+              description:
+                'APA (7th edition) reference in Spanish, with the date the register last opened the source.',
             },
           }),
         },
@@ -214,7 +224,12 @@ export async function buscar(argumentos: Record<string, unknown>, site: URL) {
         affectedData: b.datos,
         response: detalle.respuesta,
         advice: detalle.consejo,
-        sources: detalle.fuentes.map(([title, url]) => ({ title, url: url || null })),
+        sources: detalle.fuentes.map((fuente) => ({
+          title: fuente.titulo,
+          url: fuente.url || null,
+          citedFor: fuente.aporta ?? null,
+          citation: enTexto(fuente, b.revision),
+        })),
       }
     }),
     nextOffset: hayMas ? fin : null,

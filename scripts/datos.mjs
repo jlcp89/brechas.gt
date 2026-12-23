@@ -44,7 +44,17 @@ if (remoto && estado === 0 && config.namespace) {
   const detalle = {
     v: version,
     b: brechas.map((b) => [slug(b), b.hechos, b.respuesta, b.consejo]),
-    f: fuentes.map((f) => [slug(f), f.titulo, f.url]),
+    f: fuentes.map((f) => [
+      slug(f),
+      f.titulo,
+      f.url,
+      f.autor,
+      f.publicada,
+      f.traduccion,
+      f.detalle,
+      f.medio,
+      f.aporta,
+    ]),
   }
   const carpeta = mkdtempSync(join(tmpdir(), 'brechas-kv-'))
   try {

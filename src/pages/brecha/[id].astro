@@ -12,6 +12,8 @@ import Icon from '../../components/Icon.astro'
 import Logo from '../../components/Logo.astro'
 import Mia from '../../components/Mia.astro'
 import Pregunta from '../../components/Pregunta.astro'
+import Referencias from '../../components/Referencias.astro'
+import { enTexto } from '../../data/apa'
 import { claveSector, ruta } from '../../data/filtros'
 import { datosConGuia } from '../../data/guias'
 import { denunciaMp } from '../../data/guias-textos'
@@ -42,7 +44,7 @@ const plazo = frasePlazo(b)
   published={b.publicada}
   modified={b.revision}
   description={descripcionBrecha(b)}
-  article={{ headline: b.titulo, company: nombre, url, sources: b.fuentes.map(([, href]) => href).filter(Boolean) }}
+  article={{ headline: b.titulo, company: nombre, url, sources: b.fuentes.map((f) => enTexto(f, b.revision)) }}
 >
   <article>
     <a class="back" href="/brechas/">
@@ -98,12 +100,8 @@ const plazo = frasePlazo(b)
       ruta={`/brecha/${b.slug}/`}
     />
     <Pregunta id={b.empresa} {nombre} publica={!!b.publica} privacidad={b.privacidad} aviso={b.aviso} />
-    <h2>Fuentes</h2>
-    <ul class="sources">
-      {b.fuentes.map(([label, href]) => (
-        <li>{href ? <Externo href={href}>{label}</Externo> : label}</li>
-      ))}
-    </ul>
+    <h2 id="fuentes">Fuentes</h2>
+    <Referencias fuentes={b.fuentes} recuperada={b.revision} />
     {b.cambios.length > 0 && (
       <>
         <h2 id="cambios">Cambios en esta ficha</h2>
@@ -120,7 +118,7 @@ const plazo = frasePlazo(b)
     <a class="history" href={url}>
       Historial {deEntidad(nombre)}&nbsp;· {count} {count === 1 ? 'brecha' : 'brechas'} <Icon name="arrow" />
     </a>
-    <Citar titulo={b.titulo} ruta={`/brecha/${b.slug}/`} revision={b.revision} />
+    <Citar titulo={b.titulo} ruta={`/brecha/${b.slug}/`} publicada={b.cambios[0]?.[0] ?? b.publicada} />
     <p class="note">
       Publicamos esta ficha el <time datetime={b.publicada}>{fecha(b.publicada)}</time>. Última revisión:{' '}
       <time datetime={b.revision}>{fecha(b.revision)}</time>. Si algo no es correcto,{' '}

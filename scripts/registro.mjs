@@ -5,16 +5,20 @@ import { slug } from '../src/data/registro.ts'
 const consultas = {
   brechas:
     'SELECT b.*, e.nombre FROM brechas b JOIN empresas e ON e.id = b.empresa ORDER BY b.fecha DESC, b.rowid DESC',
-  fuentes: 'SELECT empresa, fecha, titulo, url FROM fuentes ORDER BY empresa, fecha, orden',
+  // Con todas las columnas que haya: las primeras migraciones aún no tienen las de la referencia.
+  fuentes: 'SELECT * FROM fuentes ORDER BY empresa, fecha, orden',
   empresas:
     'SELECT id, nombre, sigla, sector, publica, participacion_publica, privacidad FROM empresas ORDER BY id',
   cambios: 'SELECT empresa, fecha, dia, motivo FROM cambios ORDER BY empresa, fecha, dia DESC',
 }
 const leer = (db, tabla) => db.prepare(consultas[tabla]).all()
 
-/** Lo que alguien puede haber leído o citado de una ficha: todo menos los días de revisión. */
-const contenido = ({ revision: _, revisar, ...ficha }, fuentes) =>
-  JSON.stringify([ficha, !!revisar, fuentes])
+/**
+ * Lo que alguien puede haber leído o citado de una ficha: todo menos los días de revisión. De las fuentes
+ * cuenta cuáles son, no cómo se escribe su referencia.
+ */
+const contenido = ({ revision: _, revisar, ...ficha }, fuentes = []) =>
+  JSON.stringify([ficha, !!revisar, fuentes.map((f) => f.url)])
 
 /**
  * Aplica en memoria las migraciones, en orden, y devuelve el registro que resulta de ellas. Por el camino

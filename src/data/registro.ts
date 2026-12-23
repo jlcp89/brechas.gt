@@ -1,3 +1,4 @@
+import type { Fuente } from './apa.ts'
 import { idioma } from './sitio.ts'
 
 export const riesgos = ['Muy alto', 'Alto', 'Medio', 'Bajo'] as const
@@ -26,7 +27,7 @@ export interface Brecha extends Resumen {
   respuesta: string
   consejo: string
   revision: string
-  fuentes: [string, string][]
+  fuentes: Fuente[]
 }
 export interface Empresa extends Distintivos {
   id: string

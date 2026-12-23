@@ -86,6 +86,26 @@ form {
   gap: 12px;
   flex-wrap: wrap;
 }
+/* Fuentes en formato APA: sin viñeta y con sangría francesa. Debajo de cada una, para qué se cita. */
+article .sources {
+  padding: 0;
+  list-style: none;
+}
+article .sources li {
+  padding-left: 28px;
+  text-indent: -28px;
+}
+.sources small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  text-indent: 0;
+}
+/* Quien selecciona una referencia para copiarla no se lleva el aviso de la pestaña nueva. */
+.sources .sr {
+  user-select: none;
+}
 .meta,
 .rating {
   color: var(--muted);

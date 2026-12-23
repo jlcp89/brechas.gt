@@ -6,6 +6,7 @@ interface Ficha {
   url: string
   cambios: { dia: string; motivo: string }[]
   fuentes: { titulo: string; url: string }[]
+  citas: string[]
 }
 let fichas: Ficha[]
 let campos: Record<string, string>
@@ -39,11 +40,19 @@ describe('descarga de los datos', () => {
   })
 
   test('cada una lleva las fuentes y los cambios que enseña su página', async () => {
-    for (const { id, url, cambios, fuentes } of fichas) {
+    for (const { id, url, cambios, fuentes, citas } of fichas) {
       const pagina = await delServidor(`/brecha/${id}/`)
       expect($('link[rel="canonical"]', pagina).getAttribute('href')).toBe(url)
-      const enlaces = [...pagina.querySelectorAll('.sources a')].map((a) => a.getAttribute('href')!)
-      expect(fuentes.map((f) => f.url).filter(Boolean)).toEqual(enlaces)
+      const enlaces = [...pagina.querySelectorAll('#fuentes + ul a')].map((a) => a.getAttribute('href')!)
+      expect(fuentes.map((f) => f.url).toSorted()).toEqual(enlaces.toSorted())
+      expect(citas).toHaveLength(fuentes.length)
+      const visibles = pagina.querySelector('#fuentes + ul')!.textContent!.replace(/\s+/g, ' ')
+      for (const [i, cita] of citas.entries()) {
+        expect(cita).toContain(fuentes[i].titulo)
+        expect(cita).toEndWith(fuentes[i].url)
+        expect(visibles).toContain(cita)
+        expect(csv).toContain(cita.replaceAll('"', '""'))
+      }
       const enseñados = [...pagina.querySelectorAll('#cambios + ul li')]
       expect(cambios).toHaveLength(enseñados.length)
       for (const [i, { dia, motivo }] of cambios.entries()) {

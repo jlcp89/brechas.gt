@@ -47,7 +47,7 @@ bun run verificar https://brechasgt.d3sarrollo.dev    # media hora después
 ## Añadir un incidente
 
 1. Comprueba que se cumplen las dos condiciones de `/criterios/`: ya es público, con una fuente que cualquiera puede abrir, y hay algo más que la palabra del atacante. Si la entidad lo niega y nadie aporta pruebas, no lo añadas. Lee cada fuente entera antes de citarla. No copies mensajes recibidos, datos de víctimas, identificadores de informantes ni enlaces a los datos filtrados.
-2. Crea una migración en `migrations` con el número siguiente, como `0012_nombre.sql`. Toma como modelo `0002_primeros_casos.sql`. No modifiques una migración ya aplicada: corrige los datos con otra. Si dos propuestas traen el mismo número, renumera la última antes de fusionarla; `bun run verificar` lo comprueba.
+2. Crea una migración en `migrations` con el número siguiente, como `0012_nombre.sql`. Toma como modelo `0002_primeros_casos.sql` y, para las fuentes, el ejemplo de [Citar una fuente](#citar-una-fuente). No modifiques una migración ya aplicada: corrige los datos con otra. Si dos propuestas traen el mismo número, renumera la última antes de fusionarla; `bun run verificar` lo comprueba.
 3. Añade la entidad en `empresas` si falta. Usa su identificador si ya figura en el registro.
    - `id`: letras minúsculas y números, sin espacios. Forma la dirección de la ficha y no se cambia.
    - `nombre`: el más conocido. `src/data/nombres.ts` le pone el artículo en los textos («del Ministerio de Trabajo»).
@@ -71,7 +71,7 @@ bun run verificar https://brechasgt.d3sarrollo.dev    # media hora después
    - `expuestos`: los datos con guía, separados por comas: `salud`, `dpi`, `tarjeta`, `cuenta`, `contrasena` y `contacto`. «Mis entidades» saca además del texto de `datos` el nombre, el teléfono, la dirección y otros detalles (`src/data/detalle.ts`). Si una ficha usa otra forma de decirlo, añádela ahí.
    - `incidente` y `deteccion`: el primer día del incidente y el día en que la entidad lo supo. Solo si una fuente da el día exacto. Si no, `NULL`.
    - `aviso`: el día en que se avisó a las personas afectadas, solo si es distinto de `fecha`.
-5. Añade en `fuentes` al menos una con enlace. Pon primero el comunicado de la entidad si existe. El título dice el medio y qué aporta, como «AGN · Respuesta del ministerio». Si el aviso solo llegó a cada persona, titúlalo `Aviso enviado a las personas afectadas`, deja `url` vacía y acompáñalo de otra fuente que se pueda abrir: la copia web de un correo muestra a quien lo recibió.
+5. Añade en `fuentes` al menos una con enlace, con los datos de [Citar una fuente](#citar-una-fuente). Pon primero el comunicado de la entidad si existe. Si el aviso solo llegó a cada persona, titúlalo `Aviso enviado a las personas afectadas`, pon a la entidad en `autor`, deja `url` vacía y acompáñalo de otra fuente que se pueda abrir: la copia web de un correo muestra a quien lo recibió.
 6. Comprueba el resultado con `bun run verificar` y `bun run datos`, y publícalo como se explica en [Publicar](#publicar).
 
 ## Corregir una ficha
@@ -85,9 +85,34 @@ Si cambias la fecha del caso, cambia también su dirección. Añade la anterior 
 
 `bun run verificar` falla si falta la fila o la dirección anterior.
 
+## Citar una fuente
+
+Las fuentes se muestran en formato APA (7.ª edición). `src/data/apa.ts` forma la referencia con estos datos:
+
+```sql
+INSERT INTO fuentes (empresa, fecha, orden, autor, publicada, titulo, medio, url, aporta) VALUES
+  ('mintrab', '2026-04-26', 1, 'Morales, R.', '2026-04-27',
+   'Mintrab confirma mitigación de vulnerabilidad de sus sistemas informáticos',
+   'Agencia Guatemalteca de Noticias',
+   'https://agn.gt/mintrab-confirma-mitigacion-de-vulnerabilidad-de-sus-sistemas-informaticos/',
+   'Respuesta del ministerio');
+```
+
+- `autor`: quien firma, con las iniciales de sus nombres: `Cuevas, D. y Román, J.`. Si no firma una persona, la institución o el medio.
+- `publicada`: el día que muestra la página, como `2026-08-12`. Si solo dice el mes o el año, `2022-10` o `2024`. Si no dice nada, `NULL`: la referencia pondrá «s.f.».
+- `titulo`: exacto y en su idioma. Si es una publicación en X, las primeras 20 palabras como mucho.
+- `traduccion`: el título en español, si está en inglés.
+- `detalle`: el número y el formato, si no es una página normal: `(Decreto 57-2008) [Archivo PDF]`, `[Comunicado de prensa]` o `[Imagen adjunta] [Publicación]`.
+- `medio`: el periódico, la revista o la web. Si es un periódico o una revista que no está en `periodicos` (`src/data/apa.ts`), añádelo: cambia lo que va en cursiva.
+- `aporta`: qué sacamos de esa fuente, como «Respuesta del ministerio». Se muestra debajo de la referencia.
+
+El día de «Recuperado el» es el de la última revisión: `revision` en las fichas y `revisionGuias`, `revisionAtaques` o `revisionEstandares` en las demás páginas. Cámbialo solo después de abrir los enlaces y comprobar que siguen diciendo lo mismo.
+
+Los datos de las fuentes que no están en ninguna ficha van en `src/data/bibliografia.ts` y los de las leyes y los estándares, en `src/data/bibliografia-normas.ts`. Si falta alguno, la compilación se detiene.
+
 ## Guías y estándares
 
-Los textos de `/guias/` están en `src/data/guias-textos.ts`. Si cambias un consejo, contrástalo con su fuente y actualiza `revisionGuias`.
+Los textos de `/guias/` están en `src/data/guias-textos.ts`. Si cambias un consejo, contrástalo con [su fuente](#citar-una-fuente) y actualiza `revisionGuias`.
 
 Los textos de `/estandares/` y de «Qué te protege hoy en Guatemala» están en `src/data/estandares.ts`. Cada norma enlaza a su texto oficial. Al revisarlos, abre todos los enlaces y actualiza `revisionEstandares`. Dos cambian con facilidad: la suspensión provisional de la Ley Marco de Ciberseguridad (Decreto 26-2026) y la iniciativa 6464, de protección de datos personales.
 
@@ -99,7 +124,7 @@ Los textos de `/estandares/` y de «Qué te protege hoy en Guatemala» están en
 2. Ponlo en `ataques` si hay una fuente oficial en línea: una web del Estado, la AGN, el Diario de Centro América o la cuenta oficial de la entidad. Si solo consta en la prensa, ponlo en `sinDocumento`.
 3. Cuenta la versión de la entidad y nada que no esté en sus fuentes o en la ficha. Si ninguna fuente da el día, escribe solo el mes: `2022-09`.
 4. Si hubo o pudo haber datos personales expuestos, añade también [su ficha](#añadir-un-incidente) y enlázala en `ficha`.
-5. Abre los enlaces y actualiza `revisionAtaques`. Las cuentas de X admitidas están en `e2e/ataques.test.ts`.
+5. Añade los datos de [cada fuente](#citar-una-fuente), abre los enlaces y actualiza `revisionAtaques`. Las cuentas de X admitidas están en `e2e/ataques.test.ts`.
 
 ## Avisos privados
 
@@ -135,7 +160,7 @@ Cada combinación de filtros tiene su propia URL, como `/brechas/2026/riesgo-alt
 
 Los títulos y las descripciones de las fichas se generan en `src/data/textos.ts`. Se elige la versión más completa que no pasa de 65 y 165 caracteres. `bun run verificar` falla si alguno se pasa o se repite.
 
-Las fuentes WOFF2 de `src/fonts` son subconjuntos de Inter y Source Serif 4 con [licencia OFL](src/fonts/OFL.txt). Solo contienen los caracteres del español y las letras acentuadas de Europa occidental. `bun run verificar` avisa si el registro usa alguno que falte. La cursiva solo incluye las letras de los textos de ayuda de los campos: si cambias esos textos, comprueba que se ven bien. La serif solo conserva los ejes de peso (400–700) y de tamaño óptico (20–60), y la sans, las cifras tabulares.
+Las fuentes WOFF2 de `src/fonts` son subconjuntos de Inter y Source Serif 4 con [licencia OFL](src/fonts/OFL.txt). Solo contienen los caracteres del español y las letras acentuadas de Europa occidental. `bun run verificar` avisa si el registro usa alguno que falte. No hay archivo de cursiva: el navegador inclina la letra normal. La serif solo conserva los ejes de peso (400–700) y de tamaño óptico (20–60), y la sans, las cifras tabulares.
 
 Según cómo esté la zona, Cloudflare añade scripts a las páginas: el de su analítica web y el de Bot Fight Mode. La política de seguridad los bloquea en todas y la consola del navegador muestra ese aviso. No pongas un nonce en la política: Cloudflare lo copia en sus scripts y se ejecutarían. Con uno en `/avisar/`, su analítica medía las visitas al formulario.
 

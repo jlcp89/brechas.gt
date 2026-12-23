@@ -1,3 +1,4 @@
+import type { Cita } from './apa.ts'
 import { leyAcceso } from './estandares.ts'
 import type { Dato } from './guias.ts'
 
@@ -13,7 +14,7 @@ export interface Guia {
   usado: { titulo: string; pasos: Paso[] }
   /** Lo que no hace falta o no sirve. */
   innecesario: string[]
-  fuentes: [string, string][]
+  fuentes: Cita[]
 }
 
 /** Última vez que se contrastaron las guías con sus fuentes. */
@@ -31,8 +32,17 @@ const estafas = 'https://agn.gt/pnc-fortalece-acciones-de-prevencion-ante-alerta
 const cui =
   'https://www.renap.gob.gt/sites/default/files/boletines-publicaciones/inforenap_163_-_08042021_-_que_es_el_cui.pdf'
 
-/** La línea 1574, para no repetirla: https://agn.gt/pnc-suma-mas-de-mil-782-capturas-por-extorsion */
+/** Se cita en varias guías, siempre con su fuente. */
 const lineaExtorsion = '[1574](tel:1574), la línea contra las extorsiones'
+const fuenteExtorsion: Cita = [
+  'Línea 1574 contra las extorsiones',
+  'https://agn.gt/pnc-suma-mas-de-mil-782-capturas-por-extorsion',
+]
+const fuenteDenuncia: Cita = ['Denuncia por internet', denunciaMp]
+/** La cita el apartado «Pregunta a la entidad qué tiene de ti», que está en todas las guías. */
+const fuenteDerecho: Cita = ['Derecho a preguntar qué datos tienen de ti', leyAcceso]
+const hibp = 'https://haveibeenpwned.com/'
+const fuenteHibp: Cita = ['Filtraciones conocidas en las que aparece tu correo', hibp]
 
 const denunciar = (pruebas: string): Paso => [
   'Denuncia',
@@ -93,9 +103,11 @@ export const guias: Record<Dato, Guia> = {
       'No pagues a nadie para que consulte tu historial crediticio en la Superintendencia de Bancos: es gratis.',
     ],
     fuentes: [
-      ['RENAP · Qué es el CUI (PDF)', cui],
-      ['Superintendencia de Bancos · Historial crediticio', historialSib],
-      ['Ministerio Público · Denuncia por internet', denunciaMp],
+      ['El CUI se asigna al inscribir el nacimiento y no cambia', cui],
+      ['Cómo consultar tu historial crediticio y a quién pedir que lo corrija', historialSib],
+      fuenteDenuncia,
+      fuenteExtorsion,
+      fuenteDerecho,
     ],
   },
   cuenta: {
@@ -146,9 +158,10 @@ export const guias: Record<Dato, Guia> = {
       'No hace falta cambiar de cuenta solo porque se conozca el número. Considéralo si aparecen movimientos que no son tuyos.',
     ],
     fuentes: [
-      ['Superintendencia de Bancos · Orientación para solicitudes y gestiones', orientacionSib],
-      ['AGN · Recomendaciones de la PNC contra las estafas digitales', estafas],
-      ['Ministerio Público · Denuncia por internet', denunciaMp],
+      ['En qué casos puede intervenir', orientacionSib],
+      ['Recomendaciones de la PNC', estafas],
+      fuenteDenuncia,
+      fuenteDerecho,
     ],
   },
   tarjeta: {
@@ -197,13 +210,14 @@ export const guias: Record<Dato, Guia> = {
       'No hace falta cambiar de cuenta: la tarjeta nueva llevará otro número.',
     ],
     fuentes: [
-      ['Diaco · Trámite de queja', diacoQueja],
-      ['AGN · Unidad de la Diaco y plazo de 15 días del emisor', diacoTarjetas],
+      ['Cómo presentar la queja', diacoQueja],
+      ['Unidad de la Diaco y plazo de 15 días del emisor', diacoTarjetas],
       [
-        'Prensa Libre · Primeras quejas ante la Diaco por cargos no reconocidos',
+        'Primeras quejas por cargos no reconocidos',
         'https://www.prensalibre.com/economia/diaco-recibe-primeras-quejas-contra-emisores-de-tarjetas-de-a-la-luz-de-nueva-ley/',
       ],
-      ['Ministerio Público · Denuncia por internet', denunciaMp],
+      fuenteDenuncia,
+      fuenteDerecho,
     ],
   },
   contrasena: {
@@ -259,17 +273,19 @@ export const guias: Record<Dato, Guia> = {
       ],
     },
     innecesario: [
-      'No escribas tu contraseña en una página que prometa decirte si se filtró. Para saber en qué filtraciones conocidas aparece tu correo, usa [Have I Been Pwned](https://haveibeenpwned.com/), que es gratis y está en inglés.',
+      `No escribas tu contraseña en una página que prometa decirte si se filtró. Para saber en qué filtraciones conocidas aparece tu correo, usa [Have I Been Pwned](${hibp}), que es gratis y está en inglés.`,
     ],
     fuentes: [
       [
-        'INCIBE (España) · Claves de acceso',
+        'Qué son las claves de acceso',
         'https://www.incibe.es/ciudadania/blog/passkeys-inicia-sesion-sin-contrasenas-de-forma-segura',
       ],
       [
-        'INCIBE (España) · Política de contraseñas (PDF)',
+        'Cómo crear y guardar las contraseñas',
         'https://www.incibe.es/sites/default/files/contenidos/politicas/documentos/2024/Contrase%C3%B1as_Pol%C3%ADtica%20de%20seguridad_2024.pdf',
       ],
+      fuenteHibp,
+      fuenteDerecho,
     ],
   },
   contacto: {
@@ -306,7 +322,7 @@ export const guias: Record<Dato, Guia> = {
       ],
       [
         'Mira si tu correo sale en filtraciones mundiales',
-        'En [Have I Been Pwned](https://haveibeenpwned.com/), gratis y en inglés, escribes tu correo y te dice en cuáles aparece. Casi nada de Guatemala está ahí: que no salgas no prueba que tus datos estén a salvo.',
+        `En [Have I Been Pwned](${hibp}), gratis y en inglés, escribes tu correo y te dice en cuáles aparece. Casi nada de Guatemala está ahí: que no salgas no prueba que tus datos estén a salvo.`,
       ],
     ],
     usado: {
@@ -330,12 +346,15 @@ export const guias: Record<Dato, Guia> = {
       'No hace falta cambiar de número ni de correo, salvo que recibas tantos mensajes que ya no puedas usarlos.',
     ],
     fuentes: [
-      ['AGN · Recomendaciones de la PNC contra las estafas digitales', estafas],
+      ['Recomendaciones de la PNC', estafas],
       [
-        'INCIBE (España) · Duplicado de la tarjeta SIM',
+        'Duplicado de la tarjeta SIM',
         'https://www.incibe.es/ciudadania/blog/por-que-un-ciberdelincuente-le-interesa-duplicar-tu-tarjeta-sim',
       ],
-      ['Ministerio Público · Denuncia por internet', denunciaMp],
+      fuenteHibp,
+      fuenteDenuncia,
+      fuenteExtorsion,
+      fuenteDerecho,
     ],
   },
   salud: {
@@ -382,8 +401,9 @@ export const guias: Record<Dato, Guia> = {
       'No tienes que cambiar de médico ni de seguro por la filtración. Lo que ya salió no vuelve atrás por irte.',
     ],
     fuentes: [
-      ['Ley de Acceso a la Información Pública, artículos 9 y 31 (PDF)', leyAcceso],
-      ['Ministerio Público · Denuncia por internet', denunciaMp],
+      ['Datos sensibles (artículos 9 y 31) y derecho a preguntar qué tienen de ti', leyAcceso],
+      fuenteDenuncia,
+      fuenteExtorsion,
     ],
   },
 }

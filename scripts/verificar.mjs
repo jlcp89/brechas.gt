@@ -2,10 +2,16 @@
 import { strict as assert } from 'node:assert'
 import { accessSync, readdirSync, readFileSync } from 'node:fs'
 import { leerRegistro } from './registro.mjs'
+import { enTexto } from '../src/data/apa.ts'
+import { revisionAtaques } from '../src/data/ataques.ts'
+import { bibliografiaNormas } from '../src/data/bibliografia-normas.ts'
+import { bibliografia } from '../src/data/bibliografia.ts'
 import { cruzables } from '../src/data/cruce.ts'
 import { detallar } from '../src/data/detalle.ts'
 import { enlaceWeb } from '../src/data/enlace-web.ts'
+import { revisionEstandares } from '../src/data/estandares.ts'
 import { claveSector, ruta } from '../src/data/filtros.ts'
+import { revisionGuias } from '../src/data/guias-textos.ts'
 import { datos, datosConGuia, leerDatos } from '../src/data/guias.ts'
 import { conMarca, limites } from '../src/data/marca.ts'
 import { parecidos } from '../src/data/parecidos.ts'
@@ -57,10 +63,25 @@ const documentadas = new Set(fuentes.filter((fuente) => fuente.url).map(slug))
 for (const caso of brechas) assert(documentadas.has(slug(caso)), 'Falta una fuente en ' + slug(caso))
 // El aviso que una entidad envía a cada persona no tiene enlace: las copias web muestran al destinatario.
 const sinEnlace = 'Aviso enviado a las personas afectadas'
-for (const { url, titulo } of fuentes) {
-  if (url) enlaceWeb(url)
-  else assert.equal(titulo, sinEnlace, 'Solo puede faltar el enlace en ' + sinEnlace)
+for (const { url, titulo } of fuentes)
+  if (!url) assert.equal(titulo, sinEnlace, 'Solo puede faltar el enlace en ' + sinEnlace)
+// Con estos datos se forma la referencia de cada fuente, en las fichas y en las demás páginas.
+const revisiones = new Map(brechas.map((b) => [slug(b), b.revision]))
+const revisionOtras = revisionAtaques > revisionGuias ? revisionAtaques : revisionGuias
+for (const [fuente, recuperada] of [
+  ...fuentes.filter(({ url }) => url).map((f) => [f, revisiones.get(slug(f))]),
+  ...bibliografia.map((f) => [f, revisionOtras]),
+  ...bibliografiaNormas.map((f) => [f, revisionEstandares]),
+]) {
+  const { url, titulo, medio, publicada } = fuente
+  enlaceWeb(url)
+  assert(titulo && medio, 'Falta el título o el medio de ' + url)
+  if (!publicada) continue
+  assert.match(publicada, /^\d{4}(-\d\d){0,2}$/, 'Fecha de ' + url)
+  assert(new Date(publicada).toISOString().startsWith(publicada), 'Fecha de ' + url)
+  assert(publicada <= recuperada, 'Publicada después de la revisión: ' + url)
 }
+for (const { url, aporta } of fuentes) assert(aporta || !url, 'Falta decir qué aporta ' + url)
 
 // Las fuentes de src/fonts solo tienen estos caracteres: los demás saldrían con otra letra.
 const sinLetra = /[^\n -~\u00a0¡ª«·º»¿À-ÏÑ-Üß-ïñ-öø-üŒœ–—‘’“”…€]/u
@@ -335,10 +356,9 @@ if (host) {
       assert.match(page.dateModified, /^\d{4}-\d{2}-\d{2}$/)
       assert(html.includes('Fuentes'), path)
       const propias = fuentes.filter((fuente) => path === `/brecha/${slug(fuente)}/`)
-      const enlaces = propias.filter((fuente) => fuente.url).map((fuente) => fuente.url)
-      assert.deepEqual(page.citation ?? [], enlaces, 'Fuentes citadas en ' + path)
-      assert.equal(html.includes(`<li>${sinEnlace}</li>`), propias.length > enlaces.length, path)
       const { fecha, revision } = brechas.find((b) => path === `/brecha/${slug(b)}/`)
+      const citas = propias.map((fuente) => enTexto(fuente, revision))
+      assert.deepEqual(page.citation, citas, 'Fuentes citadas en ' + path)
       assert(html.includes(`Se hizo público el <time datetime="${fecha}"`), 'Fecha del caso en ' + path)
       assert(html.includes(`<time datetime="${revision}"`), 'Fecha de revisión en ' + path)
     }
@@ -442,8 +462,8 @@ if (host) {
   assert.equal(aviso.whatHappened, ultima.hechos)
   assert.equal(aviso.scopePending, !!ultima.revisar)
   assert.deepEqual(
-    aviso.sources.map((fuente) => fuente.url),
-    fuentes.filter((fuente) => slug(fuente) === slug(ultima)).map((fuente) => fuente.url || null),
+    aviso.sources.map((fuente) => fuente.citation),
+    fuentes.filter((f) => slug(f) === slug(ultima)).map((f) => enTexto(f, ultima.revision)),
   )
   const altas = brechas.filter((b) => b.riesgo === 'Alto')
   const { structuredContent: segunda } = await buscar({ risk: 'high', limit: 3, offset: 3 })

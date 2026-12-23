@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { direccion } from '../src/data/sitio'
+import { enTexto } from '../src/data/apa'
+import { direccion, marca } from '../src/data/sitio'
 import { $, abrir, delServidor, hasta } from './navegador'
 
 const ruta = '/brecha/mintrab-2026-04-26/'
@@ -17,12 +18,18 @@ describe('una ficha corregida', () => {
     expect((await delServidor('/brecha/incan-2026-09-01/')).querySelector('#cambios')).toBeNull()
   })
 
-  test('se puede citar con su título, su revisión y su dirección', async () => {
-    expect($('#cita').textContent).toContain(`«${$('h1').textContent!.trim()}»`)
-    expect($('#cita').textContent).toEndWith(direccion + ruta)
+  test('se puede citar en formato APA, con el día de su último cambio y el de hoy', async () => {
+    const titulo = $('h1').textContent!.trim()
+    const publicada = $('#cambios + ul time').getAttribute('datetime')
+    const ficha = { autor: marca, publicada, titulo, medio: marca, url: direccion + ruta }
+    const cita = enTexto(ficha, new Date().toISOString().slice(0, 10))
+    expect($('#cita').textContent).toBe(cita)
     $('[data-copiar="cita"]').click()
     await hasta(() => $('[data-copiar="cita"]').textContent === 'Texto copiado')
-    expect(await navigator.clipboard.readText()).toBe($('#cita').textContent!)
+    // También con formato: al pegarla en un documento, el título sigue en cursiva.
+    const [copiado] = await navigator.clipboard.read()
+    expect(await (await copiado.getType('text/plain')).text()).toBe(cita)
+    expect(await (await copiado.getType('text/html')).text()).toContain(`<i>${titulo}</i>`)
     // Un lector de pantalla no siempre anuncia que ha cambiado el texto de un botón.
     expect($('body > [role="status"]').textContent).toBe('Texto copiado')
   })

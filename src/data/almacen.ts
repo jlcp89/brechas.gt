@@ -1,4 +1,5 @@
 import { env, waitUntil } from 'cloudflare:workers'
+import type { Fuente } from './apa'
 import { slug, type Brecha, type Distintivos, type Empresa, type Resumen, type Riesgo } from './registro'
 
 // El registro cabe en memoria y solo cambia con las migraciones. Se lee entero una vez por versión y
@@ -24,7 +25,7 @@ export interface Detalle {
   hechos: string
   respuesta: string
   consejo: string
-  fuentes: [string, string][]
+  fuentes: Fuente[]
 }
 
 export interface Indice {
@@ -67,7 +68,17 @@ type FilaIndice = [
   expuestos: string,
 ]
 type FilaDetalle = [id: string, hechos: string, respuesta: string, consejo: string]
-type FilaFuente = [id: string, titulo: string, url: string]
+type FilaFuente = [
+  id: string,
+  titulo: string,
+  url: string,
+  autor?: string | null,
+  publicada?: string | null,
+  traduccion?: string | null,
+  detalle?: string | null,
+  medio?: string | null,
+  aporta?: string | null,
+]
 
 interface CopiaIndice {
   v: string
@@ -88,14 +99,14 @@ interface Comprobacion {
 
 const intervaloSuave = 15 * 60_000
 const intervaloDuro = 60 * 60_000
-const formato = '3'
+const formato = '4'
 const alfabetico = new Intl.Collator('es').compare
 const ultimaMigracion =
   "SELECT id || ' ' || applied_at version FROM d1_migrations ORDER BY id DESC LIMIT 1"
 const sqlBrechas =
   'SELECT rowid, empresa, fecha, riesgo, resumen, titulo, hechos, datos, respuesta, consejo, revision, revisar, expuestos FROM brechas'
 const sqlEmpresas = 'SELECT id, nombre, sector, publica, participacion_publica, sigla FROM empresas'
-const sqlFuentes = 'SELECT empresa, fecha, orden, titulo, url FROM fuentes'
+const sqlFuentes = 'SELECT * FROM fuentes'
 
 // La versión puede leerse de la réplica más cercana. Solo tiene efecto si se activan las réplicas de lectura en D1.
 const dbLectura = () =>
@@ -202,12 +213,10 @@ type FilaBrechaDB = Omit<Brecha, keyof Distintivos | 'nombre' | 'fuentes'> & {
   rowid: number
   expuestos: string
 }
-interface FilaFuenteDB {
+interface FilaFuenteDB extends Fuente {
   empresa: string
   fecha: string
   orden: number
-  titulo: string
-  url: string
 }
 
 function cargarDesdeDB() {
@@ -231,7 +240,18 @@ function cargarDesdeDB() {
       const fuentesOrdenadas: FilaFuente[] = []
       for (const [id, lista] of fuentesPorCaso) {
         if (lista.length > 1) lista.sort((a, b) => a.orden - b.orden)
-        for (const f of lista) fuentesOrdenadas.push([id, f.titulo, f.url])
+        for (const f of lista)
+          fuentesOrdenadas.push([
+            id,
+            f.titulo,
+            f.url,
+            f.autor,
+            f.publicada,
+            f.traduccion,
+            f.detalle,
+            f.medio,
+            f.aporta,
+          ])
       }
       const indice: CopiaIndice = {
         v,
@@ -369,11 +389,11 @@ function construirIndice(copia: CopiaIndice): Indice {
 }
 
 function construirDetalles(copia: CopiaDetalle): Detalles {
-  const fuentes = new Map<string, [string, string][]>()
-  for (const [id, titulo, url] of copia.f) {
+  const fuentes = new Map<string, Fuente[]>()
+  for (const [id, titulo, url, autor, publicada, traduccion, detalle, medio, aporta] of copia.f) {
     let lista = fuentes.get(id)
     if (!lista) fuentes.set(id, (lista = []))
-    lista.push([titulo, url])
+    lista.push({ autor, publicada, titulo, traduccion, detalle, medio, url, aporta })
   }
   const porSlug = new Map<string, Detalle>()
   for (const [id, hechos, respuesta, consejo] of copia.b)

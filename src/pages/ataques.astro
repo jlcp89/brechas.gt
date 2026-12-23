@@ -4,7 +4,9 @@ import '../styles/articulo.css'
 import Ataques from '../components/Ataques.astro'
 import Externo from '../components/Externo.astro'
 import Icon from '../components/Icon.astro'
+import Referencias from '../components/Referencias.astro'
 import { ataques, revisionAtaques, sinDocumento } from '../data/ataques'
+import { citadas } from '../data/citadas'
 import { fecha } from '../data/registro'
 
 export const prerender = true
@@ -65,6 +67,14 @@ const denuncias = 'https://agn.gt/pnc-fortalece-acciones-de-prevencion-ante-aler
         comercios y universidades. Son los del <a href="/brechas/">registro</a>.
       </li>
     </ul>
+    <h3 class="piden">Fuentes de estas cifras</h3>
+    <Referencias
+      fuentes={citadas([
+        ['Tres billones de ataques en 2026', billones],
+        ['Casos de ciberdelitos de 2025', denuncias],
+      ])}
+      recuperada={revisionAtaques}
+    />
     <p class="note">
       Abrimos y comprobamos cada enlace el{' '}
       <time datetime={revisionAtaques}>{fecha(revisionAtaques)}</time>. Si falta un ataque o algo no es correcto,{' '}

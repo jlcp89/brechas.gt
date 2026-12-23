@@ -199,7 +199,7 @@ header nav a[aria-current] {
   gap: 9px;
   color: var(--muted);
 }
-i {
+.update i {
   display: inline-block;
   width: 7px;
   height: 7px;

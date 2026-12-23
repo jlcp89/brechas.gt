@@ -5,9 +5,10 @@ import '../../styles/articulo.css'
 import '../../styles/ayuda.css'
 import Compartir from '../../components/Compartir.astro'
 import Enlazado from '../../components/Enlazado.astro'
-import Externo from '../../components/Externo.astro'
 import Icon from '../../components/Icon.astro'
 import Pregunta from '../../components/Pregunta.astro'
+import Referencias from '../../components/Referencias.astro'
+import { citadas } from '../../data/citadas'
 import { datos, datosConGuia } from '../../data/guias'
 import { guias, revisionGuias } from '../../data/guias-textos'
 import { fecha } from '../../data/registro'
@@ -69,7 +70,7 @@ const casos = brechas.filter((b) => b.expuestos.includes(dato))
       ))}
     </ul>
     <Compartir pregunta="¿Le sirve a alguien que conoces?" texto={guia.titulo} ruta={datosConGuia[dato].ruta} />
-    <Pregunta />
+    <Pregunta sinFuentes />
     {casos.length > 0 && (
       <>
         <h2 id="casos">Brechas con este dato</h2>
@@ -97,14 +98,8 @@ const casos = brechas.filter((b) => b.expuestos.includes(dato))
           </li>
         ))}
     </ul>
-    <h2>Fuentes</h2>
-    <ul class="sources">
-      {guia.fuentes.map(([nombre, url]) => (
-        <li>
-          <Externo href={url}>{nombre}</Externo>
-        </li>
-      ))}
-    </ul>
+    <h2 id="fuentes">Fuentes</h2>
+    <Referencias fuentes={citadas(guia.fuentes)} recuperada={revisionGuias} />
     <p class="note">
       Guía contrastada con sus fuentes el <time datetime={revisionGuias}>{fecha(revisionGuias)}</time>. Es
       información general, no asesoría legal.

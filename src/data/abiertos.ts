@@ -1,4 +1,5 @@
 import type { BrechaEstatica } from 'virtual:registro-estatico'
+import { enTexto } from './apa.ts'
 import { direccion, marca } from './sitio.ts'
 
 const tipos = { organismo: 'institución pública', empresa: 'empresa pública' }
@@ -25,7 +26,8 @@ export const publicar = (b: BrechaEstatica) => ({
   publicada: b.publicada,
   revision: b.revision,
   cambios: b.cambios.map(([dia, motivo]) => ({ dia, motivo })),
-  fuentes: b.fuentes.map(([titulo, url]) => ({ titulo, url })),
+  fuentes: b.fuentes,
+  citas: b.fuentes.map((fuente) => enTexto(fuente, b.revision)),
 })
 
 /** Qué significa cada campo. Va en el JSON y en /criterios/#usar. */
@@ -53,7 +55,9 @@ export const campos: Record<keyof ReturnType<typeof publicar>, string> = {
   revision: 'Último día en que revisamos sus fuentes.',
   cambios: 'Qué corregimos después de publicarla, del último cambio al primero.',
   fuentes:
-    'Las fuentes citadas. Una sin dirección es un aviso que la entidad envió a cada persona afectada.',
+    'Las fuentes citadas. En el CSV, solo sus direcciones. En el JSON, los datos de cada una: autor, cuándo se publicó (publicada), título, traducción si está en inglés, número o formato (detalle), medio, dirección (url) y para qué la citamos (aporta). Una sin dirección es un aviso que la entidad envió a cada persona afectada.',
+  citas:
+    'Las mismas fuentes, en el mismo orden, como referencias en formato APA con el día en que las abrimos por última vez.',
 }
 
 /** El registro completo, con lo que hay que saber para usarlo. */
@@ -84,6 +88,7 @@ export function enCsv(brechas: BrechaEstatica[]) {
       datos_expuestos: ficha.datos_expuestos.join(' '),
       cambios: ficha.cambios.map(({ dia, motivo }) => `${dia}: ${motivo}`).join(' '),
       fuentes: ficha.fuentes.map(({ url }) => url).join(' '),
+      citas: ficha.citas.join('\n'),
     }
   })
   const lineas = [Object.keys(filas[0]), ...filas.map((fila) => Object.values(fila))]

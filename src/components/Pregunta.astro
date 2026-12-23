@@ -1,7 +1,10 @@
 ---
 import Externo from './Externo.astro'
 import Icon from './Icon.astro'
-import { leyAcceso } from '../data/estandares'
+import Referencias from './Referencias.astro'
+import type { Cita } from '../data/apa'
+import { citadas } from '../data/citadas'
+import { leyAcceso, revisionEstandares } from '../data/estandares'
 import { aEntidad } from '../data/nombres'
 import { correo, leyExtranjera, solicitudPrivada, solicitudPublica } from '../data/pregunta'
 
@@ -14,8 +17,10 @@ interface Props {
   privacidad?: string | null
   /** Fecha del aviso de la brecha. */
   aviso?: string
+  /** Si la página ya cita la ley en su lista de fuentes. */
+  sinFuentes?: boolean
 }
-const { id: entidad, nombre, publica = false, privacidad, aviso } = Astro.props
+const { id: entidad, nombre, publica = false, privacidad, aviso, sinFuentes } = Astro.props
 const extranjera = leyExtranjera(entidad)
 // En una ficha se muestra la solicitud que le toca a esa entidad. En las guías, las dos.
 const solicitudes = [
@@ -32,6 +37,14 @@ const solicitudes = [
     visible: !extranjera && (!nombre || !publica),
   },
 ].filter((s) => s.visible)
+const citas: Cita[] = extranjera
+  ? [
+      ['Derecho a ver, corregir y cancelar tus datos', extranjera.texto],
+      ['Oficina que atiende las solicitudes', extranjera.pagina],
+    ]
+  : !nombre || publica
+    ? [['Derecho a ver y corregir tus datos', leyAcceso]]
+    : []
 ---
 
 <section class="pregunta" id="preguntar" aria-labelledby="preguntar-titulo">
@@ -86,5 +99,8 @@ const solicitudes = [
       Escribe desde el correo que esa entidad tiene de ti, si le diste alguno, y pon tu nombre antes de enviarlo.
       No mandes una copia de tu DPI salvo que te la pida y te explique para qué.
     </p>
+  )}
+  {!sinFuentes && citas.length > 0 && (
+    <Referencias fuentes={citadas(citas)} recuperada={revisionEstandares} />
   )}
 </section>

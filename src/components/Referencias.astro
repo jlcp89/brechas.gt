@@ -1,0 +1,23 @@
+---
+import Externo from './Externo.astro'
+import { ordenar, referencia, type Fuente } from '../data/apa'
+
+/** Lista de fuentes en formato APA. Debajo de cada una, para qué se cita. */
+interface Props {
+  fuentes: Fuente[]
+  /** Último día en que se abrieron. */
+  recuperada: string
+}
+const { fuentes, recuperada } = Astro.props
+---
+
+<ul class="sources">
+  {ordenar(fuentes).map((fuente) => (
+    <li>
+      {referencia(fuente, recuperada).map(({ texto, cursiva, lang }) =>
+        cursiva ? <i lang={lang}>{texto}</i> : lang ? <span lang={lang}>{texto}</span> : texto,
+      )}{fuente.url && <Externo href={fuente.url}>{fuente.url}</Externo>}
+      {fuente.aporta && <small>{fuente.aporta}</small>}
+    </li>
+  ))}
+</ul>

@@ -1,8 +1,9 @@
 ---
 import '../styles/contexto.css'
 import '../styles/ataques.css'
-import Externo from './Externo.astro'
-import { cuando, type Ataque } from '../data/ataques'
+import Referencias from './Referencias.astro'
+import { cuando, revisionAtaques, type Ataque } from '../data/ataques'
+import { citadas } from '../data/citadas'
 
 interface Props {
   ataques: Ataque[]
@@ -17,19 +18,11 @@ const { ataques } = Astro.props
       <small>
         <time datetime={fecha}>{cuando(fecha)}</time> · {efecto}
       </small>
-      <p>{texto}</p>
-      <ul class="sources">
-        {fuentes.map(([titulo, url]) => (
-          <li>
-            <Externo href={url}>{titulo}</Externo>
-          </li>
-        ))}
-        {ficha && (
-          <li>
-            <a href={`/brecha/${ficha}/`}>Ficha en el registro</a>
-          </li>
-        )}
-      </ul>
+      <p>
+        {texto}{' '}
+        {ficha && <a href={`/brecha/${ficha}/`}>Ver su ficha en el registro</a>}
+      </p>
+      <Referencias fuentes={citadas(fuentes)} recuperada={revisionAtaques} />
     </li>
   ))}
 </ul>
