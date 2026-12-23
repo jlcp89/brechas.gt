@@ -38,6 +38,8 @@ bun run verificar https://brechas.d3sarrollo.dev      # media hora después
 - La primera vez, con la base de datos vacía, hazlo al revés: `bun run datos --remoto`, `bun run build:ci` y `bunx cf deploy --prebuilt --secrets-file <archivo>`, con una línea `TURNSTILE=…` en ese archivo, que no puede estar en el proyecto.
 - `bunx cf deploy --prebuilt --dry-run` ensaya el despliegue sin subir nada.
 - El Worker necesita el secreto `TURNSTILE`. Sin él, el formulario de avisos falla. El dominio también tiene que figurar en el widget de Turnstile.
+- La web necesita HTTPS: sin él, el navegador no permite cifrar los avisos. Los dominios `.dev` lo exigen siempre. Con otro, como `.gt`, activa «Always Use HTTPS» en la zona.
+- Una cuenta de Cloudflare que nunca ha usado Workers necesita antes un nombre de `workers.dev`. Sin él, el primer despliegue falla con el error 10063. Se crea al abrir «Workers & Pages» en el panel.
 - Las URL de versiones y de `workers.dev` quedan desactivadas. `workersDevTemporal` en `config.local.json` mantiene el acceso provisional mientras se activa el dominio.
 - Una instancia independiente necesita su propio dominio, su widget de Turnstile y su par de claves.
 
