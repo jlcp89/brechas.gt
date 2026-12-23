@@ -3,9 +3,10 @@ import Externo from './Externo.astro'
 import Icon from './Icon.astro'
 import { leyAcceso } from '../data/estandares'
 import { aEntidad } from '../data/nombres'
-import { correo, solicitudPrivada, solicitudPublica } from '../data/pregunta'
+import { correo, leyExtranjera, solicitudPrivada, solicitudPublica } from '../data/pregunta'
 
 interface Props {
+  id?: string
   nombre?: string
   /** Si la entidad es pública, la ley la obliga a responder. */
   publica?: boolean
@@ -14,26 +15,35 @@ interface Props {
   /** Fecha del aviso de la brecha. */
   aviso?: string
 }
-const { nombre, publica = false, privacidad, aviso } = Astro.props
+const { id: entidad, nombre, publica = false, privacidad, aviso } = Astro.props
+const extranjera = leyExtranjera(entidad)
 // En una ficha se muestra la solicitud que le toca a esa entidad. En las guías, las dos.
 const solicitudes = [
   {
     id: 'solicitud',
     titulo: 'Si es una institución pública',
     texto: solicitudPublica(nombre, aviso),
-    visible: !nombre || publica,
+    visible: !extranjera && (!nombre || publica),
   },
   {
     id: nombre ? 'solicitud' : 'solicitud-empresa',
     titulo: 'Si es una empresa',
     texto: solicitudPrivada(nombre, aviso),
-    visible: !nombre || !publica,
+    visible: !extranjera && (!nombre || !publica),
   },
 ].filter((s) => s.visible)
 ---
 
 <section class="pregunta" id="preguntar" aria-labelledby="preguntar-titulo">
   <h2 id="preguntar-titulo">Pregunta {nombre ? aEntidad(nombre) : 'a la entidad'} qué tiene de ti</h2>
+  {extranjera && (
+    <p>
+      La Ley de Acceso a la Información Pública de Guatemala no obliga a una institución de otro país, pero la{' '}
+      <Externo href={extranjera.texto}>{extranjera.ley}</Externo> te da derecho a ver los datos que guarda sobre
+      ti y a pedir que los corrija o los cancele. Debe responderte en {extranjera.plazo}. Escribe a la{' '}
+      <Externo href={extranjera.pagina}>{extranjera.oficina}</Externo>.
+    </p>
+  )}
   {solicitudes.map(({ id, titulo, texto }) => (
     <>
       {!nombre && <h3>{titulo}</h3>}
@@ -67,11 +77,13 @@ const solicitudes = [
       </details>
     </>
   ))}
-  <p class="nota">
-    {privacidad
-      ? ''
-      : 'Busca el correo en su página: en una institución, en el apartado de información pública; en una empresa, en su política de privacidad. '}
-    Escribe desde el correo con el que te conoce y pon tu nombre antes de enviarlo. No mandes una copia de tu
-    DPI si no te la pide con un motivo.
-  </p>
+  {!extranjera && (
+    <p class="nota">
+      {privacidad
+        ? ''
+        : 'Busca el correo en su página: en una institución, en el apartado de información pública; en una empresa, en su política de privacidad. '}
+      Escribe desde el correo con el que te conoce y pon tu nombre antes de enviarlo. No mandes una copia de tu
+      DPI si no te la pide con un motivo.
+    </p>
+  )}
 </section>

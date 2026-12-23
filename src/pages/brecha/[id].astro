@@ -95,7 +95,7 @@ const plazo = frasePlazo(b)
       texto={b.titulo + '. Qué datos pudieron salir y qué puedes hacer:'}
       ruta={`/brecha/${b.slug}/`}
     />
-    <Pregunta {nombre} publica={!!b.publica} privacidad={b.privacidad} aviso={b.aviso} />
+    <Pregunta id={b.empresa} {nombre} publica={!!b.publica} privacidad={b.privacidad} aviso={b.aviso} />
     <h2>Fuentes</h2>
     <ul class="sources">
       {b.fuentes.map(([label, href]) => (

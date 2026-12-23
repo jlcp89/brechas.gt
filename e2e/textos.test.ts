@@ -13,6 +13,7 @@ describe('nombres de las entidades', () => {
     expect(deEntidad('Cemaco')).toBe('de Cemaco')
     expect(aEntidad('Laboratorio Nacional de Salud')).toBe('al Laboratorio Nacional de Salud')
     expect(conArticulo('Corte de Constitucionalidad')).toBe('la Corte de Constitucionalidad')
+    expect(aEntidad('Embajada de México')).toBe('a la Embajada de México')
   })
 
   test('una marca que empieza como una institución no se confunde con ella', () => {
