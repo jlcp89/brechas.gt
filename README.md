@@ -1,14 +1,14 @@
-[![brechas.gt: registro público de brechas de seguridad y exposición de datos personales en Guatemala](.github/portada.png)](https://brechas.d3sarrollo.dev)
+[![brechas.gt: registro público de brechas de seguridad y exposición de datos personales en Guatemala](.github/portada.png)](https://brechasgt.d3sarrollo.dev)
 
 # brechas.gt
 
 Registro público de brechas de seguridad y exposición de datos personales en Guatemala. Cada ficha recoge la entidad, la fecha, los datos afectados, el nivel de riesgo y las fuentes públicas del caso.
 
-[Web](https://brechas.d3sarrollo.dev) · [Estándares internacionales](https://brechas.d3sarrollo.dev/estandares/) · [Avisar en privado](https://brechas.d3sarrollo.dev/avisar/)
+[Web](https://brechasgt.d3sarrollo.dev) · [Estándares internacionales](https://brechasgt.d3sarrollo.dev/estandares/) · [Avisar en privado](https://brechasgt.d3sarrollo.dev/avisar/)
 
 ## Qué incluye
 
-- **Registro:** brechas y entidades con buscador y filtros por año y riesgo. Los [criterios](https://brechas.d3sarrollo.dev/criterios/) explican cómo se verifican los casos.
+- **Registro:** brechas y entidades con buscador y filtros por año y riesgo. Los [criterios](https://brechasgt.d3sarrollo.dev/criterios/) explican cómo se verifican los casos.
 - **Estándares:** qué protege hoy tus datos en Guatemala y qué piden los textos internacionales cuando hay una brecha, con enlaces a los originales.
 - **Guías:** qué hacer si se ha filtrado tu DPI, tu cuenta, tu tarjeta, una contraseña, tu teléfono o tus datos de salud.
 - **Avisos privados:** un formulario que cifra el mensaje en el navegador y funciona sin nombre ni correo.
@@ -20,13 +20,13 @@ La herramienta `search_breaches` permite consultar el registro desde un asistent
 ### Claude Code
 
 ```bash
-claude mcp add --transport http brechas-gt https://brechas.d3sarrollo.dev/mcp
+claude mcp add --transport http brechas-gt https://brechasgt.d3sarrollo.dev/mcp
 ```
 
 ### Codex
 
 ```bash
-codex mcp add brechas-gt --url https://brechas.d3sarrollo.dev/mcp
+codex mcp add brechas-gt --url https://brechasgt.d3sarrollo.dev/mcp
 ```
 
 ## Colaborar

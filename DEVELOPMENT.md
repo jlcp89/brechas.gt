@@ -31,7 +31,7 @@ Guarda en `config.local.json` los identificadores de Cloudflare: la cuenta (`acc
 
 ```bash
 bun run publicar                                      # comprueba, compila, despliega y publica los datos
-bun run verificar https://brechas.d3sarrollo.dev      # media hora después
+bun run verificar https://brechasgt.d3sarrollo.dev    # media hora después
 ```
 
 - `publicar` despliega antes de publicar los datos. Las fichas son páginas estáticas de la compilación y las listas leen la base de datos: así ninguna lista enlaza a una ficha que aún no existe.
