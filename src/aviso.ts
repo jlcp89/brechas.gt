@@ -5,7 +5,7 @@ interface Turnstile {
   render(caja: HTMLElement, opciones: Record<string, unknown>): string
   remove(id: string): void
 }
-const claveTurnstile = esLocal(location.hostname) ? claveDePrueba : '0x4AAAAAAG8FFrtFwADYrRql'
+const claveTurnstile = esLocal(location.hostname) ? claveDePrueba : '0x4AAAAAAG-SnK2uJZhsbTF3'
 const turnstileDe = () => (window as unknown as { turnstile?: Turnstile }).turnstile
 let guion: Promise<Turnstile> | undefined
 
