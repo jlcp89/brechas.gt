@@ -12,6 +12,6 @@ test('si tras un despliegue ya no está el motor, la búsqueda va al servidor', 
   const enviadas: string[] = []
   const buscador = $<HTMLFormElement>('#buscador')
   buscador.submit = () => enviadas.push(new URLSearchParams(new FormData(buscador) as never).get('q')!)
-  escribir($<HTMLInputElement>('#buscar'), 'iberdrola')
-  expect(await hasta(() => enviadas[0])).toBe('iberdrola')
+  escribir($<HTMLInputElement>('#buscar'), 'cemaco')
+  expect(await hasta(() => enviadas[0])).toBe('cemaco')
 })

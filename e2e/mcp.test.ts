@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 // Con una IP propia, las búsquedas no gastan el límite de otros tests.
 const ip = '2001:db8:' + crypto.randomUUID().slice(9, 18).replace('-', ':') + '::1'
 
-/** Empresas de las fichas que devuelve la herramienta. */
+/** Entidades de las fichas que devuelve la herramienta. */
 async function empresas(argumentos: Record<string, unknown>): Promise<string[]> {
   const res = await Bun.fetch(process.env.E2E_URL + '/mcp', {
     method: 'POST',
@@ -23,17 +23,19 @@ async function empresas(argumentos: Record<string, unknown>): Promise<string[]> 
 
 describe('búsqueda de /mcp', () => {
   test('encuentra los datos afectados con las palabras en cualquier orden', async () => {
-    expect(await empresas({ company: 'forus', affectedData: 'DNI IBAN' })).toEqual(['Forus'])
-    expect(await empresas({ company: 'forus', affectedData: 'IBAN DNI' })).toEqual(['Forus'])
+    const trabajo = ['Ministerio de Trabajo']
+    expect(await empresas({ company: 'trabajo', affectedData: 'DPI teléfono' })).toEqual(trabajo)
+    expect(await empresas({ company: 'trabajo', affectedData: 'telefono dpi' })).toEqual(trabajo)
   })
 
-  test('encuentra una empresa aunque falten palabras de su nombre', async () => {
-    expect(await empresas({ company: 'ayuntamiento ejido' })).toEqual(['Ayuntamiento de El Ejido'])
-    expect(await empresas({ company: 'ejido ayuntamiento' })).toEqual(['Ayuntamiento de El Ejido'])
+  test('encuentra una entidad aunque falten palabras de su nombre', async () => {
+    const landivar = ['Universidad Rafael Landívar']
+    expect(await empresas({ company: 'universidad landivar' })).toEqual(landivar)
+    expect(await empresas({ company: 'landívar universidad' })).toEqual(landivar)
   })
 
   test('descarta las fichas en las que falta alguna palabra', async () => {
-    expect(await empresas({ company: 'forus', affectedData: 'DNI pasaporte' })).toEqual([])
-    expect(await empresas({ company: 'ayuntamiento forus' })).toEqual([])
+    expect(await empresas({ company: 'trabajo', affectedData: 'DPI pasaporte' })).toEqual([])
+    expect(await empresas({ company: 'universidad cemaco' })).toEqual([])
   })
 })

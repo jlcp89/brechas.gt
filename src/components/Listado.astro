@@ -40,7 +40,7 @@ const vacio = brechas.length
 const detalle = describir(filtros, vista, sectores)
 const titulo =
   (porEmpresa
-    ? 'Empresas con brechas de seguridad'
+    ? 'Entidades con brechas de seguridad'
     : detalle
       ? 'Brechas de seguridad'
       : 'Todas las brechas') +
@@ -50,7 +50,7 @@ const total =
   brechas.length +
   (brechas.length === 1 ? ' brecha en ' : ' brechas en ') +
   ids.size +
-  (ids.size === 1 ? ' empresa' : ' empresas')
+  (ids.size === 1 ? ' entidad' : ' entidades')
 ---
 
 <Layout
@@ -65,7 +65,7 @@ const total =
           : { sector: filtros.sector },
     )
   }
-  description={`${titulo}: ${total} en España, con ${porEmpresa ? 'el número de casos y la fecha del último aviso de cada una' : 'los datos afectados, la fecha del aviso y las fuentes de cada caso'}.`}
+  description={`${titulo}: ${total} en Guatemala, con ${porEmpresa ? 'el número de casos y la fecha del último aviso de cada una' : 'los datos afectados, la fecha del aviso y las fuentes de cada caso'}.`}
   items={
     porEmpresa ? empresas.map((e) => `/empresa/${e.id}/`) : brechas.map((b) => `/brecha/${slug(b)}/`)
   }
@@ -88,7 +88,7 @@ const total =
         <div id="empresas">
           <Leyenda {empresas} sprite />
           <div class="head grid">
-            <span>Empresa</span>
+            <span>Entidad</span>
             <span>Brechas</span>
             <span>Último aviso</span>
           </div>

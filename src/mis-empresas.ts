@@ -1,5 +1,5 @@
-// «Mis empresas»: cruza las que has marcado con el registro. La lista no sale del navegador.
-// Los logos salen de una sola imagen con todos: pedirlos sueltos revelaría qué empresas ha marcado cada persona.
+// «Mis entidades»: cruza las que has marcado con el registro. La lista no sale del navegador.
+// Los logos salen de una sola imagen con todos: pedirlos sueltos revelaría cuáles ha marcado cada persona.
 import type { RegistroCliente } from 'virtual:registro-estatico'
 import { cruzables } from './data/cruce'
 import { guardarMias, leerMias } from './data/mias'
@@ -63,7 +63,7 @@ const nombrar = (lista: Empresa[]) =>
 
 const detallaContacto = (e: Empresa) => e.casos.some((c) => /[eoa]/.test(c.letras))
 
-/** Los datos que se pueden juntar de esas empresas, con las que los expusieron. */
+/** Los datos que se pueden juntar de esas entidades, con las que los expusieron. */
 const cruzar = (lista: Empresa[]) =>
   cruzables
     .map((dato) => ({
@@ -71,7 +71,7 @@ const cruzar = (lista: Empresa[]) =>
       con: lista.filter(
         (e) =>
           e.casos.some((c) => c.letras.includes(dato.letra)) &&
-          // «Contacto sin detallar» sobra si otra brecha de la empresa ya dice cuáles son.
+          // «Contacto sin detallar» sobra si otra brecha de la entidad ya dice cuáles son.
           (dato.letra !== 'm' || !detallaContacto(e)),
       ),
     }))
@@ -91,11 +91,11 @@ function dibujar(trazado: string) {
 const listarEmpresas = (con: Empresa[]) => {
   const nombres = unir.format(con.map((e) => e.nombre))
   return con.length > 3
-    ? crear('details', {}, crear('summary', {}, `${con.length} empresas`), nombres)
+    ? crear('details', {}, crear('summary', {}, `${con.length} entidades`), nombres)
     : crear('p', {}, nombres)
 }
 
-/** Datos ya pintados, para animar solo los que añade cada empresa. */
+/** Datos ya pintados, para animar solo los que añade cada entidad. */
 let pintados: Set<string> | undefined
 
 function pintarCruce(lista: Empresa[]) {
@@ -105,7 +105,7 @@ function pintarCruce(lista: Empresa[]) {
   $('de-donde').textContent = !cruce.length
     ? 'No se sabe qué datos se expusieron'
     : (cruce.length === 1 ? 'dato tuyo ' : 'datos tuyos ') +
-      (lista.length === 1 ? 'en 1 empresa' : `al juntar ${lista.length} empresas`)
+      (lista.length === 1 ? 'en 1 entidad' : `al juntar ${lista.length} entidades`)
   $('circulando').replaceChildren(
     ...cruce.map(({ letra, nombre, icono, delicado, ruta, con }) => {
       const nuevo = pintados && !pintados.has(letra)

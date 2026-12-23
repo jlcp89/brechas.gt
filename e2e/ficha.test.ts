@@ -1,7 +1,7 @@
 import { beforeAll, expect, test } from 'bun:test'
 import { $, abrir, hasta } from './navegador'
 
-beforeAll(() => abrir('/empresa/iberdrola/'))
+beforeAll(() => abrir('/empresa/cemaco/'))
 
 test('copia la solicitud de acceso a los datos', async () => {
   const boton = $('[data-copiar="solicitud"]')
@@ -11,11 +11,11 @@ test('copia la solicitud de acceso a los datos', async () => {
   expect(await navigator.clipboard.readText()).toBe($('#solicitud').textContent!)
 })
 
-test('marca la empresa como tuya', () => {
-  const boton = $('[data-mia="iberdrola"]')
+test('marca la entidad como tuya', () => {
+  const boton = $('[data-mia="cemaco"]')
   boton.click()
   expect(boton.getAttribute('aria-pressed')).toBe('true')
-  expect(localStorage.getItem('mis-empresas')).toBe('["iberdrola"]')
+  expect(localStorage.getItem('mis-empresas')).toBe('["cemaco"]')
   expect($('#ver-mias').hidden).toBe(false)
   boton.click()
   expect(boton.getAttribute('aria-pressed')).toBe('false')

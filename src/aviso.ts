@@ -1,4 +1,5 @@
 import clave from './clave.json'
+import { idioma } from './data/sitio'
 import { claveDePrueba, esLocal, origenTurnstile } from './data/turnstile'
 
 interface Turnstile {
@@ -56,7 +57,7 @@ async function comprobar(caja: HTMLElement, alPedirAyuda: () => void) {
   }
 }
 
-const formato = new Intl.NumberFormat('es-ES', { useGrouping: 'always' })
+const formato = new Intl.NumberFormat(idioma, { useGrouping: 'always' })
 const cifradoDisponible = !!globalThis.crypto?.subtle
 const codificador = new TextEncoder()
 let clavePublica: Promise<CryptoKey> | undefined
@@ -150,7 +151,7 @@ document.addEventListener('submit', async (event) => {
   button.setAttribute('aria-busy', 'true')
   estado.textContent = ''
   const sinComprobar =
-    'No hemos podido comprobar que no eres un programa. Inténtalo de nuevo, desactiva los bloqueadores en esta página o escríbenos por correo.'
+    'No hemos podido comprobar que no eres un programa. Inténtalo de nuevo, desactiva los bloqueadores en esta página o prueba con otro navegador.'
   try {
     const codigo = await comprobar(form.querySelector<HTMLElement>('#comprobacion')!, () => {
       estado.textContent = 'Marca la casilla para terminar de enviar el aviso.'
@@ -200,13 +201,3 @@ document.addEventListener('submit', async (event) => {
 
 iniciar()
 window.addEventListener('pageshow', iniciar)
-
-fetch('/api/correo')
-  .then((res) => res.json())
-  .then(({ activo }) => {
-    if (!activo) {
-      document.getElementById('correo')!.hidden = true
-      document.getElementById('pendiente')!.hidden = false
-    }
-  })
-  .catch(() => {})

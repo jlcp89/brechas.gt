@@ -14,6 +14,7 @@ import {
 import { fecha, miniatura, original, riesgos, type Distintivos, type Riesgo } from './data/registro'
 import { contiene, normalizar, palabras } from './data/busqueda'
 import { sinResultados } from './data/sin-resultados'
+import { conMarca } from './data/marca'
 
 const buscador = document.querySelector<HTMLFormElement>('#buscador')!
 const campo = <T extends HTMLElement>(id: string) => buscador.querySelector<T>('#' + id)!
@@ -28,7 +29,6 @@ const reiteradas = campo<HTMLInputElement>('repite')
 
 const entidadesHtml: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => entidadesHtml[c])
-const conMarca = (titulo: string) => (titulo.length + 13 <= 65 ? titulo + ' · brechas.es' : titulo)
 const iconoUse = (name: string, size: number) =>
   `<svg aria-hidden="true" width="${size}" height="${size}"><use href="#i-${name}"></use></svg>`
 const logoHtml = (id: string, i: number) =>
@@ -72,18 +72,16 @@ function cargarDatos(): Promise<DatosLocales | null> {
         if (!raw) return null
         const conteo = new Int32Array(raw.e.length)
         const ultima = new Array<string>(raw.e.length).fill('')
-        const clavesSector = raw.e.map((e) => claveSector(e[6]))
+        const clavesSector = raw.e.map((e) => claveSector(e[4]))
         const brechas: BrechaLocal[] = new Array(raw.b.length)
         for (let i = 0; i < raw.b.length; i++) {
           const [ei, fechaIso, riesgoIdx, resumen, extraNorm, revisar] = raw.b[i]
-          const [id, nombre, ibex35, gran_empresa, publica, participacion_publica] = raw.e[ei]
+          const [id, nombre, publica, participacion_publica] = raw.e[ei]
           conteo[ei]++
           if (!ultima[ei]) ultima[ei] = fechaIso
           brechas[i] = {
             empresa: id,
             nombre,
-            ibex35,
-            gran_empresa,
             publica,
             participacion_publica,
             fecha: fechaIso,
@@ -100,13 +98,11 @@ function cargarDatos(): Promise<DatosLocales | null> {
         const alfabetico = new Intl.Collator('es').compare
         for (let i = 0; i < raw.e.length; i++) {
           if (!conteo[i]) continue
-          const [id, nombre, ibex35, gran_empresa, publica, participacion_publica] = raw.e[i]
+          const [id, nombre, publica, participacion_publica] = raw.e[i]
           if (conteo[i] > 1) repetidas.add(id)
           empresasOrdenadas.push({
             id,
             nombre,
-            ibex35,
-            gran_empresa,
             publica,
             participacion_publica,
             brechas: conteo[i],
@@ -114,7 +110,7 @@ function cargarDatos(): Promise<DatosLocales | null> {
           })
         }
         empresasOrdenadas.sort((a, b) => alfabetico(a.nombre, b.nombre))
-        return { brechas, empresasOrdenadas, repetidas, sectores: [...new Set(raw.e.map((e) => e[6]))] }
+        return { brechas, empresasOrdenadas, repetidas, sectores: [...new Set(raw.e.map((e) => e[4]))] }
       })
       .catch(() => {
         promesaDatos = undefined
@@ -129,23 +125,17 @@ void cargarDatos()
 
 function leyendaHtml(lista: (Distintivos & { revisar?: boolean })[]) {
   let pendiente = false
-  let ibex = false
   let publica = false
-  let factura = false
   let participada = false
   for (const e of lista) {
     if (!pendiente && e.revisar) pendiente = true
-    if (!ibex && e.ibex35) ibex = true
     if (!publica && e.publica) publica = true
-    if (!factura && e.gran_empresa) factura = true
     if (!participada && e.participacion_publica) participada = true
-    if (pendiente && ibex && publica && factura && participada) break
+    if (pendiente && publica && participada) break
   }
   const items: [string, string][] = []
   if (pendiente) items.push(['pendiente', 'Alcance por confirmar'])
-  if (ibex) items.push(['ibex', 'IBEX 35'])
   if (publica) items.push(['publica', 'Sector público'])
-  if (factura) items.push(['factura', 'Factura +1.000 M€'])
   if (participada) items.push(['participada', 'Participación pública'])
   if (!items.length) return ''
   return `<ul class="leyenda-lista" aria-hidden="true">${items
@@ -153,36 +143,19 @@ function leyendaHtml(lista: (Distintivos & { revisar?: boolean })[]) {
     .join('')}</ul>`
 }
 
-function etiquetasIconosHtml(empresa: Distintivos & { nombre: string }, porConfirmar: boolean) {
-  const { nombre, ibex35, gran_empresa, publica, participacion_publica } = empresa
+function etiquetasIconosHtml({ publica, participacion_publica }: Distintivos, porConfirmar: boolean) {
   const partes: string[] = []
   if (porConfirmar)
     partes.push(
       `<span class="icono pendiente" role="img" aria-label="Alcance por confirmar">${iconoUse('pendiente', 17)}</span>`,
     )
-  if (ibex35) {
-    if (ibex35 === nombre)
-      partes.push(
-        `<span class="icono ibex-propia" role="img" aria-label="IBEX 35">${iconoUse('ibex', 17)}</span>`,
-      )
-    else {
-      const d = esc(`Pertenece al grupo ${ibex35}, que forma parte del IBEX 35`)
-      partes.push(
-        `<span class="icono" role="img" aria-label="${d}" data-d="${d}">${iconoUse('ibex', 17)}</span>`,
-      )
-    }
-  }
   if (publica) {
     const fija = publica === 'empresa' ? 'publica-empresa' : 'publica-organismo'
-    const label = publica === 'empresa' ? 'Empresa pública' : 'Organismo público'
+    const label = publica === 'empresa' ? 'Empresa pública' : 'Institución pública'
     partes.push(
       `<span class="icono ${fija}" role="img" aria-label="${label}">${iconoUse('publica', 17)}</span>`,
     )
   }
-  if (gran_empresa)
-    partes.push(
-      `<span class="icono factura" role="img" aria-label="Factura +1.000 M€">${iconoUse('factura', 17)}</span>`,
-    )
   if (participacion_publica) {
     const d = esc('Participación pública: ' + participacion_publica)
     partes.push(
@@ -231,7 +204,7 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
   const detalle = describir(filtros, vista, datos.sectores)
   const titulo =
     (porEmpresa
-      ? 'Empresas con brechas de seguridad'
+      ? 'Entidades con brechas de seguridad'
       : detalle
         ? 'Brechas de seguridad'
         : 'Todas las brechas') +
@@ -241,8 +214,8 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
     filtradas.length +
     (filtradas.length === 1 ? ' brecha en ' : ' brechas en ') +
     ids.size +
-    (ids.size === 1 ? ' empresa' : ' empresas')
-  const descripcion = `${titulo}: ${total} en España, con ${porEmpresa ? 'el número de casos y la fecha del último aviso de cada una' : 'los datos afectados, la fecha del aviso y las fuentes de cada caso'}.`
+    (ids.size === 1 ? ' entidad' : ' entidades')
+  const descripcion = `${titulo}: ${total} en Guatemala, con ${porEmpresa ? 'el número de casos y la fecha del último aviso de cada una' : 'los datos afectados, la fecha del aviso y las fuentes de cada caso'}.`
   const noindex = !!filtros.q || !filtradas.length
   const url = ruta(vista, filtros)
   const path = url.split('?')[0]
@@ -259,7 +232,7 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
           `<a class="row grid" href="/empresa/${e.id}/"><strong>${logoHtml(e.id, i)}<span class="nombre">${esc(e.nombre)} ${etiquetasIconosHtml(e, false)}</span></strong><span>${e.brechas}</span><time datetime="${e.ultima}">${fecha(e.ultima, true)}</time></a>`,
       )
       .join('')
-    resultadosHtml = `<div id="empresas">${leyendaHtml(empresas)}<div class="head grid"><span>Empresa</span><span>Brechas</span><span>Último aviso</span></div>${filas}</div>`
+    resultadosHtml = `<div id="empresas">${leyendaHtml(empresas)}<div class="head grid"><span>Entidad</span><span>Brechas</span><span>Último aviso</span></div>${filas}</div>`
   } else {
     const filas = filtradas
       .map(
@@ -272,7 +245,7 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
 
   const vistasHtml =
     `<a href="${esc(ruta('brechas', filtros))}"${vista === 'brechas' ? ' aria-current="true"' : ''}>Brechas <span>${filtradas.length}</span></a>` +
-    `<a href="${esc(ruta('empresas', { ...filtros, orden: undefined }))}"${vista === 'empresas' ? ' aria-current="true"' : ''}>Empresas <span>${ids.size}</span></a>`
+    `<a href="${esc(ruta('empresas', { ...filtros, orden: undefined }))}"${vista === 'empresas' ? ' aria-current="true"' : ''}>Entidades <span>${ids.size}</span></a>`
 
   return { titulo, total, descripcion, noindex, canonical, resultadosHtml, vistasHtml }
 }

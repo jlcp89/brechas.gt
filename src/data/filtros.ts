@@ -102,7 +102,7 @@ export function cabecera(filtros: Filtros) {
       ? enlace('Riesgo', ' activo asc', 'mayor-riesgo', 'Riesgo, de menor a mayor. Cambiar orden')
       : enlace('Riesgo', ' activo', 'menor-riesgo', 'Riesgo, de mayor a menor. Cambiar orden')
   // El botón abre AyudaRiesgo.astro, que queda fuera de la lista porque el buscador la reescribe.
-  return `<div class="head grid">${fecha}<span>Empresa</span><span class="data">Datos afectados</span><span class="col-riesgo">${riesgo}<button type="button" class="ayuda" popovertarget="ayuda-riesgo" aria-label="Qué significa el riesgo">?</button></span></div>`
+  return `<div class="head grid">${fecha}<span>Entidad</span><span class="data">Datos afectados</span><span class="col-riesgo">${riesgo}<button type="button" class="ayuda" popovertarget="ayuda-riesgo" aria-label="Qué significa el riesgo">?</button></span></div>`
 }
 
 /** Los nombres de los sectores permiten escribirlos con sus tildes y mayúsculas. */
@@ -115,7 +115,7 @@ export function describir(
     riesgo && 'de riesgo ' + riesgo.toLowerCase(),
     anio && (riesgo ? 'en ' : 'de ') + anio,
     sector && 'del sector ' + (sectores.find((s) => claveSector(s) === sector) ?? sector),
-    reiteradas && (vista === 'empresas' ? 'en más de una ocasión' : 'en empresas con varios casos'),
+    reiteradas && (vista === 'empresas' ? 'en más de una ocasión' : 'en entidades con varios casos'),
   ]
     .filter(Boolean)
     .join(' ')

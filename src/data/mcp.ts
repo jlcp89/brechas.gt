@@ -1,6 +1,7 @@
 import { leerDetalles, leerIndice, type Entrada } from './almacen'
 import { contiene, normalizar, palabras } from './busqueda'
 import type { Riesgo } from './registro'
+import { marca } from './sitio'
 
 const niveles = { low: 'Bajo', medium: 'Medio', high: 'Alto', very_high: 'Muy alto' } as const
 type Nivel = keyof typeof niveles
@@ -28,8 +29,7 @@ const objeto = <T extends Record<string, object>>(
 export const herramienta = {
   name: 'search_breaches',
   title: 'Search public breach notices',
-  description:
-    'Search the public brechas.es register of documented data breaches affecting people in Spain. Combine optional filters and get the full notices with their public sources, newest notice first. Notice text and source titles are in their original language. The register covers a selection of publicly documented incidents.',
+  description: `Search the public ${marca} register of documented data breaches affecting people in Guatemala. Combine optional filters and get the full notices with their public sources, newest notice first. Notice text and source titles are in Spanish or in their original language. The register covers a selection of publicly documented incidents.`,
   inputSchema: objeto(
     {
       company: { ...busqueda, description: 'Words of a company or organisation name, in any order.' },
@@ -38,12 +38,12 @@ export const herramienta = {
       risk: {
         type: 'string',
         enum: nombres,
-        description: 'Editorial risk level estimated by brechas.es.',
+        description: `Editorial risk level estimated by ${marca}.`,
       },
       affectedData: {
         ...busqueda,
         description:
-          'Words in the published description of affected data. All of them must appear, in any order. Use Spanish terms such as DNI, IBAN or historia clínica.',
+          'Words in the published description of affected data. All of them must appear, in any order. Use Spanish terms such as DPI, cuenta bancaria or teléfono.',
       },
       limit: {
         type: 'integer',
@@ -86,7 +86,7 @@ export const herramienta = {
             url: {
               type: ['string', 'null'],
               description:
-                'Null when the source is an email sent to customers and not published online.',
+                'Null when the source is a notice sent to the people affected and not published online.',
             },
           }),
         },

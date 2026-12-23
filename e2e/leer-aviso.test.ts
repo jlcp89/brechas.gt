@@ -15,7 +15,7 @@ test('junta los avisos repetidos', () => {
 })
 
 test('las fuentes solo pueden enlazar páginas web', () => {
-  expect(() => enlaceWeb('https://www.aepd.es/')).not.toThrow()
+  expect(() => enlaceWeb('https://www.prensalibre.com/')).not.toThrow()
   for (const url of ['javascript:alert(1)', 'data:text/html,x', 'https://banco.es@malo.test/', 'nada'])
     expect(() => enlaceWeb(url)).toThrow()
 })

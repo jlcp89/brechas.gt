@@ -1,7 +1,6 @@
 // Aplica las migraciones pendientes a la base de datos local o, con --remoto, a la de producción.
 // En producción también publica el índice, los detalles y la versión en KV para evitar consultas a D1 en runtime.
-// Sin la carpeta migrations, la base de datos local recibe la muestra del registro.
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ejecutarCf, lanzarCf } from './cf.mjs'
@@ -9,12 +8,9 @@ import { config } from './config.mjs'
 import { leerRegistro } from './registro.mjs'
 
 const remoto = process.argv.includes('--remoto')
-const muestra = !existsSync('migrations')
-if (remoto && muestra) throw new Error('Falta la carpeta migrations: la muestra no se publica')
 const argumentos = ['d1', 'migrations', 'apply', config.baseDatos]
 if (!remoto) argumentos.push('--local')
-if (muestra) argumentos.push('--dir', 'muestra')
-console.log('Base de datos ' + (remoto ? 'de producción' : muestra ? 'local con la muestra' : 'local'))
+console.log('Base de datos ' + (remoto ? 'de producción' : 'local'))
 const { status, error } = lanzarCf(argumentos, { stdio: 'inherit' })
 if (error) console.error(error.message)
 const estado = status ?? 1
@@ -32,15 +28,7 @@ if (remoto && estado === 0 && config.namespace) {
   const slug = (b) => b.empresa + '-' + b.fecha
   const indice = {
     v: version,
-    e: empresas.map((e) => [
-      e.id,
-      e.nombre,
-      e.sector,
-      e.ibex35,
-      e.gran_empresa,
-      e.publica,
-      e.participacion_publica,
-    ]),
+    e: empresas.map((e) => [e.id, e.nombre, e.sector, e.publica, e.participacion_publica]),
     b: brechas.map((b) => [
       b.empresa,
       b.fecha,

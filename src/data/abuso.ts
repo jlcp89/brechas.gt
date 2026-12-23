@@ -2,7 +2,7 @@ import { exports } from 'cloudflare:workers'
 import { claveIp } from './ip'
 
 const periodo = 60_000
-const maximos = { aviso: 5, mcp: 30, correo: 30 }
+const maximos = { aviso: 5, mcp: 30 }
 
 /** Si la IP aún puede usar la ruta este minuto. Cada ruta lleva su propia cuenta. */
 export const permitir = (request: Request, ruta: keyof typeof maximos) =>

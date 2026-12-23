@@ -2,7 +2,7 @@
 export const origenTurnstile = 'https://challenges.cloudflare.com'
 
 // Las claves de prueba de Cloudflare siempre dan por buena la comprobación. En producción no sirven: la
-// web solo responde en brechas.es, así que nadie puede llegar con el nombre «localhost».
+// web solo responde en su propio dominio, así que nadie puede llegar con el nombre «localhost».
 export const esLocal = (hostname: string) => hostname === 'localhost' || hostname === '127.0.0.1'
 export const claveDePrueba = '1x00000000000000000000AA'
 const secretoDePrueba = '1x0000000000000000000000000000000AA'

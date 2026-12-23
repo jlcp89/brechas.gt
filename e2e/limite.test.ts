@@ -46,7 +46,7 @@ describe('límite por IP', () => {
           jsonrpc: '2.0',
           id: 1,
           method: 'tools/call',
-          params: { name: 'search_breaches', arguments: { company: 'iberdrola' } },
+          params: { name: 'search_breaches', arguments: { company: 'cemaco' } },
         }),
       }).then(async (r) => ((await r.json()) as any).result.isError === true)
     const primera = await buscar('curl/7.88.1')
@@ -54,18 +54,6 @@ describe('límite por IP', () => {
     expect(primera).toBe(false)
     expect(resto.filter((rechazada) => rechazada)).toHaveLength(5)
     expect(await espera(buscar('curl/7.88.1'))).toBe(true)
-  })
-
-  test('/api/correo admite 30 consultas y después responde 429', async () => {
-    const estados = await Promise.all(
-      Array.from({ length: 33 }, () =>
-        Bun.fetch(url('/api/correo'), {
-          headers: { 'User-Agent': navegador, 'CF-Connecting-IP': ip },
-        }).then((r) => r.status),
-      ),
-    )
-    expect(estados.filter((estado) => estado === 200)).toHaveLength(30)
-    expect(estados.filter((estado) => estado === 429)).toHaveLength(3)
   })
 })
 

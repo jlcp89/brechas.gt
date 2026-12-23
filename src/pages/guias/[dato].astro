@@ -68,18 +68,23 @@ const casos = brechas.filter((b) => b.expuestos.includes(dato))
       ))}
     </ul>
     <Pregunta />
-    <h2>Últimas brechas con este dato</h2>
-    <p>
-      En el registro hay {casos.length} {casos.length === 1 ? 'brecha' : 'brechas'} que pudieron
-      exponerlo. Las más recientes:
-    </p>
-    <ul>
-      {casos.slice(0, 5).map((b) => (
-        <li>
-          <a href={`/brecha/${b.slug}/`}>{b.nombre}</a> · {fecha(b.fecha)}
-        </li>
-      ))}
-    </ul>
+    {casos.length > 0 && (
+      <>
+        <h2>Últimas brechas con este dato</h2>
+        <p>
+          {casos.length === 1
+            ? 'En el registro hay 1 brecha que pudo exponerlo:'
+            : `En el registro hay ${casos.length} brechas que pudieron exponerlo. Las más recientes:`}
+        </p>
+        <ul>
+          {casos.slice(0, 5).map((b) => (
+            <li>
+              <a href={`/brecha/${b.slug}/`}>{b.nombre}</a> · {fecha(b.fecha)}
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
     <h2>Otras guías</h2>
     <ul>
       {datos

@@ -38,6 +38,8 @@
 }
 .grave strong > span {
   min-width: 0;
+  /* Así los iconos no se quedan solos en la segunda línea. */
+  text-wrap: balance;
 }
 .grave img {
   flex-shrink: 0;

@@ -1,4 +1,4 @@
-// Botones de las fichas, los historiales y las guías: copiar la solicitud y marcar una empresa como propia.
+// Botones de las fichas, los historiales y las guías: copiar la solicitud y marcar una entidad como propia.
 import { guardarMias, leerMias } from './data/mias'
 
 for (const boton of document.querySelectorAll<HTMLButtonElement>('[data-copiar]')) {
@@ -27,7 +27,7 @@ if (marcar) {
   const pintar = () => {
     const mia = leerMias().includes(id)
     marcar.setAttribute('aria-pressed', String(mia))
-    marcar.textContent = mia ? 'En mis empresas' : 'Añadir a mis empresas'
+    marcar.textContent = mia ? 'En mis entidades' : 'Añadir a mis entidades'
     enlace.hidden = !mia
   }
   marcar.addEventListener('click', () => {

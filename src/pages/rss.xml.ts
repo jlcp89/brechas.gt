@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro'
 import { brechas } from 'virtual:registro-estatico'
 import { fecha } from '../data/registro'
+import { idioma, marca } from '../data/sitio'
 
 export const prerender = true
 
@@ -12,7 +13,6 @@ export const GET: APIRoute = ({ site }) => {
   const items = brechas
     .toSorted((a, b) => (a.revision < b.revision ? 1 : a.revision > b.revision ? -1 : 0))
     .slice(0, 20)
-  // recientesPorRevision ya devuelve las fichas ordenadas por revision DESC.
   const actualizado = items[0]?.revision ?? ''
   const origin = site!.origin
   const home = origin + '/'
@@ -37,10 +37,10 @@ export const GET: APIRoute = ({ site }) => {
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n` +
     `  <channel>\n` +
-    `    <title>brechas.es · Registro de brechas de seguridad</title>\n` +
+    `    <title>${marca} · Registro de brechas de seguridad</title>\n` +
     `    <link>${home}</link>\n` +
-    `    <description>Últimas brechas de seguridad y exposición de datos personales documentadas en España, ordenadas por la última revisión editorial.</description>\n` +
-    `    <language>es-ES</language>\n` +
+    `    <description>Últimas brechas de seguridad y exposición de datos personales documentadas en Guatemala, ordenadas por la última revisión editorial.</description>\n` +
+    `    <language>${idioma}</language>\n` +
     `    <atom:link href="${rssUrl}" rel="self" type="application/rss+xml" />\n` +
     (actualizado ? `    <lastBuildDate>${rfc822(actualizado)}</lastBuildDate>\n` : '') +
     xmlItems.join('\n') +

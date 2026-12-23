@@ -1,0 +1,77 @@
+---
+import Layout from '../components/Layout.astro'
+import '../styles/articulo.css'
+import '../styles/contexto.css'
+import Avisos from '../components/Avisos.astro'
+import Externo from '../components/Externo.astro'
+import Icon from '../components/Icon.astro'
+import Normas from '../components/Normas.astro'
+import { leyAcceso, locales, revisionEstandares, tecnicos, tratados } from '../data/estandares'
+import { fecha } from '../data/registro'
+
+export const prerender = true
+---
+
+<Layout
+  title="Estándares internacionales y protección de datos en Guatemala"
+  description="Qué protege tus datos en Guatemala, qué piden los estándares internacionales cuando hay una brecha y qué normas ayudan a prevenirla, con sus textos oficiales."
+  modified={revisionEstandares}
+>
+  <article>
+    <a class="back" href="/">
+      <Icon name="back" />
+      Portada
+    </a>
+    <h1>Estándares internacionales</h1>
+    <p>
+      Guatemala no tiene una ley general de protección de datos personales. Tampoco una autoridad que vigile a
+      quien los pierde. Aquí reunimos lo que sí te protege hoy y los estándares con los que otros países
+      previenen una brecha y responden a ella. Cada uno enlaza a su texto oficial.
+    </p>
+    <h2 id="guatemala">Qué hay hoy en Guatemala</h2>
+    <Normas normas={locales} />
+    <h3 class="piden">Si una institución pública no te responde</h3>
+    <p>
+      Puedes presentar un recurso de revisión ante su máxima autoridad en los quince días siguientes. Lo regula
+      la <Externo href={leyAcceso}>Ley de Acceso a la Información Pública</Externo>, a partir del artículo 52.
+    </p>
+    <h3 class="piden">Si es una empresa privada</h3>
+    <p>
+      La Corte de Constitucionalidad ha protegido a personas frente a empresas que comerciaban con sus datos
+      por la vía del amparo.{' '}
+      <Externo href="https://vectorcritico.com/que-es-una-ley-de-proteccion-de-datos/">
+        Vector Crítico resume esos casos
+      </Externo>. Antes de dar ese paso, consulta con un abogado.
+    </p>
+    <h2 id="tratados">Tratados que Guatemala ha aceptado</h2>
+    <Normas normas={tratados} />
+    <h2 id="avisar">Qué se debe avisar cuando hay una brecha</h2>
+    <p>
+      En Guatemala, ninguna ley general obliga a avisar a una autoridad ni a las personas afectadas. Estos
+      textos muestran qué se considera una buena respuesta en otros países:
+    </p>
+    <Avisos />
+    <h2 id="tecnicos">Normas para prevenir una brecha</h2>
+    <p>
+      Le sirven a cualquier institución o empresa. Seguirlas no garantiza que no haya una brecha, pero la hace
+      menos probable y reduce el daño.
+    </p>
+    <Normas normas={tecnicos} />
+    <h2 id="uso">Cómo los usamos en el registro</h2>
+    <p>
+      Son una vara para medir, no una acusación. Cuando conocemos las fechas, cada ficha cuenta los días que
+      pasaron entre el incidente y el aviso, para que puedas compararlos con los plazos de arriba. Que una
+      entidad tardara más no significa que haya incumplido la ley de Guatemala.
+    </p>
+    <p>
+      Los textos para <a href="/guias/#preguntar">preguntar qué tienen de ti</a> citan la ley guatemalteca
+      cuando obliga a responder, y los estándares iberoamericanos cuando no hay una ley que lo haga.
+    </p>
+    <p class="note">
+      Abrimos y comprobamos cada enlace el{' '}
+      <time datetime={revisionEstandares}>{fecha(revisionEstandares)}</time>. Algunos textos oficiales solo están
+      en inglés. Es información general, no asesoramiento legal. Si la ley cambia o falta una norma,{' '}
+      <a href="/avisar/">avísanos</a>.
+    </p>
+  </article>
+</Layout>

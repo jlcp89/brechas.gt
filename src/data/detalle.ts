@@ -8,34 +8,29 @@ const patrones: [letra: string, patron: RegExp][] = [
   ],
   [
     'g',
-    /(copias?|imagen|imagenes|fotocopias?) (escaneadas? )?(de los?|del|de) (dni|documento|pasaporte)|documentos? de identidad escaneados|selfis?\b|selfies?\b|imagen del rostro|\bfoto(grafia)?s?\b/,
+    /(copias?|imagen|imagenes|fotocopias?) (escaneadas? )?(de los?|del|de) (dpi|documento|pasaporte)|documentos? de identidad escaneados|selfis?\b|selfies?\b|imagen del rostro|\bfoto(grafia)?s?\b/,
   ],
   ['f', /(fecha|ano|lugar) (y el lugar )?de nacimiento/],
   ['e', /\bcorreos?\b(?! postal)/],
-  ['o', /\btelefonos?\b|\bmoviles\b|\bmovil\b/],
+  ['o', /\btelefonos?\b|\bcelular(es)?\b/],
   ['a', /\bdireccion(es)?\b(?! (ip|de correo|del? correo|electronica|profesional))|\bdomicilios?\b/],
-  ['q', /seguridad social/],
+  ['q', /\bnit\b|\bigss\b/],
+  ['w', /\barmas?\b/],
   ['x', /\bsexo\b|(?<!violencia de )\bgenero\b|\bnacionalidad\b|estado civil/],
   [
     'l',
-    /\bnominas?\b(?! de (empleados|la plantilla))|salariales|laborales|\bpuestos?\b|curriculos?|\bprofesion\b|situacion laboral|academicos?|\bnotas?\b(?! guardadas| de sesion)|curso realizado|demandante de empleo|perfil profesional/,
+    /\bplanillas?\b|\bnominas?\b|\bsalarios?\b|salariales|laboral(es)?|\bpuestos?\b|hojas? de vida|\bcurriculums?\b|\bprofesion\b|academicos?|\bcarnes? (universitario|de estudiante)/,
   ],
-  ['k', /\bpolizas?\b|\bcontratos?\b|\bcups\b|comercializadora|productos? contratados?/],
-  [
-    'p',
-    /\bpedidos?\b|(?<!tarjeta para )\bcompras?\b|comprados|precio del producto|(?<!se cobran las )\bfacturas?\b|historial de facturacion/,
-  ],
-  [
-    'r',
-    /\breservas?\b|\bestancia\b|\bbilletes?\b|\btrayectos\b|\bhotel(es)?\b|\bviajes\b|alojamiento|datos de vuelos/,
-  ],
-  ['v', /\bmatriculas?\b|bastidor/],
+  ['k', /\bpolizas?\b|\bcontratos?\b|productos? contratados?/],
+  ['p', /\bpedidos?\b|\bcompras?\b|comprados|\bfacturas?\b/],
+  ['r', /\breservas?\b|\bboletos?\b|\bhotel(es)?\b|\bviajes\b|\bvuelos?\b/],
+  ['v', /\bplacas?\b|\bchasis\b/],
 ]
 
 const sinTildes = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 /** Desde aquí, la frase dice qué queda fuera, qué se ignora o qué asegura solo el atacante. */
 const descarte =
-  /\b(no|ni|sin|exclu\w+|descart\w+|niega|nego|atacantes? (dicen?|afirm\w+|asegur\w+)|qilin afirma|los atacantes aseguran)\b.*/
+  /\b(no|ni|sin|exclu\w+|descart\w+|niega|nego|atacantes? (dicen?|afirm\w+|asegur\w+))\b.*/
 const sinConfirmar = /^(no hay datos afectados confirmados|sin confirmar|no ha confirmado)/
 
 /**
@@ -47,10 +42,7 @@ export function detallar(texto: string, expuestos: Dato[]) {
   const afirmado = sinConfirmar.test(limpio)
     ? ''
     : limpio
-        // Lo que sigue a «De la plantilla» es de empleados, y la lista es de clientes.
-        .replace(/(^|\. )de la plantilla.*/, '')
         .split(/[.;:]\s+/)
-        .filter((frase) => !frase.includes('fue un error'))
         .map((frase) => frase.replace(descarte, ''))
         .join('. ')
   const contacto = expuestos.includes('contacto')

@@ -9,11 +9,35 @@ import { fecha, miniatura, original, riesgos, slug } from '../src/data/registro.
 import { claveSector, ruta } from '../src/data/filtros.ts'
 import { datos, datosConGuia } from '../src/data/guias.ts'
 import { guias } from '../src/data/guias-textos.ts'
+import { marca } from '../src/data/sitio.ts'
 
 const sha1 = (partes) => {
   const h = createHash('sha1')
   for (const p of partes) h.update(p)
   return h.digest('hex').slice(0, 20)
+}
+
+/** Imagen de la portada: la huella, el nombre de la web y qué es. */
+async function portada({ dir, huella, tinta }) {
+  const lienzo = createCanvas(1200, 630)
+  const ctx = lienzo.getContext('2d')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, 1200, 630)
+  ctx.drawImage(huella, 530, 84, 140, 148)
+  ctx.fillStyle = tinta
+  ctx.textAlign = 'center'
+  for (const [texto, y, cuerpo] of [
+    [marca, 386, 164],
+    ['Registro público de brechas de seguridad', 485, 43],
+    ['y exposición de datos personales en Guatemala', 539, 43],
+  ]) {
+    ctx.font = cuerpo + 'px RegistroSerif'
+    ctx.fillText(texto, 600, y)
+  }
+  await writeFile(
+    new URL('registro.png', dir),
+    encodePng8(ctx.getImageData(0, 0, 1200, 630).data, 1200, 630),
+  )
 }
 
 async function enParalelo(elementos, limite, tarea) {
@@ -25,7 +49,7 @@ async function enParalelo(elementos, limite, tarea) {
 }
 
 export async function tarjetas({ dir }) {
-  const { brechas, empresas, historial, origenes, sanciones } = leerRegistro()
+  const { brechas, empresas, historial } = leerRegistro()
   const carpetaCache = '.astro/cache-tarjetas'
   await mkdir(carpetaCache, { recursive: true })
 
@@ -36,12 +60,13 @@ export async function tarjetas({ dir }) {
     fuentesBuf.push(buf)
     if (!GlobalFonts.register(buf, family)) throw new Error('No se pudo cargar ' + family)
   }
-  const firmaBase = sha1(['og-v1-png8:', huellaBuf, ...fuentesBuf])
+  const firmaBase = sha1(['og-v2-png8:', marca, huellaBuf, ...fuentesBuf])
   const huella = await loadImage(huellaBuf)
   const tinta = '#19191b'
   const gris = '#575759'
   const rojo = '#c32a21'
   const concurrencia = Math.max(2, availableParallelism())
+  await portada({ dir, huella, tinta })
 
   // Cada PNG se lee una sola vez (hash para caché incremental + imagen decodificada solo si hace falta).
   const bytesLogo = new Map()
@@ -148,7 +173,7 @@ export async function tarjetas({ dir }) {
       ctx.fillStyle = '#fcfbf8'
       ctx.fillRect(0, 0, 1200, 630)
       ctx.drawImage(huella, 68, 54, 51, 54)
-      texto('brechas.es', 132, 98, '50px RegistroSerif')
+      texto(marca, 132, 98, '50px RegistroSerif')
       ctx.textAlign = 'right'
       texto(categoria.toUpperCase(), 1130, 92, '24px RegistroSans', rojo)
       ctx.textAlign = 'left'
@@ -182,14 +207,14 @@ export async function tarjetas({ dir }) {
     casos.length === 1 ? '1 brecha documentada' : casos.length + ' brechas documentadas'
   const entidades = (casos) => {
     const { size } = new Set(casos.map((b) => b.empresa))
-    return size === 1 ? '1 empresa' : size + ' empresas'
+    return size === 1 ? '1 entidad' : size + ' entidades'
   }
   const resumen = (path, titulo, total) => ({
     path,
     categoria: 'Registro público',
     titulo,
     pie: total,
-    detalle: 'España',
+    detalle: 'Guatemala',
   })
 
   const sectores = new Map(empresas.map((e) => [e.id, e.sector]))
@@ -207,25 +232,25 @@ export async function tarjetas({ dir }) {
       const casos = historial.get(e.id)
       return {
         path: '/empresa/' + e.id + '/',
-        categoria: 'Historial de empresa',
+        categoria: 'Historial',
         titulo: contar(casos),
         pie: 'Último aviso del ' + fecha(casos[0].fecha),
         detalle: e.sector,
         empresa: e.id,
       }
     }),
-    resumen('/empresas/', 'Empresas con brechas de seguridad', empresas.length + ' empresas'),
+    resumen('/empresas/', 'Entidades con brechas de seguridad', empresas.length + ' entidades'),
     resumen('/brechas/', 'Todas las brechas de seguridad', contar(brechas)),
     ...[...Map.groupBy(brechas, (b) => b.fecha.slice(0, 4))].flatMap(([anio, casos]) => [
       resumen(ruta('brechas', { anio }), 'Brechas de seguridad de ' + anio, contar(casos)),
-      resumen(ruta('empresas', { anio }), 'Empresas con brechas de ' + anio, entidades(casos)),
+      resumen(ruta('empresas', { anio }), 'Entidades con brechas de ' + anio, entidades(casos)),
     ]),
     ...riesgos.flatMap((riesgo) => {
       const casos = brechas.filter((b) => b.riesgo === riesgo)
       const nivel = 'de riesgo ' + riesgo.toLowerCase()
       return [
         resumen(ruta('brechas', { riesgo }), 'Brechas ' + nivel, contar(casos)),
-        resumen(ruta('empresas', { riesgo }), 'Empresas con brechas ' + nivel, entidades(casos)),
+        resumen(ruta('empresas', { riesgo }), 'Entidades con brechas ' + nivel, entidades(casos)),
       ]
     }),
     ...[...Map.groupBy(brechas, (b) => sectores.get(b.empresa))].flatMap(([nombre, casos]) => {
@@ -234,34 +259,22 @@ export async function tarjetas({ dir }) {
         resumen(ruta('brechas', { sector }), 'Brechas del sector ' + nombre, contar(casos)),
         resumen(
           ruta('empresas', { sector }),
-          'Empresas con brechas del sector ' + nombre,
+          'Entidades con brechas del sector ' + nombre,
           entidades(casos),
         ),
       ]
     }),
-    resumen('/estadisticas/', 'Estadísticas de brechas de datos en España', 'Informes de la AEPD'),
+    resumen(
+      '/estandares/',
+      'Estándares internacionales y leyes de Guatemala',
+      'Con sus textos oficiales',
+    ),
     resumen('/avisar/', 'Avisar de una brecha de seguridad', 'Formulario cifrado'),
     resumen('/criterios/', 'Cómo verificamos las brechas de seguridad', 'Criterios y privacidad'),
     resumen('/aviso-legal/', 'Aviso legal', 'Titular y condiciones'),
-    resumen(
-      '/manifiesto/',
-      'Manifiesto ciudadano por la protección de datos',
-      'Ocho peticiones ciudadanas',
-    ),
     resumen('/guias/', 'Qué hacer si se han filtrado tus datos', 'Guías paso a paso'),
     ...datos.map((dato) => resumen(datosConGuia[dato].ruta, guias[dato].titulo, 'Guía paso a paso')),
-    resumen('/mis-empresas/', 'Qué datos tuyos se pueden cruzar', 'La lista no sale de tu navegador'),
-    resumen('/plazos/', 'Cuánto tardan las empresas en avisar', 'Del incidente al aviso, en días'),
-    resumen(
-      '/proveedores/',
-      'Proveedores atacados: un fallo, muchas empresas',
-      origenes.length + ' orígenes identificados',
-    ),
-    resumen(
-      '/sanciones/',
-      'Multas y sanciones por brechas de datos',
-      sanciones.filter((s) => s.tipo === 'multa').length + ' multas',
-    ),
+    resumen('/mis-empresas/', 'Qué datos tuyos se pueden juntar', 'La lista no sale de tu navegador'),
   ]
 
   // Genera las tarjetas OG con un pool acotado de lienzos en paralelo (o copia desde caché incremental).

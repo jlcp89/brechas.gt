@@ -1,0 +1,21 @@
+---
+import Externo from './Externo.astro'
+import type { Norma } from '../data/estandares'
+
+/** Lista de normas con quién las publica, qué dicen y el enlace al texto oficial. */
+interface Props {
+  normas: Norma[]
+}
+---
+
+<ul class="normas">
+  {Astro.props.normas.map(({ nombre, autor, url, texto }) => (
+    <li>
+      <h3>
+        <Externo href={url}>{nombre}</Externo>
+      </h3>
+      <small>{autor}</small>
+      <p>{texto}</p>
+    </li>
+  ))}
+</ul>

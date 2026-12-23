@@ -3,77 +3,71 @@ import Layout from '../components/Layout.astro'
 import '../styles/articulo.css'
 import Externo from '../components/Externo.astro'
 import Icon from '../components/Icon.astro'
-import { autor } from '../data/autor'
+import { marca, proyectoOriginal, titular } from '../data/sitio'
+
+export const prerender = true
 ---
 
 <Layout
   title="Criterios de verificación y privacidad"
-  description="Cómo contrastamos los avisos de brechas de seguridad, estimamos el riesgo para las personas y protegemos la privacidad de quienes nos escriben."
+  description="Cómo elegimos y contrastamos los casos de brechas de seguridad en Guatemala, cómo estimamos el riesgo y cómo protegemos la privacidad de quien nos escribe."
 >
   <article>
     <h1>Criterios y privacidad</h1>
     <h2 id="responsable">Quién está detrás</h2>
     <p>
-      brechas.es es una iniciativa ciudadana independiente creada por {autor.nombre}, midudev,
-      programador y divulgador. Sus perfiles están en
-      {' '}<Externo href={autor.linkedin}>LinkedIn</Externo> y <Externo href={autor.github}>GitHub</Externo>.
+      {marca} es una iniciativa independiente, publicada por{' '}
+      <Externo href={titular.url}>{titular.nombre}</Externo>. No tiene publicidad y no pertenece a ninguna
+      institución del Estado ni a ninguna de las entidades que aparecen en el registro.
     </p>
     <p>
-      Todos los gastos salen de su bolsillo. Ninguna entidad ha patrocinado la web ni ha colaborado en
-      la elaboración de sus listas.
+      El código procede de <Externo href={proyectoOriginal.url}>{proyectoOriginal.nombre}</Externo>, el
+      registro español creado por midudev, y también es abierto.
     </p>
-    <h2>Qué recoge el registro</h2>
+    <h2 id="registro">Qué recoge el registro</h2>
     <p>
-      Recogemos una selección de incidentes que afectan a personas en España. El registro es parcial y se
-      actualiza manualmente. Que una empresa no aparezca aquí no significa que nunca haya sufrido una
-      brecha.
+      Una selección de incidentes que afectan a personas en Guatemala. El registro es parcial. Que una entidad
+      no aparezca aquí no significa que nunca haya sufrido una brecha.
+    </p>
+    <p>Publicamos un caso cuando se cumplen las dos condiciones:</p>
+    <ul>
+      <li>
+        <strong>Ya es público.</strong> Hay al menos una fuente que cualquiera puede abrir: un comunicado, una
+        nota de prensa o un análisis. Está enlazada en la ficha.
+      </li>
+      <li>
+        <strong>Hay algo más que la palabra del atacante.</strong> La entidad lo ha confirmado, o alguien
+        independiente ha examinado los datos. Si la entidad lo niega y nadie aporta pruebas, no lo incluimos.
+      </li>
+    </ul>
+    <p>
+      La fecha es la del aviso de la entidad o la de la primera publicación documentada. Si conocemos la fecha
+      del incidente, también la indicamos. Agrupamos las novedades del mismo caso y contamos por separado
+      incidentes distintos.
     </p>
     <p>
-      La fecha corresponde a una notificación o una publicación documentada. Si no sabemos qué día se
-      envió un correo a los clientes, usamos el día en que nos lo contaron y lo decimos en la ficha. Si
-      conocemos la fecha del incidente, también la indicamos. Agrupamos las novedades del mismo caso y
-      contamos por separado incidentes distintos.
-    </p>
-    <p>
-      Contrastamos los avisos con comunicados, resoluciones y publicaciones periodísticas. La lista
-      resume datos afectados o potencialmente expuestos. Consulta cada ficha para conocer los matices.
-      Solo mencionamos sanciones cuando hay una fuente que las documenta.
-    </p>
-    <p>
-      Algunas entidades avisan por correo a sus clientes y no lo publican en su web. Si nos llega el texto
-      de ese aviso, también lo recogemos. En las fuentes lo verás como «Correo enviado a clientes», sin
-      enlace, porque no publicamos el mensaje ni quién nos lo contó.
+      Nunca publicamos datos filtrados, enlaces para conseguirlos ni los mensajes que recibimos. Usamos
+      inteligencia artificial para buscar casos y redactar las fichas a partir de las fuentes enlazadas. Si
+      encuentras un error, <a href="/avisar/">avísanos</a>.
     </p>
     <h2 id="datos">Qué datos se expusieron</h2>
     <p>
-      Cada ficha enlaza a las <a href="/guias/">guías</a> de los datos que pudieron quedar expuestos:
-      salud, documento de identidad, tarjeta, IBAN, contraseña y contacto. Nos basamos en lo que dice el
-      aviso o la autoridad. Si la entidad no lo ha aclarado, no lo suponemos.
+      Cada ficha enlaza a las <a href="/guias/">guías</a> de los datos que pudieron quedar expuestos: salud,
+      DPI, tarjeta, cuenta bancaria, contraseña y contacto. Nos basamos en lo que dice la entidad o la
+      publicación citada. Si solo lo afirma quien atacó, la ficha lo dice. Si nadie lo ha aclarado, no lo
+      suponemos.
     </p>
     <h2 id="plazos">Cómo contamos los días hasta el aviso</h2>
     <p>
-      Restamos la fecha del aviso a los afectados, o la primera publicación si no la conocemos, de la del
-      incidente y de la del día en que la entidad lo detectó. Solo usamos días exactos que figuran en una
-      fuente. Si el ataque duró varios días, contamos desde el primero. Más días no significan que la
-      entidad haya incumplido la ley. Los resultados están en <a href="/plazos/">Plazos</a>.
-    </p>
-    <h2 id="origen">Cuándo agrupamos brechas por proveedor</h2>
-    <p>
-      Solo si una fuente relaciona los casos o nombra al proveedor. Si la entidad dice que fue un
-      proveedor y no cuál, lo contamos aparte. Usar el mismo proveedor no basta. Están en
-      {' '}<a href="/proveedores/">Proveedores</a>.
-    </p>
-    <h2 id="sanciones">Cómo contamos las sanciones</h2>
-    <p>
-      Mostramos el importe que fijó la autoridad y, si lo conocemos, lo que se pagó tras las reducciones.
-      La suma usa el primero y solo incluye a las autoridades españolas. Los recursos pueden cambiar el
-      resultado después. Si encuentras una sentencia que lo haga, <a href="/avisar/">avísanos</a>. Las
-      resoluciones están enlazadas en <a href="/sanciones/">Sanciones</a>.
+      Restamos la fecha del aviso, o la de la primera publicación, de la del incidente y de la del día en que
+      la entidad lo detectó. Solo usamos días exactos que figuran en una fuente. En Guatemala ninguna ley
+      general fija un plazo, así que puedes compararlos con los{' '}
+      <a href="/estandares/#avisar">estándares internacionales</a>.
     </p>
     <h2 id="riesgo">Cómo estimamos el riesgo</h2>
     <p>
-      Es una orientación editorial según el posible daño para una persona. Puede cambiar al conocerse
-      nuevos datos. No implica una valoración oficial ni atribuye responsabilidad legal.
+      Es una orientación editorial según el posible daño para una persona. Puede cambiar al conocerse nuevos
+      datos. No es una valoración oficial ni atribuye responsabilidad legal.
     </p>
     <ul class="niveles">
       <li class="level0">
@@ -81,146 +75,86 @@ import { autor } from '../data/autor'
         fraudulentos.
       </li>
       <li class="level1">
-        <strong>Alto.</strong> Documentos de identidad, datos bancarios, facturas o claves que pueden
-        facilitar una suplantación o el acceso a un servicio.
+        <strong>Alto.</strong> Documentos de identidad, datos bancarios, facturas o claves que pueden facilitar
+        una suplantación o el acceso a un servicio.
       </li>
       <li class="level2">
-        <strong>Medio.</strong> Datos de contacto o perfil que pueden facilitar engaños personalizados.
-        También lo usamos de forma provisional si se desconoce el detalle y la fuente excluye
-        credenciales y operaciones.
+        <strong>Medio.</strong> Datos de contacto o perfil que pueden facilitar engaños personalizados. También
+        lo usamos de forma provisional si la entidad confirma el ataque y no se sabe qué datos salieron.
       </li>
       <li class="level3">
         <strong>Bajo.</strong> Solo la dirección de correo electrónico, sin nombre ni ningún otro dato.
       </li>
     </ul>
     <p>
-      En la portada destacamos hasta cuatro brechas de riesgo muy alto o alto de los últimos 30 días.
-      Si varias tienen el mismo nivel, van primero las más recientes.
+      En la portada destacamos hasta cuatro brechas de riesgo muy alto o alto del último año. Si varias tienen
+      el mismo nivel, van primero las más recientes.
     </p>
     <h2 id="etiquetas">Qué significan las etiquetas</h2>
     <p>
-      Indican si el registro habla de una gran empresa o del sector público, o si el caso sigue sin
-      aclararse. No cambian el riesgo estimado ni el orden de las listas. En las listas
-      mostramos solo el icono y en cada ficha, el texto.
+      Indican si la entidad es pública o si el caso sigue sin aclararse. No cambian el riesgo estimado ni el
+      orden de las listas. En las listas mostramos solo el icono y en cada ficha, el texto.
     </p>
     <ul class="leyenda">
       <li>
         <Icon name="pendiente" />
-        <strong>Alcance por confirmar.</strong> La entidad ha confirmado el ataque o lo ha publicado la
-        prensa, pero aún no se ha aclarado si hubo datos personales afectados o cuáles. Si falta la
-        confirmación oficial, la ficha lo indica. El riesgo es provisional. Volvemos a revisar estos
-        casos y quitamos la etiqueta cuando se aclaran. No la usamos si solo falta la cifra de personas
-        afectadas.
-      </li>
-      <li>
-        <Icon name="ibex" />
-        <strong>IBEX 35.</strong> La empresa forma parte del índice de la bolsa española. Si delante
-        aparece otro nombre, como «IAG · IBEX 35», quien cotiza es la matriz. Usamos la composición de
-        diciembre de 2026, no la de la fecha de cada brecha.
-      </li>
-      <li>
-        <Icon name="factura" />
-        <strong>Factura +1.000 M€.</strong> La empresa ingresa más de 1.000 millones de euros al año. En
-        los bancos contamos los ingresos totales y en las aseguradoras, las primas. En las
-        multinacionales vale la cifra mundial.
+        <strong>Alcance por confirmar.</strong> El ataque está confirmado o documentado, pero no se ha aclarado
+        si hubo datos personales afectados o cuáles. El riesgo es provisional. Volvemos a revisar estos casos y
+        quitamos la etiqueta cuando se aclaran. No la usamos si solo falta el número de personas afectadas.
       </li>
       <li>
         <Icon name="publica" />
-        <strong>Organismo público.</strong> Administraciones y centros que dependen de ellas, como
-        ministerios, ayuntamientos, hospitales, universidades e institutos públicos.
+        <strong>Institución pública.</strong> El Estado y lo que depende de él: ministerios, municipalidades,
+        cortes, hospitales y universidades públicas.
       </li>
       <li>
         <Icon name="publica" />
-        <strong>Empresa pública.</strong> Sociedades con más de la mitad del capital en manos públicas,
-        como Renfe o RTVE.
+        <strong>Empresa pública.</strong> Sociedades con más de la mitad del capital en manos del Estado.
       </li>
       <li>
         <Icon name="participada" />
-        <strong>Participación pública.</strong> Una administración española tiene menos de la mitad del
-        capital de la empresa o de la matriz que la controla, como la SEPI en Telefónica. La ficha indica
-        cuál es y su porcentaje si lo conocemos. Cambia con las compras y ventas de acciones.
+        <strong>Participación pública.</strong> El Estado tiene menos de la mitad del capital. La ficha indica
+        qué parte, si la conocemos.
       </li>
     </ul>
     <p>
-      Las cifras proceden de los resultados publicados por las empresas y de rankings como los de
-      {' '}<Externo href="https://ranking-empresas.eleconomista.es/">elEconomista</Externo> y
-      {' '}<Externo href="https://www.duns100000.com/distribucion_empresas_ibericas/top100Espana">Duns 100.000</Externo>.
-      Si no hemos encontrado un dato fiable, no ponemos la etiqueta.
+      Una empresa o una asociación privada que recibe fondos públicos no lleva etiqueta, aunque la{' '}
+      <a href="/estandares/#guatemala">Ley de Acceso a la Información Pública</a> también la obligue.
     </p>
+    <h2 id="mis-empresas">Privacidad de «Mis entidades»</h2>
     <p>
-      No tratamos como sector público a los colegios profesionales, las mutuas de accidentes de
-      trabajo, los partidos, los sindicatos ni las federaciones deportivas.
-    </p>
-    <h2 id="mis-empresas">Privacidad de «Mis empresas»</h2>
-    <p>
-      La lista de <a href="/mis-empresas/">Mis empresas</a> se guarda en el almacenamiento local de tu
-      navegador, sin cookies. Para enseñarte los resultados, tu navegador descarga el registro entero y
-      lo filtra él mismo, así que no nos llega qué empresas has marcado. Los logos llegan
-      todos juntos en una sola imagen, porque pedirlos uno a uno las delataría. Si abres una ficha o un
-      historial, el servidor recibe esa visita como cualquier otra. Puedes borrar la lista cuando
-      quieras. Quien use este mismo navegador también podrá verla.
-    </p>
-    <p>
-      El correo para preguntar a una empresa se abre en tu programa de correo. No pasa por nosotros.
+      La lista de <a href="/mis-empresas/">Mis entidades</a> se guarda en el almacenamiento local de tu
+      navegador, sin cookies. Para enseñarte los resultados, tu navegador descarga el registro entero y lo
+      filtra él mismo, así que no nos llega cuáles has marcado. Los monogramas llegan todos juntos en una sola
+      imagen, porque pedirlos uno a uno las delataría. Si abres una ficha o un historial, el servidor recibe esa
+      visita como cualquier otra. Puedes borrar la lista cuando quieras. Quien use este mismo navegador también
+      podrá verla.
     </p>
     <h2 id="privacidad">Privacidad de los avisos</h2>
     <p>
-      En las listas, el buscador filtra el registro en tu navegador. Si buscas desde la portada o abres
-      un enlace con una búsqueda, la consulta llega al servidor. Evita introducir datos personales. Las
-      búsquedas no se guardan en la caché compartida. Esta web no usa analítica de terceros.
+      El formulario cifra el texto en tu navegador. El buzón guarda el mensaje cifrado durante un máximo de 30
+      días. La clave para leerlo se conserva fuera del servidor. La aplicación no guarda tu IP junto al aviso.
+      Cloudflare procesa la conexión para servir la web y limitar abusos.
+    </p>
+    <p>
+      El texto y los detalles del incidente podrían identificarte. Evita compartir información personal,
+      archivos o muestras de datos filtrados.
+    </p>
+    <p>
+      Usamos los avisos para investigar posibles brechas y corregir fichas. Ningún mensaje se publica. Puedes{' '}
+      <a href="/avisar/">enviarnos una corrección</a> indicando la ficha y una fuente que la demuestre.
+    </p>
+    <h3>Búsquedas</h3>
+    <p>
+      En las listas, el buscador filtra el registro en tu navegador. Si buscas desde la portada o abres un
+      enlace con una búsqueda, la consulta llega al servidor. Evita escribir datos personales. Las búsquedas no
+      se guardan en la caché compartida. Esta web no usa analítica de terceros.
     </p>
     <h3 id="cookies">Cookies</h3>
     <p>
-      No usamos cookies propias, de publicidad ni de analítica. Solo hay una excepción: al abrir el
-      <a href="/avisar/">formulario de avisos</a>, Cloudflare guarda la cookie <code>cf_clearance</code>,
-      que distingue a las personas de los bots y evita mensajes automáticos. Si detecta un abuso,
-      Cloudflare también puede usarla en otras páginas.
-    </p>
-    <p>
-      Al enviar un aviso se carga además Turnstile, de Cloudflare, que comprueba que no eres un programa.
-      Para ello analiza tu conexión y tu navegador, pero no recibe el texto del aviso. Si lo bloqueas o tu
-      navegador no lo admite, puedes escribirnos por correo.
-    </p>
-    <p>
-      El formulario cifra el texto en tu navegador. El buzón guarda el mensaje cifrado durante un máximo
-      de 30 días. La clave para leerlo se conserva fuera del servidor. La aplicación no guarda tu IP
-      junto al aviso. Cloudflare procesa la conexión para servir la web y limitar abusos.
-    </p>
-    <p>
-      El correo electrónico puede revelar tu identidad a los proveedores. El texto y los detalles del
-      incidente también podrían identificarte. Evita compartir información personal, archivos o muestras
-      de datos filtrados.
-    </p>
-    <p>
-      Usamos los avisos para investigar posibles brechas y corregir fichas. Ningún mensaje se publica
-      automáticamente. Puedes <a href="/avisar/">enviarnos una corrección</a> indicando la ficha y la
-      fuente: un enlace o el texto del aviso que recibiste, sin tus datos.
-    </p>
-    <h2 id="correo">Si nos escribes por correo</h2>
-    <p>
-      Al escribir a <a href="mailto:aviso@brechas.es">aviso@brechas.es</a> recibimos tu dirección y los
-      datos que incluyas en el mensaje. El responsable del tratamiento es {autor.nombre}. Los usamos solo
-      para comprobar el aviso y contestarte, por nuestro interés legítimo en verificar lo que publicamos.
-    </p>
-    <p>
-      La primera revisión está automatizada: un sistema lee cada mensaje, mira si el caso ya está en el
-      registro y propone una respuesta. Solo contesta por su cuenta a los mensajes sencillos, y en ese
-      caso lo indicamos. El resto los revisa una persona. El sistema no publica ni modifica fichas. Si
-      prefieres que te conteste una persona, dilo en el mensaje.
-    </p>
-    <p>
-      Cloudflare recibe y envía los correos y guarda tu dirección durante 30 días como máximo desde el
-      último mensaje. El texto se guarda en un repositorio privado de GitHub, sin los archivos adjuntos, y
-      Anthropic lo procesa para la revisión automatizada. Ni GitHub ni Anthropic reciben tu dirección,
-      salvo que la escribas en el mensaje. Borramos la conversación 7 días después de cerrar el caso.
-    </p>
-    <p>
-      Cloudflare, GitHub y Anthropic tienen su sede en Estados Unidos y pueden tratar allí los datos.
-    </p>
-    <p>
-      Puedes pedir el acceso, la rectificación o la supresión de tus datos, limitar su uso u oponerte a
-      él escribiendo a la misma dirección. También puedes reclamar ante la
-      {' '}<Externo href="https://www.aepd.es/">AEPD</Externo>.
+      No usamos cookies propias, de publicidad ni de analítica. Al enviar un aviso se carga Turnstile, de
+      Cloudflare, que comprueba que no eres un programa. Para ello analiza tu conexión y tu navegador y puede
+      guardar una cookie de seguridad, pero no recibe el texto del aviso.
     </p>
   </article>
 </Layout>

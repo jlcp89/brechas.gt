@@ -1,4 +1,4 @@
-// Script ligero de la portada: atajos, panel de filtros, envío a la URL canónica y carga diferida de la gráfica.
+// Script ligero de la portada: atajos, panel de filtros y envío a la URL canónica.
 // No importa filtros.ts para evitar un micro-chunk compartido (859 B) que forzaba 2 RTT en serie en / y /brechas/.
 const buscador = document.querySelector<HTMLFormElement>('#buscador')!
 const campo = <T extends HTMLElement>(id: string) => buscador.querySelector<T>('#' + id)!
@@ -194,19 +194,5 @@ document.addEventListener('keydown', (event) => {
     buscar.focus()
   }
 })
-
-// Carga la interactividad de la gráfica solo cuando el visitante se acerca a «El contexto, en cifras».
-const grafica = document.querySelector('.columnas')
-if (grafica) {
-  const observador = new IntersectionObserver(
-    (entradas) => {
-      if (!entradas.some((e) => e.isIntersecting)) return
-      observador.disconnect()
-      void import('./graficas').then((m) => m.iniciarGraficas())
-    },
-    { rootMargin: '250px 0px' },
-  )
-  observador.observe(grafica)
-}
 
 export {}

@@ -3,6 +3,7 @@ import Layout from '../components/Layout.astro'
 import '../styles/articulo.css'
 import '../styles/avisar.css'
 import Icon from '../components/Icon.astro'
+import { idioma } from '../data/sitio'
 const minimo = 20
 const maximo = 3000
 
@@ -16,8 +17,8 @@ export const prerender = false
   <article>
     <h1>Avisar de una brecha</h1>
     <p>
-      ¿Conoces un incidente que aún no se ha hecho público? Cuéntanos qué empresa está implicada, cuándo
-      ocurrió y cómo podemos contrastarlo. También puedes corregir una ficha.
+      ¿Conoces un incidente que no está en el registro? Cuéntanos qué institución o empresa está implicada,
+      cuándo ocurrió y dónde podemos comprobarlo. También puedes corregir una ficha.
     </p>
     <h2>Sin dar tu nombre ni tu correo</h2>
     <p>
@@ -40,7 +41,7 @@ export const prerender = false
               height="52"
               viewBox="0 0 72 76"
               fill="none"
-              stroke="#c9201f"
+              stroke="#4997d0"
               stroke-linecap="round"
               stroke-linejoin="round"
               stroke-width="3.6"
@@ -63,7 +64,7 @@ export const prerender = false
         <div class="acciones">
           <small id="ayuda">
             <span class="cuenta">
-              <span id="usados">0</span> / {maximo.toLocaleString('es-ES', { useGrouping: 'always' })}
+              <span id="usados">0</span> / {maximo.toLocaleString(idioma, { useGrouping: 'always' })}
             </span>
             <span id="minimo">Mínimo {minimo} caracteres</span>
           </small>
@@ -140,20 +141,9 @@ export const prerender = false
       <div role="status" id="estado"></div>
     </form>
     <p class="note">
-      El buzón conserva el aviso cifrado durante 30 días. No podemos responderte por esta vía. Ningún
-      canal garantiza anonimato absoluto. Al enviarlo, Turnstile, de Cloudflare, comprueba que no eres un
+      El buzón conserva el aviso cifrado durante 30 días. Solo publicamos casos que ya son públicos y que se
+      pueden comprobar. No podemos responderte por esta vía y ningún canal garantiza anonimato absoluto. Al enviarlo, Turnstile, de Cloudflare, comprueba que no eres un
       programa. <a href="/criterios/#privacidad">Más sobre privacidad</a>
-    </p>
-    <h2>Por correo electrónico</h2>
-    <p id="correo">
-      Escribe a <a href="mailto:aviso@brechas.es">aviso@brechas.es</a> si quieres que podamos
-      responderte. El correo revela tu dirección a <a href="/criterios/#responsable">quien gestiona la
-      web</a> y puede incluir otros datos que te identifiquen. La primera revisión está automatizada
-      y los mensajes más sencillos reciben una respuesta automática.
-      <a href="/criterios/#correo">Cómo tratamos esos datos</a>
-    </p>
-    <p id="pendiente" hidden>
-      El buzón de correo todavía no está verificado. Mientras tanto, utiliza el formulario.
     </p>
   </article>
   <script src="../aviso.ts"></script>

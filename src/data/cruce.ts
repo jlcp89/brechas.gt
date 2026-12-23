@@ -1,6 +1,6 @@
 import { datosConGuia } from './guias.ts'
 
-const { salud, dni, tarjeta, iban, contrasena, contacto } = datosConGuia
+const { salud, dpi, tarjeta, cuenta, contrasena, contacto } = datosConGuia
 
 export interface Cruzable {
   letra: string
@@ -14,22 +14,21 @@ export interface Cruzable {
 }
 
 /**
- * Datos que se pueden juntar entre las brechas de varias empresas, en el orden en que se muestran.
+ * Datos que se pueden juntar entre las brechas de varias entidades, en el orden en que se muestran.
  * La letra los abrevia en /datos/registro.json.
  */
 export const cruzables: Cruzable[] = [
   {
-    ...dni,
-    nombre: 'DNI o pasaporte',
+    ...dpi,
     icono: 'M3 5h18v14H3ZM10.5 10.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM5.5 16q3-3.5 6 0M14.5 10H18M14.5 14H18',
     delicado: true,
   },
   {
     letra: 'g',
-    nombre: 'Foto o copia del DNI',
+    nombre: 'Foto o copia del DPI',
     icono: 'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z',
     delicado: true,
-    ruta: dni.ruta,
+    ruta: dpi.ruta,
   },
   {
     ...contrasena,
@@ -38,8 +37,7 @@ export const cruzables: Cruzable[] = [
   },
   { ...tarjeta, nombre: 'Tarjeta', icono: 'M3 5h18v14H3ZM3 10h18M6.5 15H11', delicado: true },
   {
-    ...iban,
-    nombre: 'Cuenta bancaria',
+    ...cuenta,
     icono: 'M3.5 9.5 12 4l8.5 5.5ZM3.5 20h17M6 9.5V17m4-7.5V17m4-7.5V17m4-7.5V17',
     delicado: true,
   },
@@ -50,10 +48,15 @@ export const cruzables: Cruzable[] = [
     delicado: true,
   },
   {
-    letra: 'q',
-    nombre: 'Seguridad Social',
-    icono: 'M12 3 3.5 6v5c0 5 4 9 8.5 10 4.5-1 8.5-5 8.5-10V6ZM12 8.5v7M8.5 12h7',
+    letra: 'w',
+    nombre: 'Registro de armas',
+    icono: 'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 2v6m0 8v6M2 12h6m8 0h6',
     delicado: true,
+  },
+  {
+    letra: 'q',
+    nombre: 'NIT o afiliación al IGSS',
+    icono: 'M12 3 3.5 6v5c0 5 4 9 8.5 10 4.5-1 8.5-5 8.5-10V6ZM12 8.5v7M8.5 12h7',
   },
   { letra: 'n', nombre: 'Nombre', icono: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21c0-9 16-9 16 0' },
   {

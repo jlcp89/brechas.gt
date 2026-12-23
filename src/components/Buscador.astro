@@ -70,13 +70,13 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
         href={ruta('empresas', { ...filtros, orden: undefined })}
         aria-current={vista === 'empresas' ? 'true' : undefined}
       >
-        Empresas <span>{empresas}</span>
+        Entidades <span>{empresas}</span>
       </a>
     </nav>
     <div class="tools">
       <div class="search" role="search">
         <label for="buscar">
-          <span class="sr">Buscar empresa o dato</span>
+          <span class="sr">Buscar entidad o dato</span>
           <svg
             width="26"
             height="26"
@@ -99,7 +99,7 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
           type="search"
           value={q}
           maxlength="100"
-          placeholder="Buscar empresa o dato…"
+          placeholder="Buscar entidad o dato…"
           aria-keyshortcuts="/"
           enterkeyhint="search"
           autocomplete="off"

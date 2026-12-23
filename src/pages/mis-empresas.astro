@@ -1,7 +1,6 @@
 ---
 import { brechas, empresas } from 'virtual:registro-estatico'
 import Layout from '../components/Layout.astro'
-import '../styles/cifras.css'
 import '../styles/ayuda.css'
 import '../styles/registros.css'
 import Icon from '../components/Icon.astro'
@@ -12,26 +11,27 @@ export const prerender = true
 const porEmpresa = Map.groupBy(brechas, (b) => b.empresa)
 const casos = (id: string) => porEmpresa.get(id)!
 const sugeridas = empresas
-  .filter((e) => !e.publica)
+  .filter((e) => porEmpresa.has(e.id))
   .sort(
     (a, b) =>
       casos(b.id).length - casos(a.id).length || casos(b.id)[0].fecha.localeCompare(casos(a.id)[0].fecha),
   )
-  .slice(0, 8)
+  .slice(0, 12)
 ---
 
 <Layout
-  title="Mis empresas: qué datos tuyos se pueden cruzar"
-  description="Marca las empresas de las que eres cliente y mira sus brechas, qué datos se expusieron y qué hacer. La lista se guarda solo en tu dispositivo."
+  title="Mis entidades: qué datos tuyos se pueden juntar"
+  description="Marca las instituciones y empresas que tienen datos tuyos y mira sus brechas, qué se expuso y qué hacer. La lista se guarda solo en tu dispositivo."
 >
-  <div class="cifras registros">
+  <div class="registros">
     <a class="back" href="/">
       <Icon name="back" />
       Portada
     </a>
-    <h1>Mis empresas</h1>
+    <h1>Mis entidades</h1>
     <p class="entradilla">
-      Marca de cuáles eres o has sido cliente y mira qué datos tuyos se pueden juntar.
+      Marca dónde has dejado tus datos: una institución, una tienda, tu universidad. Verás cuáles se pueden
+      juntar.
     </p>
     <p class="local">
       <Icon name="risk" />
@@ -43,12 +43,12 @@ const sugeridas = empresas
     <noscript>
       <p class="aviso">
         Esta página necesita JavaScript, porque tu lista no sale del navegador. También puedes buscar cada
-        empresa en <a href="/empresas/">el registro</a>.
+        entidad en <a href="/empresas/">el registro</a>.
       </p>
     </noscript>
     <div id="mias" hidden>
       <form id="anadir" role="search">
-        <label for="empresa">Añade una empresa</label>
+        <label for="empresa">Añade una entidad</label>
         <input
           id="empresa"
           type="search"
@@ -64,7 +64,7 @@ const sugeridas = empresas
       </form>
       <section id="sugeridas" aria-labelledby="sugeridas-titulo" hidden>
         <h2 id="sugeridas-titulo">Empieza por aquí</h2>
-        <p class="aclaracion">Son las empresas con más brechas en el registro.</p>
+        <p class="aclaracion">Son las entidades con brechas más recientes en el registro.</p>
         <ul class="elegir">
           {sugeridas.map(({ id, nombre }) => (
             <li>
@@ -88,7 +88,7 @@ const sugeridas = empresas
           <h2 id="circulan">Lo que se puede saber de ti</h2>
           <p class="cruce"><strong id="cuantos"></strong> <span id="de-donde"></span></p>
           <ul id="circulando" class="datos-cruzados"></ul>
-          <p id="matiz" class="aclaracion">Pudieron exponerse. Solo cada empresa puede confirmarte si te afecta.</p>
+          <p id="matiz" class="aclaracion">Pudieron exponerse. Solo cada entidad puede confirmarte si te afecta.</p>
           <p id="sin-detalle" class="aclaracion" hidden></p>
         </section>
         <section aria-labelledby="suyas">
@@ -98,14 +98,14 @@ const sugeridas = empresas
         <section aria-labelledby="preguntales">
           <h2 id="preguntales">Pregúntales qué tienen de ti</h2>
           <p class="aclaracion">
-            Es tu derecho. Te damos el correo ya escrito.
+            Te damos el texto ya escrito. Las instituciones públicas están obligadas a responderte.
           </p>
           <ul id="preguntas" class="elegir"></ul>
         </section>
       </div>
     </div>
     <p class="note">
-      El registro es parcial. Que una empresa no aparezca, o aparezca sin un dato, no significa que nunca
+      El registro es parcial. Que una entidad no aparezca, o aparezca sin un dato, no significa que nunca
       lo haya perdido. Si falta una brecha, <a href="/avisar/">avísanos</a>.
     </p>
   </div>

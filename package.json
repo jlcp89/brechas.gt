@@ -1,5 +1,5 @@
 {
-  "name": "brechas-es",
+  "name": "brechas-gt",
   "type": "module",
   "private": true,
   "packageManager": "bun@1.5.0",
@@ -11,9 +11,7 @@
     "deploy": "cf deploy",
     "datos": "node scripts/datos.mjs",
     "avisos": "node scripts/avisos.mjs",
-    "correo": "node scripts/correo.mjs",
-    "informes": "node scripts/informes.mjs",
-    "muestra": "node scripts/muestra.mjs",
+    "logos": "node scripts/logos.mjs",
     "verificar": "node scripts/verificar.mjs",
     "e2e": "bun test --isolate",
     "build:ci": "bun run verificar && bun run check && cf build",

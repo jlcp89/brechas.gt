@@ -30,7 +30,7 @@ const conFiltro = existsSync(filtro)
 const { sospechas } = conFiltro ? await import(filtro.href) : { sospechas: () => [] }
 if (!conFiltro) console.warn('Sin filtro.local.mjs: no se aparta ningún aviso')
 
-const key = readFileSync(homedir() + '/.config/brechas.es/avisos.pem')
+const key = readFileSync(homedir() + '/.config/brechas.gt/avisos.pem')
 if (createPublicKey(key).export({ format: 'jwk' }).n !== publicKey.n)
   throw Error('La clave privada no corresponde al buzón')
 const { namespace } = config

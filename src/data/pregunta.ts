@@ -1,51 +1,53 @@
+import { conArticulo, deEntidad } from './nombres.ts'
 import { fecha } from './registro.ts'
 
-export const modeloAepd = 'https://www.aepd.es/documento/formulario-derecho-de-acceso.pdf'
-export const modeloSupresion = 'https://www.aepd.es/documento/formulario-derecho-de-supresion.pdf'
 export const asunto = 'Solicitud de acceso a mis datos personales'
-export const asuntoSupresion = 'Solicitud de supresión de mis datos personales'
 
-const saludo = (entidad?: string, aviso?: string) =>
-  `A la persona responsable de protección de datos${entidad ? ' de ' + entidad : ''}:
-
-Me llamo [nombre y apellidos].${aviso ? ` Les escribo por la brecha de seguridad de la que se avisó el ${fecha(aviso)}.` : ''}`
-
-const firma = `Me pueden identificar por este correo. Si necesitan algo más, díganme qué dato. No adjunto mi DNI porque no es necesario para esta solicitud.
-
-Un saludo,
-[nombre y apellidos]`
+const presentacion = (aviso?: string) =>
+  `Me llamo [nombre completo].${aviso ? ` Les escribo por el incidente de seguridad del que se informó el ${fecha(aviso)}.` : ''}`
 
 /**
- * Solicitud del derecho de acceso, resumida del modelo de la AEPD, con la información que el artículo 34
- * del RGPD exige dar a los afectados por una brecha. Algunos programas de correo cortan los enlaces de más
- * de 2.000 caracteres: `bun run verificar` avisa si se pasa.
+ * Hábeas data ante una institución pública o que maneja fondos públicos. Los plazos y los artículos son los
+ * de la Ley de Acceso a la Información Pública. Algunos programas de correo cortan los enlaces de más de
+ * 2.000 caracteres: `bun run verificar` avisa si se pasa.
  */
-export function solicitud(entidad?: string, aviso?: string) {
-  return `${saludo(entidad, aviso)}
+export function solicitudPublica(entidad?: string, aviso?: string) {
+  return `A la Unidad de Información Pública${entidad ? ' ' + deEntidad(entidad) : ''}:
 
-Según el artículo 15 del RGPD, pido que me faciliten gratis y en el plazo de un mes:
+${presentacion(aviso)} Con base en los artículos 30 y 33 de la Ley de Acceso a la Información Pública (Decreto 57-2008), solicito:
 
-1. Si alguna brecha ha afectado a mis datos y a cuáles.
-2. Una copia de los datos que tienen sobre mí.
-3. Para qué los usan y con quién los comparten, también fuera de la UE.
-4. Cuánto tiempo los van a guardar.
-5. De dónde salieron, si no los di yo.
-6. Si toman decisiones automáticas con ellos y cómo.
+1. Los datos personales que tienen sobre mí y en qué archivo o sistema están.
+2. Para qué los usan y a quién los han entregado.
+3. Si algún incidente de seguridad ha afectado a mis datos, a cuáles y cuándo.
+4. Qué medidas han tomado para protegerlos, como pide el artículo 30.
 
-Si una brecha ha afectado a mis datos, pido también la información que recoge el artículo 34 del RGPD: qué ocurrió, qué consecuencias puede tener para mí y qué medidas han tomado o van a tomar para reducirlas.
+Espero su respuesta en el plazo de diez días hábiles que fija el artículo 33. Si no tienen datos sobre mí, les pido que me lo comuniquen por escrito, como dice el mismo artículo.
 
-${firma}`
+Díganme cómo prefieren que acredite mi identidad. Pueden notificarme en este correo.
+
+Atentamente,
+[nombre completo]`
 }
 
-/** Solicitud del derecho de supresión, resumida del modelo de la AEPD, para quien ya no es cliente. */
-export function supresion(entidad?: string, aviso?: string) {
-  return `${saludo(entidad, aviso)} Ya no soy cliente ni tengo ninguna relación con ustedes.
+/** Petición a una empresa. Ninguna ley general le fija un plazo: se apoya en los estándares internacionales. */
+export function solicitudPrivada(entidad?: string, aviso?: string) {
+  return `A quien corresponda${entidad ? ' en ' + conArticulo(entidad) : ''}:
 
-Según el artículo 17 del RGPD, pido que borren mis datos personales, porque ya no son necesarios para el fin con el que los recogieron, y que me confirmen el resultado en el plazo de un mes.
+${presentacion(aviso)} Quiero saber qué datos personales tienen sobre mí. Les pido que me digan:
 
-Si la ley les obliga a guardar alguno, díganme cuál, por qué y hasta cuándo. Mientras tanto, deben bloquearlo, como exige el artículo 32 de la Ley Orgánica 3/2018. Si han comunicado mis datos a otras entidades, pido que les comuniquen la supresión y me digan cuáles son (artículo 19 del RGPD).
+1. Qué datos guardan, para qué los usan y con quién los comparten.
+2. Si algún incidente de seguridad ha afectado a mis datos, a cuáles y cuándo.
+3. Qué consecuencias puede tener para mí y qué han hecho para reducirlas.
+4. Cuánto tiempo los van a guardar.
 
-${firma}`
+Si ya no los necesitan, les pido que los borren y me lo confirmen.
+
+Guatemala todavía no tiene una ley general que fije un plazo para responder. Les pido que sigan los Estándares de Protección de Datos Personales para los Estados Iberoamericanos y me contesten por escrito en un mes.
+
+Me pueden identificar por este correo. No adjunto mi DPI porque no hace falta para esta solicitud.
+
+Atentamente,
+[nombre completo]`
 }
 
 export const correo = (destino: string, texto: string, tema = asunto) =>

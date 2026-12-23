@@ -19,14 +19,14 @@ const { width = 62, height = 66, id } = Astro.props
   viewBox="0 0 72 76"
   aria-hidden="true"
   fill="none"
-  stroke="#c9201f"
+  stroke="#4997d0"
   stroke-linecap="round"
   stroke-linejoin="round"
   stroke-width="3.6"
 >
   <g {id} transform="rotate(22 36 38)">
-    {trazosHuella.map(({ d, amarillo }) => (
-      <path pathLength="1" class={amarillo ? 'amarillo' : undefined} {d} />
+    {trazosHuella.map(({ d, nucleo }) => (
+      <path pathLength="1" class={nucleo ? 'nucleo' : undefined} {d} />
     ))}
   </g>
 </svg>
