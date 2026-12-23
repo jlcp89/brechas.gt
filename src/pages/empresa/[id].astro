@@ -89,7 +89,7 @@ for (const c of casos) if (c.revision > modificada) modificada = c.revision
         </span>
       </a>
     ))}
-    <Pregunta {nombre} publica={!!empresa.publica} {privacidad} />
+    <Pregunta {id} {nombre} publica={!!empresa.publica} {privacidad} />
     {cercanos.length > 0 && (
       <section aria-labelledby="sector">
         <h2 id="sector">{sector} en el registro</h2>

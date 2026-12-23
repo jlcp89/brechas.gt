@@ -50,5 +50,23 @@ Atentamente,
 [nombre completo]`
 }
 
+/**
+ * Instituciones de otro país. La Ley de Acceso a la Información Pública no las obliga, así que la ficha
+ * enlaza a la ley que sí da derecho a preguntar y a la oficina que atiende.
+ */
+const extranjeras: Record<
+  string,
+  { ley: string; texto: string; plazo: string; oficina: string; pagina: string }
+> = {
+  embajadamexico: {
+    ley: 'ley mexicana de protección de datos',
+    texto: 'https://dof.gob.mx/nota_detalle.php?codigo=5752569&fecha=20/03/2025',
+    plazo: 'veinte días hábiles',
+    oficina: 'Unidad de Transparencia de la Secretaría de Relaciones Exteriores',
+    pagina: 'https://sre.gob.mx/proteccion-de-datos-personales',
+  },
+}
+export const leyExtranjera = (id?: string) => (id ? extranjeras[id] : undefined)
+
 export const correo = (destino: string, texto: string, tema = asunto) =>
   `mailto:${destino}?subject=${encodeURIComponent(tema)}&body=${encodeURIComponent(texto.replaceAll('\n', '\r\n'))}`

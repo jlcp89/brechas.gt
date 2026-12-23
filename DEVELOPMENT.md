@@ -50,8 +50,8 @@ bun run verificar https://brechasgt.d3sarrollo.dev    # media hora después
 3. Añade la entidad en `empresas` si falta. Usa su identificador si ya figura en el registro.
    - `id`: letras minúsculas y números, sin espacios. Forma la dirección de la ficha y no se cambia.
    - `nombre`: el más conocido. `src/data/nombres.ts` le pone el artículo en los textos («del Ministerio de Trabajo»).
-   - `sector`: uno de los que ya se usan, si encaja: Banca, Comercio, Educación, Gobierno, Justicia, Salud, Telecomunicaciones.
-   - `publica`: `organismo` si es el Estado o depende de él y `empresa` si es una sociedad con mayoría pública. Si no, `NULL`. Los sectores Gobierno y Justicia la llevan siempre.
+   - `sector`: uno de los que ya se usan, si encaja: Banca, Comercio, Educación, Energía, Gobierno, Justicia, Minería, Salud, Tecnología, Telecomunicaciones.
+   - `publica`: `organismo` si es el Estado o depende de él y `empresa` si es una sociedad con mayoría pública. Si no, `NULL`. Los sectores Gobierno y Justicia la llevan siempre. Si es de otro país, añade su ley en `leyExtranjera` (`src/data/pregunta.ts`): la guatemalteca no la obliga a responder.
    - `participacion_publica`: qué parte del capital tiene el Estado si es menos de la mitad.
    - `privacidad`: el correo para datos personales o información pública que publica la entidad.
    - Ejecuta `bun run logos` para dibujar su monograma en `public/logos`. No usamos los logotipos de las entidades.
