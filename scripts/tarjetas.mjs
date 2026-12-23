@@ -269,6 +269,7 @@ export async function tarjetas({ dir }) {
       'Estándares internacionales y leyes de Guatemala',
       'Con sus textos oficiales',
     ),
+    resumen('/ataques/', 'Ciberataques confirmados en Guatemala', 'Con sus fuentes oficiales'),
     resumen('/avisar/', 'Avisar de una brecha de seguridad', 'Formulario cifrado'),
     resumen('/criterios/', 'Cómo verificamos las brechas de seguridad', 'Criterios y privacidad'),
     resumen('/aviso-legal/', 'Aviso legal', 'Titular y condiciones'),

@@ -1,0 +1,14 @@
+/* «Agosto de 2024»: la línea empieza por el mes cuando no se sabe el día. */
+.ataques small::first-letter {
+  text-transform: uppercase;
+}
+/* Cada ataque lleva dentro la lista de sus fuentes, sin las líneas que separan un ataque de otro. */
+article .ataques .sources {
+  margin-top: 10px;
+  padding: 0;
+  list-style: none;
+}
+article .ataques .sources li {
+  padding: 4px 0;
+  border: 0;
+}

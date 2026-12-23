@@ -7,7 +7,7 @@ import { idioma } from './sitio.ts'
 const elegir = (maximo: number, ...opciones: string[]) =>
   opciones.find((texto) => texto.length <= maximo) ?? opciones.at(-1)!
 
-const mesAnio = /* @__PURE__ */ new Intl.DateTimeFormat(idioma, {
+export const mesAnio = /* @__PURE__ */ new Intl.DateTimeFormat(idioma, {
   timeZone: 'UTC',
   month: 'long',
   year: 'numeric',

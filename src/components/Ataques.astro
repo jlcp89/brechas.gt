@@ -1,0 +1,35 @@
+---
+import '../styles/contexto.css'
+import '../styles/ataques.css'
+import Externo from './Externo.astro'
+import { cuando, type Ataque } from '../data/ataques'
+
+interface Props {
+  ataques: Ataque[]
+}
+const { ataques } = Astro.props
+---
+
+<ul class="normas ataques">
+  {ataques.map(({ fecha, entidad, efecto, texto, fuentes, ficha }) => (
+    <li>
+      <h3>{entidad}</h3>
+      <small>
+        <time datetime={fecha}>{cuando(fecha)}</time> · {efecto}
+      </small>
+      <p>{texto}</p>
+      <ul class="sources">
+        {fuentes.map(([titulo, url]) => (
+          <li>
+            <Externo href={url}>{titulo}</Externo>
+          </li>
+        ))}
+        {ficha && (
+          <li>
+            <a href={`/brecha/${ficha}/`}>Ficha en el registro</a>
+          </li>
+        )}
+      </ul>
+    </li>
+  ))}
+</ul>

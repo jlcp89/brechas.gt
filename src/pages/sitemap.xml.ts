@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro'
 import { brechas } from 'virtual:registro-estatico'
+import { revisionAtaques } from '../data/ataques'
 import { revisionEstandares } from '../data/estandares'
 import { claveSector, ruta } from '../data/filtros'
 import { datos, datosConGuia } from '../data/guias'
@@ -25,6 +26,7 @@ export const GET: APIRoute = ({ site }) => {
     ['/', ultima],
     ...['/avisar/', '/aviso-legal/', '/criterios/', '/mis-empresas/'].map((path): [string] => [path]),
     ['/estandares/', revisionEstandares],
+    ['/ataques/', revisionAtaques],
     ...['/guias/', ...datos.map((dato) => datosConGuia[dato].ruta)].map((path): [string, string] => [
       path,
       revisionGuias,

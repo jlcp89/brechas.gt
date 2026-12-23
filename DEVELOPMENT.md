@@ -78,6 +78,16 @@ Los textos de `/guias/` están en `src/data/guias-textos.ts`. Si cambias un cons
 
 Los textos de `/estandares/` y de «Qué te protege hoy en Guatemala» están en `src/data/estandares.ts`. Cada norma enlaza a su texto oficial. Al revisarlos, abre todos los enlaces y actualiza `revisionEstandares`. Dos cambian con facilidad: la suspensión provisional de la Ley Marco de Ciberseguridad (Decreto 26-2026) y la iniciativa 6464, de protección de datos personales.
 
+## Ciberataques confirmados
+
+`/ataques/` reúne los ataques a los sistemas del Estado, la salud y las telecomunicaciones que la propia entidad ha reconocido, aunque no expusieran datos personales. Los textos están en `src/data/ataques.ts`. Para añadir uno:
+
+1. Comprueba que la entidad lo reconoce como un ataque. No basta la palabra de quien atacó ni una alerta de terceros. Si solo habla de un incidente, sin más, no va aquí.
+2. Ponlo en `ataques` si hay una fuente oficial en línea: una web del Estado, la AGN, el Diario de Centro América o la cuenta oficial de la entidad. Si solo consta en la prensa, ponlo en `sinDocumento`.
+3. Cuenta la versión de la entidad y nada que no esté en sus fuentes o en la ficha. Si ninguna fuente da el día, escribe solo el mes: `2022-09`.
+4. Si hubo o pudo haber datos personales expuestos, añade también [su ficha](#añadir-un-incidente) y enlázala en `ficha`.
+5. Abre los enlaces y actualiza `revisionAtaques`. Las cuentas de X admitidas están en `e2e/ataques.test.ts`.
+
 ## Avisos privados
 
 - El formulario funciona sin nombre ni correo. Cada envío usa AES-GCM con una clave aleatoria que se cifra con RSA-OAEP y la clave pública de `src/clave.json`. El Worker guarda el resultado en KV con una caducidad de 30 días.

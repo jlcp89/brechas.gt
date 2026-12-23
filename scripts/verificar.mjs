@@ -148,6 +148,7 @@ if (host) {
     ...listas.keys(),
     ...brechas.map((b) => `/brecha/${slug(b)}/`),
     '/estandares/',
+    '/ataques/',
     '/criterios/',
     '/aviso-legal/',
     '/avisar/',

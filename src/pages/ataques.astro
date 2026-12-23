@@ -1,0 +1,74 @@
+---
+import Layout from '../components/Layout.astro'
+import '../styles/articulo.css'
+import Ataques from '../components/Ataques.astro'
+import Externo from '../components/Externo.astro'
+import Icon from '../components/Icon.astro'
+import { ataques, revisionAtaques, sinDocumento } from '../data/ataques'
+import { fecha } from '../data/registro'
+
+export const prerender = true
+
+const billones = 'https://x.com/EmisorasUnidas/status/2135411219406229800'
+const denuncias = 'https://agn.gt/pnc-fortalece-acciones-de-prevencion-ante-alertas-por-estafas-digitales/'
+---
+
+<Layout
+  title="Ciberataques confirmados a la infraestructura de Guatemala"
+  description="Ciberataques que instituciones públicas, hospitales y telecomunicaciones de Guatemala han reconocido, con enlaces a sus comunicados y a otras fuentes oficiales."
+  modified={revisionAtaques}
+>
+  <article>
+    <a class="back" href="/">
+      <Icon name="back" />
+      Portada
+    </a>
+    <h1>Ciberataques confirmados a la infraestructura de Guatemala</h1>
+    <p>
+      Aquí están los ataques a los sistemas del Estado, la salud y las telecomunicaciones que la propia entidad
+      ha reconocido. Cada uno enlaza a sus fuentes oficiales: comunicados de la entidad y notas de los dos
+      medios del Gobierno, la Agencia Guatemalteca de Noticias (AGN) y el Diario de Centro América.
+    </p>
+    <p>
+      Los textos resumen la versión de cada entidad. No la hemos comprobado por nuestra cuenta. Tampoco están
+      todos los ataques: faltan los que nadie ha reconocido y los que solo afirma quien los hizo.{' '}
+      <a href="#cifras">Por qué otras cifras hablan de billones</a>
+    </p>
+    <h2 id="oficiales">Con fuentes oficiales</h2>
+    <p>Son {ataques.length}, del más reciente al más antiguo.</p>
+    <Ataques {ataques} />
+    <h2 id="prensa">Reconocidos, pero sin documento oficial en línea</h2>
+    <p>
+      La entidad los admitió, pero no hemos encontrado su comunicado en una página oficial. Enlazamos a la
+      prensa que lo recogió. Si tienes el documento, <a href="/avisar/">avísanos</a>.
+    </p>
+    <Ataques ataques={sinDocumento} />
+    <h2 id="cifras">Por qué aquí no ves billones de ataques</h2>
+    <p>Porque cada cifra cuenta una cosa distinta:</p>
+    <ul>
+      <li>
+        <strong>Intentos.</strong> Cada vez que un programa prueba a entrar en un sistema o a saturarlo. Un solo
+        ataque puede sumar millones. En diciembre de 2026, la viceministra de Tecnología de Gobernación habló de{' '}
+        <Externo href={billones}>tres billones en el año</Externo> y lamentó que ninguna institución establezca
+        cuántos llegan a consumarse.
+      </li>
+      <li>
+        <strong>Denuncias.</strong> Lo que llega al Ministerio Público, como las estafas a personas. En 2025
+        fueron <Externo href={denuncias}>14,871 casos de ciberdelitos</Externo>.
+      </li>
+      <li>
+        <strong>Ataques confirmados.</strong> Los que afectaron un sistema y la entidad reconoció. Son los de
+        esta página.
+      </li>
+      <li>
+        <strong>Brechas.</strong> Los casos en los que hubo o pudo haber datos personales expuestos, también en
+        comercios y universidades. Son los del <a href="/brechas/">registro</a>.
+      </li>
+    </ul>
+    <p class="note">
+      Abrimos y comprobamos cada enlace el{' '}
+      <time datetime={revisionAtaques}>{fecha(revisionAtaques)}</time>. Si falta un ataque o algo no es correcto,{' '}
+      <a href="/avisar/">avísanos</a>.
+    </p>
+  </article>
+</Layout>
