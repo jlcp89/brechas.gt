@@ -104,6 +104,8 @@ La portada, las listas y el formulario se generan en el Worker. El resto de pág
 
 El HTML se guarda por versión de los datos y por despliegue: la portada, un día, y el resto, una semana.
 
+Una página estática nueva necesita su regla de caché en `public/_headers` y la de la barra final en `public/_redirects`. Sin ellas funciona igual, así que lo comprueba `e2e/cabeceras.test.ts`.
+
 Al buscar o filtrar, el navegador descarga el registro y lo filtra él mismo con `src/registro-motor.ts`. Tiene que dar lo mismo que el Worker, y `src/data/parcial.ts` repite el marcado de `Listado.astro`, `Filas.astro` y `Etiquetas.astro`: si cambias uno, cambia el otro. El mensaje de las búsquedas sin resultados sale siempre de `src/data/sin-resultados.ts`.
 
 En Chrome de escritorio, `public/precarga.json` prepara la página siguiente al pulsar un enlace. En el móvil no se usa, porque cada toque para desplazarse pediría una ficha.

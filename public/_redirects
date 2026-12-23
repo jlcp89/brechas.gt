@@ -1,8 +1,11 @@
+/ataques /ataques/ 301
 /aviso-legal /aviso-legal/ 301
 /criterios /criterios/ 301
 /estandares /estandares/ 301
 /guias /guias/ 301
 /guias/:dato /guias/:dato/ 301
 /mis-empresas /mis-empresas/ 301
+/brecha/:caso /brecha/:caso/ 301
+/empresa/:entidad /empresa/:entidad/ 301
 /apple-touch-icon.png /icon-192.png 301
 /apple-touch-icon-precomposed.png /icon-192.png 301
