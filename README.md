@@ -1,39 +1,40 @@
-[![Portada de brechas.es con las últimas brechas del registro y la gráfica de notificaciones mensuales](.github/portada.png)](https://brechas.es)
+[![brechas.gt: registro público de brechas de seguridad y exposición de datos personales en Guatemala](.github/portada.png)](https://brechas.d3sarrollo.dev)
 
-# brechas.es
+# brechas.gt
 
-Registro público de brechas de seguridad y exposición de datos personales en España. Cada ficha recoge la empresa, la fecha, los datos afectados, el nivel de riesgo y las fuentes públicas del caso.
+Registro público de brechas de seguridad y exposición de datos personales en Guatemala. Cada ficha recoge la entidad, la fecha, los datos afectados, el nivel de riesgo y las fuentes públicas del caso.
 
-[Web](https://brechas.es) · [Manifiesto](https://brechas.es/manifiesto/) · [Avisar en privado](https://brechas.es/avisar/)
+[Web](https://brechas.d3sarrollo.dev) · [Estándares internacionales](https://brechas.d3sarrollo.dev/estandares/) · [Avisar en privado](https://brechas.d3sarrollo.dev/avisar/)
 
 ## Qué incluye
 
-- **Registro:** brechas y empresas con buscador y filtros por año y riesgo. Los [criterios](https://brechas.es/criterios/) explican cómo se verifican los casos.
-- **Estadísticas:** los informes mensuales de la Agencia Española de Protección de Datos (AEPD), con descarga en CSV y JSON.
+- **Registro:** brechas y entidades con buscador y filtros por año y riesgo. Los [criterios](https://brechas.d3sarrollo.dev/criterios/) explican cómo se verifican los casos.
+- **Estándares:** qué protege hoy tus datos en Guatemala y qué piden los textos internacionales cuando hay una brecha, con enlaces a los originales.
+- **Guías:** qué hacer si se ha filtrado tu DPI, tu cuenta, tu tarjeta, una contraseña, tu teléfono o tus datos de salud.
 - **Avisos privados:** un formulario que cifra el mensaje en el navegador y funciona sin nombre ni correo.
 
 ## MCP
 
-La herramienta `search_breaches` permite consultar el registro público de brechas.es. Busca por empresa u organismo, fecha del aviso, nivel de riesgo o datos afectados y devuelve las fichas con sus fuentes.
-
-### Codex
-
-```bash
-codex mcp add brechas-es --url https://brechas.es/mcp
-```
+La herramienta `search_breaches` permite consultar el registro desde un asistente. Busca por entidad, fecha del aviso, nivel de riesgo o datos afectados y devuelve las fichas con sus fuentes.
 
 ### Claude Code
 
 ```bash
-claude mcp add --transport http brechas-es https://brechas.es/mcp
+claude mcp add --transport http brechas-gt https://brechas.d3sarrollo.dev/mcp
+```
+
+### Codex
+
+```bash
+codex mcp add brechas-gt --url https://brechas.d3sarrollo.dev/mcp
 ```
 
 ## Colaborar
 
 Puedes abrir una propuesta de cambio con una corrección, una mejora o un incidente **ya público**. Incluye la fuente. Las incidencias y las propuestas de cambio de GitHub son públicas. Para información confidencial consulta [SECURITY.md](.github/SECURITY.md).
 
-Para instalar el proyecto, añadir un incidente o actualizar las estadísticas, sigue [DEVELOPMENT.md](DEVELOPMENT.md).
+Para instalar el proyecto o añadir un incidente, sigue [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Licencia
 
-El código se distribuye bajo la [licencia MIT](LICENSE). Los nombres y logotipos de las empresas pertenecen a sus titulares y se utilizan para identificar las fichas del registro. Los iconos que requieren atribución figuran en [public/logos/LICENSE.md](public/logos/LICENSE.md).
+El código procede de [brechas.es](https://github.com/midudev/brechas.es), el registro español creado por midudev, y se distribuye bajo la misma [licencia MIT](LICENSE). Los nombres de las entidades pertenecen a sus titulares y solo se usan para identificar las fichas. Los monogramas de `public/logos` son dibujos propios.
