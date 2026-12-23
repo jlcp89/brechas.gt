@@ -37,6 +37,12 @@ export async function abrir(ruta: string, retocar?: (codigo: string) => string) 
   }
 }
 
+/**
+ * Una IP distinta en cada pasada: la cuenta de envíos dura un minuto y, con otra IP, repetir las pruebas
+ * no hereda la de antes.
+ */
+export const ipNueva = () => '2001:db8:' + crypto.randomUUID().slice(9, 18).replace('-', ':') + '::1'
+
 /** La misma página servida por el Worker, sin ejecutar sus scripts. */
 export async function delServidor(ruta: string) {
   const html = await (await fetch(new URL(ruta, process.env.E2E_URL))).text()

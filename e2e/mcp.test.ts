@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
+import { ipNueva } from './navegador'
 
 // Con una IP propia, las búsquedas no gastan el límite de otros tests.
-const ip = '2001:db8:' + crypto.randomUUID().slice(9, 18).replace('-', ':') + '::1'
+const ip = ipNueva()
 
 /** Entidades de las fichas que devuelve la herramienta. */
 async function empresas(argumentos: Record<string, unknown>): Promise<string[]> {

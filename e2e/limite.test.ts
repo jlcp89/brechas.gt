@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { claveIp } from '../src/data/ip'
+import { ipNueva } from './navegador'
 
-// La cuenta local dura un minuto: con otra IP, repetir las pruebas no hereda la de antes.
-const ip = '2001:db8:' + crypto.randomUUID().slice(9, 18).replace('-', ':') + '::1'
+const ip = ipNueva()
 const url = (ruta: string) => process.env.E2E_URL + ruta
 const navegador = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36'
 const avisar = (agente: string) =>
