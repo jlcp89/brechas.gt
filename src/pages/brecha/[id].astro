@@ -3,6 +3,7 @@ import { brechas } from 'virtual:registro-estatico'
 import Layout from '../../components/Layout.astro'
 import '../../styles/articulo.css'
 import '../../styles/ayuda.css'
+import Compartir from '../../components/Compartir.astro'
 import Etiquetas from '../../components/Etiquetas.astro'
 import Externo from '../../components/Externo.astro'
 import Riesgo from '../../components/Riesgo.astro'
@@ -89,6 +90,11 @@ const plazo = frasePlazo(b)
       Si alguien usa tus datos, puedes denunciarlo{' '}
       <Externo href={denunciaMp}>por internet en el Ministerio Público</Externo>.
     </p>
+    <Compartir
+      pregunta="¿Conoces a alguien que pueda estar afectado?"
+      texto={b.titulo + '. Qué datos pudieron salir y qué puedes hacer:'}
+      ruta={`/brecha/${b.slug}/`}
+    />
     <Pregunta {nombre} publica={!!b.publica} privacidad={b.privacidad} aviso={b.aviso} />
     <h2>Fuentes</h2>
     <ul class="sources">

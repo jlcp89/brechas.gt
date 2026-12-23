@@ -60,6 +60,10 @@ test('avisa, antes del recuento, de que el registro no recoge todas las brechas'
   expect($('.note').textContent).toContain('no todos los que ha habido')
 })
 
+test('lo primero que ofrece es mirar si te afecta', () => {
+  expect($('.intro .accesos a').getAttribute('href')).toBe('/mis-empresas/')
+})
+
 test('explica qué protege hoy en Guatemala y enlaza a los estándares', () => {
   const contexto = $('.contexto')
   expect($('.hoy', contexto).textContent).toContain('suspendió de forma provisional')

@@ -1,9 +1,14 @@
+.accesos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 30px;
+  margin-top: 22px;
+}
 .manifest {
   display: flex;
   align-items: center;
   text-decoration: none;
-  margin: 22px auto 0;
-  width: fit-content;
   font-size: 14px;
   font-weight: 500;
   gap: 7px;
@@ -116,7 +121,7 @@
     max-width: 340px;
     margin: 12px auto 0;
   }
-  .manifest {
+  .accesos {
     margin-top: 18px;
   }
 }

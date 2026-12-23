@@ -1,0 +1,17 @@
+---
+import Externo from './Externo.astro'
+import { porWhatsapp } from '../data/compartir'
+
+interface Props {
+  pregunta: string
+  /** Lo que lee quien recibe el mensaje, encima del enlace. */
+  texto: string
+  ruta: string
+}
+const { pregunta, texto, ruta } = Astro.props
+---
+
+<p class="compartir">
+  {pregunta}
+  <Externo class="boton secundario" href={porWhatsapp(texto, ruta)}>Enviar por WhatsApp</Externo>
+</p>

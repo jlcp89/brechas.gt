@@ -30,6 +30,7 @@
   flex: none;
 }
 .botones,
+.compartir,
 .mia {
   display: flex;
   flex-wrap: wrap;
@@ -37,6 +38,7 @@
   gap: 10px 16px;
   margin-top: 20px;
 }
+.compartir,
 .mia {
   font: 400 15px/1.55 var(--sans);
   letter-spacing: -0.015em;

@@ -3,6 +3,7 @@ import { brechas } from 'virtual:registro-estatico'
 import Layout from '../../components/Layout.astro'
 import '../../styles/articulo.css'
 import '../../styles/ayuda.css'
+import Compartir from '../../components/Compartir.astro'
 import Enlazado from '../../components/Enlazado.astro'
 import Externo from '../../components/Externo.astro'
 import Icon from '../../components/Icon.astro'
@@ -67,6 +68,7 @@ const casos = brechas.filter((b) => b.expuestos.includes(dato))
         </li>
       ))}
     </ul>
+    <Compartir pregunta="¿Le sirve a alguien que conoces?" texto={guia.titulo} ruta={datosConGuia[dato].ruta} />
     <Pregunta />
     {casos.length > 0 && (
       <>
