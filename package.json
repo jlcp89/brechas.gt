@@ -8,7 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "deploy": "cf deploy",
+    "publicar": "bun run build:ci && bun run deploy:ci && bun run datos --remoto",
     "datos": "node scripts/datos.mjs",
     "avisos": "node scripts/avisos.mjs",
     "logos": "node scripts/logos.mjs",

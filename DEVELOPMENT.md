@@ -30,14 +30,13 @@ Los tests de extremo a extremo de `e2e/` usan `bun test` y happy-dom en lugar de
 Guarda en `config.local.json` los identificadores de Cloudflare: la cuenta (`accountId`), la base de datos D1 (`baseDatos`), el espacio KV (`namespace`) y la zona del dominio (`zona`). Este archivo está excluido de Git. Con `zona`, el despliegue asocia el Worker al dominio de `src/data/sitio.ts`. Inicia sesión con `bunx cf auth login`.
 
 ```bash
-bunx cf build
-bunx cf deploy --prebuilt --dry-run
-bunx cf deploy --prebuilt
-bun run datos --remoto                                # migraciones y copia en KV
-bun run verificar https://brechas.d3sarrollo.dev
+bun run publicar                                      # comprueba, compila, despliega y publica los datos
+bun run verificar https://brechas.d3sarrollo.dev      # media hora después
 ```
 
-- El despliegue no aplica migraciones. Si una ficha es nueva, publica los datos y despliega: las listas leen la base de datos y las fichas son páginas estáticas de la compilación.
+- `publicar` despliega antes de publicar los datos. Las fichas son páginas estáticas de la compilación y las listas leen la base de datos: así ninguna lista enlaza a una ficha que aún no existe.
+- La primera vez, con la base de datos vacía, hazlo al revés: `bun run datos --remoto`, `bun run build:ci` y `bunx cf deploy --prebuilt --secrets-file <archivo>`, con una línea `TURNSTILE=…` en ese archivo, que no puede estar en el proyecto.
+- `bunx cf deploy --prebuilt --dry-run` ensaya el despliegue sin subir nada.
 - El Worker necesita el secreto `TURNSTILE`. Sin él, el formulario de avisos falla. El dominio también tiene que figurar en el widget de Turnstile.
 - Las URL de versiones y de `workers.dev` quedan desactivadas. `workersDevTemporal` en `config.local.json` mantiene el acceso provisional mientras se activa el dominio.
 - Una instancia independiente necesita su propio dominio, su widget de Turnstile y su par de claves.
