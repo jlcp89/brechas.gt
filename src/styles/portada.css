@@ -75,6 +75,19 @@
   letter-spacing: -0.024em;
   text-wrap: balance;
 }
+/* Va antes que el recuento: sin este aviso, la cifra se lee como si fueran todas las brechas del país. */
+.intro .parcial {
+  max-width: 470px;
+  margin: 20px auto 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.intro .parcial strong {
+  color: var(--ink);
+  font-weight: 600;
+}
 .todas {
   display: flex;
   align-items: center;

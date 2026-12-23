@@ -51,6 +51,15 @@ test('al escribir filtra la lista y cambia la URL; al borrar o volver repone la 
   comoAlPrincipio()
 })
 
+test('avisa, antes del recuento, de que el registro no recoge todas las brechas', () => {
+  const aviso = $('.intro .parcial')
+  expect(aviso.textContent).toContain('No están todas')
+  expect($('a', aviso).getAttribute('href')).toBe('/criterios/#registro')
+  const posicion = aviso.compareDocumentPosition($('#vistas'))
+  expect(posicion & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect($('.note').textContent).toContain('no todos los que ha habido')
+})
+
 test('explica qué protege hoy en Guatemala y enlaza a los estándares', () => {
   const contexto = $('.contexto')
   expect($('.hoy', contexto).textContent).toContain('suspendió de forma provisional')
