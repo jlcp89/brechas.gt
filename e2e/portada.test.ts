@@ -67,10 +67,12 @@ test('un DPI no sale del navegador: explica dónde mirar y, al borrarlo, repone 
 test('avisa, antes del recuento, de que el registro no recoge todas las brechas', () => {
   const aviso = $('.intro .parcial')
   expect(aviso.textContent).toContain('No están todas')
-  expect($('a', aviso).getAttribute('href')).toBe('/criterios/#registro')
+  // Si hay casos sin verificar, dice cuántos y dónde están.
+  const [, , casos] = [...document.querySelectorAll('#vistas span')].map((n) => Number(n.textContent))
+  expect($('a', aviso).getAttribute('href')).toBe(casos ? '/no-verificadas/' : '/criterios/#registro')
   const posicion = aviso.compareDocumentPosition($('#vistas'))
   expect(posicion & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  expect($('.note').textContent).toContain('¿Falta un caso?')
+  expect($('#registro > .note').textContent).toContain('¿Falta un caso?')
 })
 
 test('lo primero que ofrece es mirar si te afecta', () => {

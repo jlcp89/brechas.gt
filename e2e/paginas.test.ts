@@ -24,7 +24,7 @@ describe('cabecera y apartados', () => {
   )
 
   test('el icono de un enlace externo no puede caer solo a otra línea', async () => {
-    for (const ruta of ['/estandares/', '/ataques/', '/criterios/', '/guias/dpi/'])
+    for (const ruta of ['/estandares/', '/ataques/', '/no-verificadas/', '/criterios/', '/guias/dpi/'])
       for (const enlace of (await delServidor(ruta)).querySelectorAll('main a[target="_blank"]'))
         expect(enlace.innerHTML).not.toMatch(/\s<span class="externo"/)
   })
@@ -49,6 +49,7 @@ test('todas las páginas de texto empiezan con la vuelta a la portada', async ()
     '/aviso-legal/',
     '/estandares/',
     '/ataques/',
+    '/no-verificadas/',
     '/guias/',
   ])
     expect([ruta, !!$('main a.back[href="/"]', await delServidor(ruta))]).toEqual([ruta, true])

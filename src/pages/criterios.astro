@@ -22,6 +22,7 @@ export const prerender = true
     <ul class="indice" aria-label="En esta página">
       <li><a href="#responsable">Quién está detrás</a></li>
       <li><a href="#registro">Qué recoge el registro</a></li>
+      <li><a href="#no-verificadas">Qué son las no verificadas</a></li>
       <li><a href="#fuentes">Cómo citamos las fuentes</a></li>
       <li><a href="#datos">Qué datos se expusieron</a></li>
       <li><a href="#plazos">Cómo contamos los días</a></li>
@@ -50,8 +51,9 @@ export const prerender = true
     </p>
     <p>
       Faltan casos por dos motivos. En Guatemala ninguna ley general obliga a las entidades a avisar, así que
-      algunas brechas no se conocen. Y de otros ataques solo se sabe lo que dice quien los hizo: esos no los
-      publicamos mientras nadie los confirme.
+      algunas brechas no se conocen. Y de otros ataques solo se sabe lo que dice quien los hizo o lo que publica
+      la prensa: mientras no los comprobamos, van aparte, en{' '}
+      <a href="#no-verificadas">no verificadas</a>.
     </p>
     <p>Publicamos un caso cuando se cumplen las dos condiciones:</p>
     <ul>
@@ -83,7 +85,26 @@ export const prerender = true
     </p>
     <p>
       Nunca publicamos datos filtrados, enlaces para conseguirlos ni los mensajes que recibimos. Usamos
-      inteligencia artificial para buscar casos y redactar las fichas a partir de las fuentes enlazadas.
+      inteligencia artificial para buscar casos del registro y redactar sus fichas a partir de las fuentes
+      enlazadas.
+    </p>
+    <h2 id="no-verificadas">Qué son las no verificadas</h2>
+    <p>
+      La lista de <a href="/no-verificadas/">brechas no verificadas</a> se hace sola. Varias veces al día, un
+      programa lee lo que anuncian los grupos de atacantes, según{' '}
+      <Externo href="https://www.ransomware.live/">Ransomware.live</Externo>, y los titulares de la prensa.
+      Añade lo que habla de un ataque a una entidad de Guatemala, y nadie lo revisa antes de publicarlo.
+    </p>
+    <p>
+      Elige por palabras: compara cada titular con una lista de ataques y otra de entidades del país. No usa
+      inteligencia artificial ni redacta nada. Cada caso lleva su fuente, y el título, la firma y la fecha son
+      los de ella. No enlazamos a las páginas de los atacantes.
+    </p>
+    <p>
+      Estos casos no tienen riesgo ni dicen qué datos se expusieron, porque nadie lo ha comprobado. Tampoco
+      están en las descargas, en el canal RSS ni en las respuestas a los asistentes de IA. Salen de la lista
+      cuando los comprobamos y pasan al registro, o cuando el anuncio desaparece de su fuente. Si uno es falso,{' '}
+      <a href="/aviso-legal/#correcciones">pide que lo retiremos</a>.
     </p>
     <h2 id="fuentes">Cómo citamos las fuentes</h2>
     <p>

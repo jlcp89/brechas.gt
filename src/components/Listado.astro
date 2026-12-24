@@ -9,8 +9,10 @@ import Icon from './Icon.astro'
 import Leyenda from './Leyenda.astro'
 import Layout from './Layout.astro'
 import Logo from './Logo.astro'
+import NoVerificadas from './NoVerificadas.astro'
 import * as datos from '../data/consultas'
-import { ruta, textosLista, type Filtros, type Vista } from '../data/filtros'
+import { buscarCasos, casosALaVista, ruta, textosLista, type Filtros, type Vista } from '../data/filtros'
+import { noVerificadas } from '../data/no-verificadas'
 import { fecha, slug } from '../data/registro'
 import { sinResultados } from '../data/sin-resultados'
 
@@ -20,23 +22,22 @@ interface Props {
 }
 const { vista, filtros } = Astro.props
 const porEmpresa = vista === 'empresas'
-const [brechas, anios, sectores, reiteradas] = await Promise.all([
+const [brechas, anios, sectores, reiteradas, casos] = await Promise.all([
   datos.filtrar(filtros),
   datos.anios(),
   datos.sectores(),
   datos.hayReiteradas(),
+  noVerificadas(),
 ])
 const ids = new Set(brechas.map((b) => b.empresa))
 const empresas = porEmpresa ? await datos.empresas(ids) : []
 
 const vacio = brechas.length
   ? ''
-  : sinResultados(
-      vista,
-      filtros,
-      await datos.empresas(),
-      (await datos.filtrar({ q: filtros.q })).length,
-    )
+  : sinResultados(vista, filtros, await datos.empresas(), {
+      sinFiltros: (await datos.filtrar({ q: filtros.q })).length,
+      noVerificadas: casosALaVista(casos, filtros).length,
+    })
 
 const { titulo, total, descripcion } = textosLista(vista, filtros, sectores, {
   brechas: brechas.length,
@@ -73,6 +74,7 @@ const tarjeta = anio ? { anio } : riesgo ? { riesgo } : sector ? { sector } : { 
       {reiteradas}
       brechas={brechas.length}
       empresas={ids.size}
+      noVerificadas={buscarCasos(casos, filtros).length}
     />
     <div id="resultados">
       {!brechas.length ? (
@@ -103,12 +105,13 @@ const tarjeta = anio ? { anio } : riesgo ? { riesgo } : sector ? { sector } : { 
         <Filas {brechas} {filtros} />
       )}
     </div>
+    <NoVerificadas {casos} {filtros} />
     <AyudaRiesgo />
     <p class="sr" aria-live="polite" id="total">
       {total}
     </p>
     <p class="note">
-      Solo están los casos que hemos podido comprobar, no todos los que ha habido. ¿Falta uno?{' '}
+      En el registro solo están los casos que hemos podido comprobar, no todos los que ha habido. ¿Falta uno?{' '}
       <a href="/avisar/">Avísanos</a>. La fecha es el día en que el caso se hizo público.{' '}
       <a href="/criterios/">Cómo verificamos los casos</a> ·{' '}
       <a href="/criterios/#etiquetas">Qué significan los iconos</a>

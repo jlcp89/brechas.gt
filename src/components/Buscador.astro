@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro'
+import Vistas from './Vistas.astro'
 import { patronPersonal } from '../data/busqueda'
 import { clave, claveSector, ruta, type Filtros, type Vista } from '../data/filtros'
 import type { IconName } from '../data/iconos'
@@ -11,11 +12,14 @@ interface Props {
   sectores: string[]
   brechas: number
   empresas: number
+  /** Casos sin verificar que coinciden con la búsqueda. */
+  noVerificadas: number
   /** Alguna entidad tiene más de una brecha: si no, el filtro que las separa no se ofrece. */
   reiteradas: boolean
   filtros?: Filtros
 }
-const { vista, anios, sectores, brechas, empresas, reiteradas: hayReiteradas, filtros = {} } = Astro.props
+const { vista, anios, sectores, reiteradas: hayReiteradas, filtros = {} } = Astro.props
+const { brechas, empresas, noVerificadas } = Astro.props
 const { anio, riesgo, sector, publicas, reiteradas, q, orden } = filtros
 const activos = !!(anio || riesgo || sector || publicas || reiteradas)
 
@@ -65,17 +69,7 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
 <form id="buscador" action={ruta(vista)}>
   {orden && <input type="hidden" name="orden" value={orden} />}
   <div class="toolbar">
-    <nav id="vistas" aria-label="Vista del registro">
-      <a href={ruta('brechas', filtros)} aria-current={vista === 'brechas' ? 'true' : undefined}>
-        Brechas <span>{brechas}</span>
-      </a>
-      <a
-        href={ruta('empresas', { ...filtros, orden: undefined })}
-        aria-current={vista === 'empresas' ? 'true' : undefined}
-      >
-        Entidades <span>{empresas}</span>
-      </a>
-    </nav>
+    <Vistas {vista} {filtros} {brechas} {empresas} {noVerificadas} />
     <div class="tools">
       <div class="search" role="search">
         <label for="buscar">

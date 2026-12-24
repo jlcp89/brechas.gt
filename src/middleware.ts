@@ -146,7 +146,7 @@ export const onRequest = defineMiddleware(async ({ isPrerendered, request, url }
       headers: { ...cabeceras, 'Cache-Control': 'public, max-age=86400' },
     })
   }
-  if (/^\/(avisar|(brecha|empresa)\/[a-z0-9-]+)$/.test(url.pathname)) {
+  if (/^\/(avisar|no-verificadas|(brecha|empresa)\/[a-z0-9-]+)$/.test(url.pathname)) {
     return new Response(null, {
       status: 301,
       headers: {
@@ -170,12 +170,11 @@ export const onRequest = defineMiddleware(async ({ isPrerendered, request, url }
   // Solo portada y listados dependen de D1; /avisar/, redirecciones y 404 nunca consultan version().
   const necesitaDatos = esPortada || lista
   const datos = cacheable && necesitaDatos ? await version().catch(() => undefined) : undefined
+  // La hora renueva los casos sin verificar, que se recogen solos, y las más graves del último año.
   const versionClave = esAviso
     ? import.meta.env.BRECHAS_BUILD
     : datos
-      ? esPortada
-        ? `${import.meta.env.BRECHAS_BUILD}-${datos}-${new Date().toISOString().slice(0, 10)}`
-        : `${import.meta.env.BRECHAS_BUILD}-${datos}`
+      ? `${import.meta.env.BRECHAS_BUILD}-${datos}-${new Date().toISOString().slice(0, 13)}`
       : undefined
   const etag = versionClave ? `W/"${versionClave.replaceAll(' ', '-')}"` : undefined
 
@@ -209,7 +208,7 @@ export const onRequest = defineMiddleware(async ({ isPrerendered, request, url }
           guardarRam(
             clave.href,
             respuesta.clone(),
-            esPortada ? 3_600_000 : 21_600_000,
+            esAviso ? 21_600_000 : 3_600_000,
             tipoRuta(url.pathname),
           ),
         )
@@ -237,17 +236,17 @@ export const onRequest = defineMiddleware(async ({ isPrerendered, request, url }
     if (respuesta.status === 200) {
       if (!esAviso) respuesta.headers.set('ETag', etag)
       if (!esHead) {
-        // Solo la portada depende del día; las demás páginas siguen válidas hasta el próximo despliegue o migración.
+        // Cada hora cambia la clave de la portada y de las listas. El formulario vale hasta el próximo despliegue.
         respuesta.headers.set(
           'Cache-Control',
-          esPortada ? 'public, s-maxage=86400' : 'public, s-maxage=604800',
+          esAviso ? 'public, s-maxage=604800' : 'public, s-maxage=3600',
         )
         waitUntil(cache.put(clave, respuesta.clone()))
         waitUntil(
           guardarRam(
             clave.href,
             respuesta.clone(),
-            esPortada ? 3_600_000 : 21_600_000,
+            esAviso ? 21_600_000 : 3_600_000,
             tipoRuta(url.pathname),
           ),
         )

@@ -1,6 +1,6 @@
 import { config } from './scripts/config.mjs'
 import { dominio } from './src/data/sitio.ts'
-import { bindings, defineConfig, exports } from 'cf/config'
+import { bindings, defineConfig, exports, triggers } from 'cf/config'
 export default defineConfig({
   accountId: config.accountId,
   worker: {
@@ -19,5 +19,7 @@ export default defineConfig({
       TURNSTILE: bindings.secret(),
     },
     exports: { Limite: exports.durableObject({ storage: 'sqlite' }) },
+    // Cada turno lee una sola fuente de las que se recogen solas: ver src/data/recoger.ts.
+    triggers: [triggers.scheduled({ schedule: '*/5 * * * *' })],
   },
 })

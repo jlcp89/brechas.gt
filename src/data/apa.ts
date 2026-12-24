@@ -19,6 +19,8 @@ export interface Fuente {
   url: string
   /** Para qué se cita. No es parte de la referencia: va debajo. */
   aporta?: string | null
+  /** Último día en que se abrió, si no es el mismo que el de las demás de su lista. */
+  recuperada?: string
 }
 
 /** Para qué se cita una fuente y su dirección. Los demás datos están en el registro o en `bibliografia.ts`. */
@@ -40,6 +42,7 @@ const periodicos = new Set([
   'Estrategia y Negocios',
   'La Hora',
   'Prensa Libre',
+  'Publinews',
 ])
 
 const formato = (day?: 'numeric') =>
@@ -70,7 +73,7 @@ export function referencia(fuente: Fuente, recuperada: string): Parte[] {
   // Una institución que publica en su propia web no se nombra dos veces.
   if (medio && (periodico || medio !== autor))
     partes.push({ texto: ' ' }, { texto: medio, cursiva: periodico }, { texto: '.' })
-  if (url) partes.push({ texto: ` Recuperado el ${fecha(recuperada)} de ` })
+  if (url) partes.push({ texto: ` Recuperado el ${fecha(fuente.recuperada ?? recuperada)} de ` })
   return partes
 }
 

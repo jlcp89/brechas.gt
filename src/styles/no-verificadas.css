@@ -1,0 +1,87 @@
+/* Los casos sin verificar, debajo de la lista del registro. Trazo discontinuo en lugar de los monogramas. */
+#no-verificadas {
+  margin-top: 56px;
+}
+#no-verificadas h2 {
+  font:
+    520 22px/1.3 RegistroSans,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+#no-verificadas h2 + p {
+  max-width: 620px;
+  margin: 6px 0 18px;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.casos {
+  border-top: 1px solid var(--line);
+}
+.inicial {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px dashed #87878a;
+  border-radius: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.sello {
+  width: fit-content;
+  padding: 2px 7px;
+  border: 1px dashed var(--ink);
+  border-radius: 5px;
+  font: 600 11px/1.4 var(--sans);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+/* Como «Ver las 17 brechas», al final de la lista de la portada. */
+.mas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 56px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+/* En su propia página, las pestañas van antes del texto. */
+article .toolbar {
+  margin-bottom: 32px;
+}
+@media (max-width: 760px) {
+  #no-verificadas {
+    margin-top: 44px;
+  }
+  .casos .row {
+    grid-template-columns: 1fr auto 16px;
+    gap: 4px 9px;
+    padding: 18px 0;
+    contain-intrinsic-size: auto 96px;
+  }
+  .casos .row strong {
+    grid-area: 1/1;
+  }
+  .casos .row time {
+    grid-area: 1/2;
+    font-size: 12px;
+  }
+  .casos .data {
+    grid-area: 2/1/3/3;
+    padding-left: 37px;
+  }
+  .casos .sello {
+    grid-area: 3/1;
+    margin: 4px 0 0 37px;
+  }
+  .casos .row::after {
+    grid-area: 1/3/4;
+  }
+}

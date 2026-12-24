@@ -35,13 +35,14 @@ function atacada(q: string) {
 
 /**
  * Lo que se muestra cuando una búsqueda no encuentra nada. Lo usan la página y el buscador del navegador.
- * `sinFiltros` es el número de brechas que hay al quitar los filtros.
+ * `sinFiltros` es el número de brechas que hay al quitar los filtros, y `noVerificadas`, los casos sin
+ * verificar que coinciden y que se ven debajo.
  */
 export function sinResultados(
   vista: Vista,
   { q, anio, riesgo, sector, publicas, reiteradas }: Filtros,
   empresas: { id: string; nombre: string }[],
-  sinFiltros: number,
+  { sinFiltros, noVerificadas }: { sinFiltros: number; noVerificadas: number },
 ) {
   if (q && pareceDatoPersonal(q)) return avisoPersonal.html
   const filtrada = !!(anio || riesgo || sector || publicas || reiteradas)
@@ -50,6 +51,7 @@ export function sinResultados(
   const lista =
     enlaces.length > 1 ? `${enlaces.slice(0, -1).join(', ')} o ${enlaces.at(-1)}` : (enlaces[0] ?? '')
   const atacado = q && !sinFiltros ? atacada(q) : ''
+  const casos = noVerificadas === 1 ? '1 caso' : noVerificadas + ' casos'
   const titular = q
     ? `No tenemos ninguna brecha documentada con «${esc(q)}»${filtrada ? ' y estos filtros' : ''}`
     : 'No tenemos ninguna brecha documentada con estos filtros'
@@ -57,7 +59,10 @@ export function sinResultados(
     `<div id="empty"><p class="titular">${titular}</p>` +
     (lista ? `<p class="sugerencia">¿Buscabas ${lista}?</p>` : '') +
     atacado +
-    (q && !sinFiltros && !lista && !atacado
+    (noVerificadas
+      ? `<p class="sugerencia">Debajo hay <a href="#no-verificadas">${casos} sin verificar</a>.</p>`
+      : '') +
+    (q && !sinFiltros && !lista && !atacado && !noVerificadas
       ? '<p class="sugerencia">Si se filtró un dato tuyo o te robaron una cuenta, mira ' +
         '<a href="/guias/">qué hacer según el dato</a>.</p>'
       : '') +

@@ -3,7 +3,7 @@ import { enTexto } from './apa'
 import { contiene, normalizar, palabras } from './busqueda'
 import { textoDatos } from './indexar'
 import type { Riesgo } from './registro'
-import { marca } from './sitio'
+import { direccion, marca } from './sitio'
 
 const niveles = { low: 'Bajo', medium: 'Medio', high: 'Alto', very_high: 'Muy alto' } as const
 type Nivel = keyof typeof niveles
@@ -31,7 +31,7 @@ const objeto = <T extends Record<string, object>>(
 export const herramienta = {
   name: 'search_breaches',
   title: 'Search public breach notices',
-  description: `Search the public ${marca} register of documented data breaches affecting people in Guatemala. Combine optional filters and get the full notices with their public sources and an APA reference for each source, newest notice first. Notice text is in Spanish. Source titles are in their original language. The register covers a selection of publicly documented incidents.`,
+  description: `Search the public ${marca} register of documented data breaches affecting people in Guatemala. Combine optional filters and get the full notices with their public sources and an APA reference for each source, newest notice first. Notice text is in Spanish. Source titles are in their original language. The register covers a selection of publicly documented incidents. Attacks that nobody has verified are not included: ${direccion}/no-verificadas/ lists them.`,
   inputSchema: objeto(
     {
       company: {

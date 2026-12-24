@@ -25,7 +25,9 @@ export const GET: APIRoute = ({ site }) => {
   const ultimaPublica = reciente(brechas.filter((b) => b.publica))
   const paths: [string, string?][] = [
     ['/', ultima],
-    ...['/avisar/', '/aviso-legal/', '/criterios/', '/mis-empresas/'].map((path): [string] => [path]),
+    ...['/avisar/', '/aviso-legal/', '/criterios/', '/mis-empresas/', '/no-verificadas/'].map(
+      (path): [string] => [path],
+    ),
     ['/estandares/', revisionEstandares],
     ['/ataques/', revisionAtaques],
     ...['/guias/', ...datos.map((dato) => datosConGuia[dato].ruta)].map((path): [string, string] => [

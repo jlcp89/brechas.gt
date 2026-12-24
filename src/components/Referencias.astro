@@ -5,10 +5,10 @@ import { ordenar, referencia, type Fuente } from '../data/apa'
 /** Lista de fuentes en formato APA. Debajo de cada una, para qué se cita. */
 interface Props {
   fuentes: Fuente[]
-  /** Último día en que se abrieron. */
-  recuperada: string
+  /** Último día en que se abrieron. No hace falta si cada fuente lleva el suyo. */
+  recuperada?: string
 }
-const { fuentes, recuperada } = Astro.props
+const { fuentes, recuperada = '' } = Astro.props
 ---
 
 <ul class="sources">

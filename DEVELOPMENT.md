@@ -1,6 +1,6 @@
 # Desarrollo de brechas.gt
 
-La web está hecha con Astro y se ejecuta en un Worker de Cloudflare. Las fichas se leen de una base de datos D1. El formulario cifra el texto en el navegador y lo entrega al Worker.
+La web está hecha con Astro y se ejecuta en un Worker de Cloudflare. Las fichas se leen de una base de datos D1. Una tarea programada recoge sola los [casos no verificados](#casos-no-verificados). El formulario cifra el texto en el navegador y lo entrega al Worker.
 
 ## Puesta en marcha
 
@@ -126,6 +126,30 @@ Los textos de `/estandares/` y de «Qué te protege hoy en Guatemala» están en
 4. Si hubo o pudo haber datos personales expuestos, añade también [su ficha](#añadir-un-incidente) y enlázala en `ficha`.
 5. Añade los datos de [cada fuente](#citar-una-fuente), abre los enlaces y actualiza `revisionAtaques`. Las cuentas de X admitidas están en `e2e/ataques.test.ts`.
 
+## Casos no verificados
+
+`/no-verificadas/` se hace sola. Cada cinco minutos, la tarea programada de `cloudflare.config.ts` lee una dirección, guarda en D1 lo que habla de un ataque (tabla `hallazgos`) y anota cómo fue (tabla `lecturas`). Nadie escribe ni revisa esos casos, y no interviene ningún modelo de IA. Estos archivos de `src/data` se reparten el trabajo:
+
+- `origenes.ts`: qué direcciones se leen y cada cuánto.
+- `lectores.ts`: convierte un canal RSS, un mapa del sitio o la lista de Ransomware.live en hallazgos.
+- `titulares.ts` e `instituciones.ts`: deciden, por las palabras del titular, si habla de un ataque y a quién.
+- `recoger.ts`: un turno de la tarea. Si un origen falla, lo anota, conserva lo que había y sigue con otro.
+- `casos.ts`: agrupa los hallazgos por entidad y fecha, y quita los ya comprobados.
+- `no-verificadas.ts`: los lee para la página, la portada y las listas.
+
+Para probarlo en local, ejecuta `bun run preview` y pide `http://localhost:4321/cdn-cgi/local/scheduled?format=json`. Cada petición es un turno y lee una fuente de verdad. En producción, esta consulta dice cuándo se leyó cada dirección y qué falló:
+
+```bash
+bunx cf d1 query <baseDatos> --sql="SELECT url, leida, error FROM lecturas ORDER BY intento DESC"
+```
+
+- **Cambiar las reglas o añadir una entidad.** Escribe en `e2e/titulares.test.ts` el titular que fallaba, cambia `titulares.ts` o `instituciones.ts` y sube `versionReglas`: el recolector vuelve a clasificar lo que ya tenía. Ante la duda, una regla deja fuera el titular.
+- **Verificar un caso.** [Añade su ficha](#añadir-un-incidente) y saldrá solo de la lista. Se reconoce si la fecha de la ficha está a menos de 60 días de lo publicado. La prensa sigue contando un ataque durante meses: para sus noticias son 180.
+- **Retirar un caso.** Si es falso o no se refiere a esa entidad, añádelo a `retirados` en `casos.ts`, con su fecha y el motivo, y publica.
+- **Añadir un origen.** Solo sirven los que ofrecen un canal o un mapa del sitio y lo permiten en su `robots.txt` y en sus condiciones. Google Noticias, por ejemplo, no lo permite.
+- **Ransomware.live** es gratuito para proyectos no comerciales. Pide un enlace en cada página que use sus datos y no consultarlo más de una vez cada 30 minutos. No permite volver a distribuirlos en un archivo, un canal o una API: por eso estos casos no están en las descargas, el RSS ni el MCP.
+- **El plan gratuito** da diez milisegundos de procesador por turno. Por eso cada uno lee una sola dirección y guarda todas las filas con una consulta.
+
 ## Avisos privados
 
 - El formulario funciona sin nombre ni correo. Cada envío usa AES-GCM con una clave aleatoria que se cifra con RSA-OAEP y la clave pública de `src/clave.json`. El Worker guarda el resultado en KV con una caducidad de 30 días.
@@ -140,7 +164,7 @@ La portada, las listas y el formulario se generan en el Worker. El resto de pág
 
 `src/data/almacen.ts` lee el registro entero una sola vez por versión y lo guarda en memoria y en la caché de Cloudflare, en dos copias: el índice para las listas y los textos largos para el MCP. Las páginas y las búsquedas filtran esas copias, sin más consultas. La versión es la última migración aplicada. `bun run datos --remoto` la publica en KV junto a los datos y el Worker la comprueba en segundo plano cada quince minutos, así que un cambio puede tardar media hora en verse. Uno hecho en D1 sin una migración puede tardar una semana. Si cambias la estructura de las copias, sube `formato`.
 
-El HTML se guarda por versión de los datos y por despliegue: la portada, un día, y el resto, una semana.
+El HTML de la portada y de las listas se guarda por versión de los datos, por despliegue y por hora, que es lo que puede tardar en verse allí un caso no verificado. El formulario se guarda hasta el siguiente despliegue y `/no-verificadas/`, cinco minutos en el navegador.
 
 Una página estática nueva necesita su regla de caché en `public/_headers` y la de la barra final en `public/_redirects`. Sin ellas funciona igual, así que lo comprueba `e2e/cabeceras.test.ts`.
 

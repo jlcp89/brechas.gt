@@ -1,0 +1,115 @@
+---
+import '../styles/registro.css'
+import '../styles/articulo.css'
+import '../styles/contexto.css'
+import '../styles/ataques.css'
+import '../styles/no-verificadas.css'
+import Externo from '../components/Externo.astro'
+import Icon from '../components/Icon.astro'
+import Layout from '../components/Layout.astro'
+import Referencias from '../components/Referencias.astro'
+import Vistas from '../components/Vistas.astro'
+import type { Fuente } from '../data/apa'
+import { quienLoDice } from '../data/casos'
+import { totales } from '../data/consultas'
+import { diaLocal } from '../data/lectores'
+import { leerRecogido } from '../data/no-verificadas'
+import { origenes, ultimaLectura } from '../data/origenes'
+import { fecha } from '../data/registro'
+import { idioma } from '../data/sitio'
+
+export const prerender = false
+
+const [{ brechas, empresas }, recogido] = await Promise.all([totales(), leerRecogido()])
+const { casos, lecturas } = recogido ?? { casos: [], lecturas: [] }
+const porAnio = [...Map.groupBy(casos, ({ dia }) => dia.slice(0, 4))]
+const hora = new Intl.DateTimeFormat(idioma, {
+  timeZone: 'America/Guatemala',
+  dateStyle: 'long',
+  timeStyle: 'short',
+})
+/** Los orígenes, con la hora de su última lectura. De los que nunca se han podido leer no hay nada que citar. */
+const leidos = origenes.flatMap((origen): Fuente[] => {
+  const leida = ultimaLectura(origen, lecturas)
+  if (!leida) return []
+  const momento = new Date(leida)
+  return [
+    {
+      titulo: origen.nombre,
+      url: `https://${origen.dominio}/`,
+      recuperada: diaLocal(momento),
+      aporta: 'Última lectura: ' + hora.format(momento),
+    },
+  ]
+})
+if (recogido) Astro.response.headers.set('Cache-Control', 'public, max-age=300')
+else Astro.response.status = 503
+---
+
+<Layout
+  title="Brechas de seguridad no verificadas en Guatemala"
+  description="Lo que anuncian los grupos de atacantes y publica la prensa sobre ataques a entidades de Guatemala, recogido de forma automática, sin verificar y con sus fuentes."
+>
+  <article>
+    <a class="back" href="/">
+      <Icon name="back" />
+      Portada
+    </a>
+    <h1>Brechas no verificadas</h1>
+    <div class="toolbar">
+      <Vistas vista="no-verificadas" {brechas} {empresas} noVerificadas={casos.length} />
+    </div>
+    <p class="aviso">
+      <strong>Que una entidad esté aquí no prueba que la hayan atacado.</strong> Un programa lee varias veces al
+      día lo que anuncian los grupos de atacantes y lo que publica la prensa, y lo pone en esta lista sin que
+      nadie lo revise. Los atacantes a veces mienten para cobrar un rescate, y el programa puede equivocarse.
+    </p>
+    <p>
+      Cuando comprobamos un caso, pasa al <a href="/brechas/">registro</a> y sale de aquí. Si tienes datos en
+      una de estas entidades, no hace falta que esperes: mira <a href="/guias/">qué hacer según el dato</a>. Si
+      es la tuya o ves un error, <a href="/avisar/">escríbenos</a>.
+    </p>
+    {!recogido && <p>Ahora mismo no podemos leer la lista. Vuelve a probar en unos minutos.</p>}
+    {casos.length > 0 && (
+      <p>
+        Son {casos.length}, de la más reciente a la más antigua. La fecha es la de la primera publicación.
+      </p>
+    )}
+    {porAnio.map(([anio, suyos]) => (
+      <>
+        <h2 id={'de-' + anio}>{anio}</h2>
+        <ul class="normas ataques">
+          {suyos.map((caso) => (
+            <li id={caso.id}>
+              <h3>{caso.nombre}</h3>
+              <small>
+                <time datetime={caso.dia}>{fecha(caso.dia)}</time> · <span class="sello">No verificada</span>
+              </small>
+              <p>
+                {quienLoDice(caso)}.{' '}
+                {caso.negado && <strong>La entidad lo niega.</strong>}
+              </p>
+              <Referencias fuentes={caso.fuentes} />
+            </li>
+          ))}
+        </ul>
+      </>
+    ))}
+    <h2 id="fuentes">De dónde sale</h2>
+    <p>
+      Los anuncios de los grupos de atacantes los recoge{' '}
+      <Externo href="https://ransomware.live/">Ransomware.live</Externo>, un proyecto independiente que vigila
+      sus páginas. De cada anuncio solo tomamos a quién nombra, quién lo dice y cuándo. No enlazamos a las
+      páginas de los atacantes ni contamos qué dicen tener. Las noticias son de los medios que permiten leer sus
+      titulares.
+    </p>
+    <Referencias fuentes={leidos} />
+    <h2 id="como">Cómo elige el programa</h2>
+    <p>
+      Compara las palabras de cada titular con una lista de ataques y otra de entidades del país. No usa
+      inteligencia artificial ni redacta nada: el título, la firma y la fecha son los de la fuente. Si un
+      titular no nombra a ninguna entidad conocida, no aparece aquí.{' '}
+      <a href="/criterios/#no-verificadas">Más sobre esta lista</a>
+    </p>
+  </article>
+</Layout>

@@ -1,6 +1,8 @@
 import type { RegistroCliente } from 'virtual:registro-estatico'
 import {
+  buscarCasos,
   cabecera,
+  casosALaVista,
   clave,
   claveSector,
   leer,
@@ -166,6 +168,20 @@ function etiquetasIconosHtml({ publica, participacion_publica }: Distintivos, po
   return partes.length ? `<span class="etiquetas">${partes.join('')}</span>` : ''
 }
 
+const bloque = document.getElementById('no-verificadas')
+const casos = [...(bloque?.querySelectorAll<HTMLElement>('.row') ?? [])].map((fila) => ({
+  fila,
+  dia: fila.dataset.dia!,
+  texto: fila.dataset.texto!,
+}))
+/** Los casos sin verificar ya están en la página: solo se muestran los que tocan. */
+function mostrarNoVerificadas(filtros: Filtros) {
+  if (!bloque) return
+  const aLaVista = new Set(casosALaVista(casos, filtros))
+  for (const caso of casos) caso.fila.hidden = !aLaVista.has(caso)
+  bloque.hidden = !aLaVista.size
+}
+
 const vistaActual = (): Vista => (new URL(buscador.action).pathname.split('/')[1] as Vista) || 'brechas'
 
 function fijarOrden(orden?: Orden) {
@@ -215,7 +231,11 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
   let resultadosHtml: string
   if (!filtradas.length) {
     const sinFiltros = datos.brechas.filter((b) => contiene(b.texto, buscadas)).length
-    resultadosHtml = sinResultados(vista, filtros, datos.empresasOrdenadas, sinFiltros)
+    const noVerificadas = casosALaVista(casos, filtros).length
+    resultadosHtml = sinResultados(vista, filtros, datos.empresasOrdenadas, {
+      sinFiltros,
+      noVerificadas,
+    })
   } else if (porEmpresa) {
     const filas = empresas
       .map(
@@ -236,7 +256,8 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
 
   const vistasHtml =
     `<a href="${esc(ruta('brechas', filtros))}"${vista === 'brechas' ? ' aria-current="true"' : ''}>Brechas <span>${filtradas.length}</span></a>` +
-    `<a href="${esc(ruta('empresas', { ...filtros, orden: undefined }))}"${vista === 'empresas' ? ' aria-current="true"' : ''}>Entidades <span>${ids.size}</span></a>`
+    `<a href="${esc(ruta('empresas', { ...filtros, orden: undefined }))}"${vista === 'empresas' ? ' aria-current="true"' : ''}>Entidades <span>${ids.size}</span></a>` +
+    `<a href="/no-verificadas/">No verificadas <span>${buscarCasos(casos, filtros).length}</span></a>`
 
   return { ...textos, noindex, canonical, resultadosHtml, vistasHtml }
 }
@@ -284,6 +305,7 @@ const guardarPortada = () => {
     reponer() {
       for (const [el, nodos] of guardados) el.replaceChildren(...nodos)
       document.getElementById('total')!.textContent = ''
+      mostrarNoVerificadas({})
       document.title = titulo
       document.querySelector<HTMLElement>('.todas')!.hidden = false
       actual = url
@@ -347,6 +369,7 @@ export async function actualizar(
     if (h1) h1.textContent = titulo
     document.getElementById('vistas')!.innerHTML = vistasHtml
     document.getElementById('resultados')!.innerHTML = resultadosHtml
+    mostrarNoVerificadas(filtrosFinal)
     if (foco >= 0) enlaces()[foco]?.focus({ preventScroll: true })
   }
   // Con el cajón de filtros abierto no hay fundido: la cabecera, con nombre propio en la transición,

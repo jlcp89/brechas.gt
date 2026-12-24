@@ -1,0 +1,62 @@
+---
+import '../styles/no-verificadas.css'
+import Externo from './Externo.astro'
+import Icon from './Icon.astro'
+import { quienLoDice, type Caso } from '../data/casos'
+import { casosALaVista, type Filtros } from '../data/filtros'
+import { iniciales } from '../data/nombres'
+import { fecha } from '../data/registro'
+
+/**
+ * Los casos que nadie ha verificado, debajo de la lista del registro. Están todos, aunque al principio solo se
+ * ven los últimos: el buscador del navegador los muestra u oculta a la vez que filtra las brechas.
+ */
+interface Props {
+  casos: Caso[]
+  filtros?: Filtros
+}
+const { casos, filtros = {} } = Astro.props
+const aLaVista = new Set(casosALaVista(casos, filtros))
+---
+
+{casos.length > 0 && (
+  <section id="no-verificadas" aria-labelledby="titulo-no-verificadas" hidden={!aLaVista.size}>
+    <h2 id="titulo-no-verificadas">No verificadas</h2>
+    <p>
+      Lo que anuncian los grupos de atacantes y publica la prensa. Se recoge de forma automática y nadie lo ha
+      comprobado: puede ser falso.
+    </p>
+    <div class="casos">
+      {casos.map((caso) => (
+        <a
+          class="row grid"
+          href={`/no-verificadas/#${caso.id}`}
+          data-dia={caso.dia}
+          data-texto={caso.texto}
+          hidden={!aLaVista.has(caso)}
+        >
+          <time datetime={caso.dia}>{fecha(caso.dia, true)}</time>
+          <strong>
+            <span class="inicial" aria-hidden="true">
+              {iniciales(caso.nombre)}
+            </span>
+            <span class="nombre">{caso.nombre}</span>
+          </strong>
+          <span class="data">
+            {quienLoDice(caso)}
+            {caso.negado && '. La entidad lo niega'}
+          </span>
+          <span class="sello">No verificada</span>
+        </a>
+      ))}
+    </div>
+    <a class="mas" href="/no-verificadas/">
+      Ver las {casos.length} no verificadas, con sus fuentes <Icon name="arrow" size={17} />
+    </a>
+    <p class="note">
+      Los anuncios de los atacantes los recoge{' '}
+      <Externo href="https://www.ransomware.live/">Ransomware.live</Externo>.{' '}
+      <a href="/criterios/#no-verificadas">Cómo se hace esta lista</a>
+    </p>
+  </section>
+)}

@@ -1,3 +1,4 @@
+import { contiene, palabras } from './busqueda.ts'
 import { riesgos, type Riesgo } from './registro.ts'
 
 const ordenes = ['antiguas', 'mayor-riesgo', 'menor-riesgo'] as const
@@ -86,6 +87,23 @@ export const esCanonica = (url: URL, vista: Vista, filtros: Filtros) => {
     !llevaParametros(url.searchParams) &&
     url.searchParams.get('q') !== ''
   )
+}
+
+interface Buscable {
+  dia: string
+  /** Por lo que se encuentra, ya normalizado. */
+  texto: string
+}
+/** Los casos sin verificar de un año y con esas palabras. De ellos no se sabe el riesgo ni el sector. */
+export function buscarCasos<T extends Buscable>(casos: T[], { q, anio }: Filtros) {
+  const buscadas = palabras(q)
+  return casos.filter(({ dia, texto }) => (!anio || dia.startsWith(anio)) && contiene(texto, buscadas))
+}
+/** Los que se ven debajo de la lista: los cinco últimos o, al buscar, todos los que coinciden. */
+export function casosALaVista<T extends Buscable>(casos: T[], filtros: Filtros) {
+  const { q, anio, riesgo, sector, publicas, reiteradas } = filtros
+  if (riesgo || sector || publicas || reiteradas) return []
+  return q || anio ? buscarCasos(casos, filtros) : casos.slice(0, 5)
 }
 
 /** Recibe la lista de la más reciente a la más antigua: con el mismo riesgo se conserva ese orden. */

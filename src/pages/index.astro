@@ -11,20 +11,24 @@ import Filas from '../components/Filas.astro'
 import Graves from '../components/Graves.astro'
 import Icon from '../components/Icon.astro'
 import Huella from '../components/Huella.astro'
+import NoVerificadas from '../components/NoVerificadas.astro'
 import * as datos from '../data/consultas'
+import { noVerificadas } from '../data/no-verificadas'
 import { slug } from '../data/registro'
 import { marca } from '../data/sitio'
 
 export const prerender = false
 
-const [{ brechas, empresas, revision }, ultimas, graves, anios, sectores, reiteradas] = await Promise.all([
-  datos.totales(),
-  datos.ultimas(10),
-  datos.masGraves(),
-  datos.anios(),
-  datos.sectores(),
-  datos.hayReiteradas(),
-])
+const [{ brechas, empresas, revision }, ultimas, graves, anios, sectores, reiteradas, casos] =
+  await Promise.all([
+    datos.totales(),
+    datos.ultimas(10),
+    datos.masGraves(),
+    datos.anios(),
+    datos.sectores(),
+    datos.hayReiteradas(),
+    noVerificadas(),
+  ])
 ---
 
 <Layout
@@ -42,9 +46,15 @@ const [{ brechas, empresas, revision }, ultimas, graves, anios, sectores, reiter
       <span>Registro público de brechas de seguridad y&nbsp;exposición de datos personales en Guatemala</span>
     </h1>
     <p class="parcial">
-      <strong>No están todas.</strong> Solo recogemos los casos que hemos podido comprobar. Ha habido más: en
-      Guatemala ninguna ley general obliga a avisar de una brecha.{' '}
-      <a href="/criterios/#registro">Cómo los elegimos</a>
+      <strong>No están todas.</strong> En el registro solo entran los casos que hemos podido comprobar.{' '}
+      {casos.length ? (
+        <>
+          Hay <a href="/no-verificadas/">{casos.length} más sin verificar</a>, que anuncian los atacantes o
+          publica la prensa.
+        </>
+      ) : (
+        <a href="/criterios/#registro">Cómo los elegimos</a>
+      )}
     </p>
     <div class="accesos">
       <a class="manifest" href="/mis-empresas/">
@@ -64,7 +74,15 @@ const [{ brechas, empresas, revision }, ultimas, graves, anios, sectores, reiter
   <Graves brechas={graves} />
   <section aria-labelledby="buscar-registro" id="registro">
     <h2 id="buscar-registro" class="sr">Buscar en el registro</h2>
-    <Buscador vista="brechas" {anios} {sectores} {brechas} {empresas} {reiteradas} />
+    <Buscador
+      vista="brechas"
+      {anios}
+      {sectores}
+      {brechas}
+      {empresas}
+      noVerificadas={casos.length}
+      {reiteradas}
+    />
     <div id="resultados">
       <Filas brechas={ultimas} eager={0} />
     </div>
@@ -72,6 +90,7 @@ const [{ brechas, empresas, revision }, ultimas, graves, anios, sectores, reiter
     <a class="todas" href="/brechas/">
       Ver las {brechas} brechas <Icon name="arrow" size={17} />
     </a>
+    <NoVerificadas {casos} />
     <p class="sr" aria-live="polite" id="total"></p>
     <p class="note">
       ¿Falta un caso? <a href="/avisar/">Avísanos</a>. La fecha es el día en que el caso se hizo público.{' '}

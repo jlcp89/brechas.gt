@@ -278,6 +278,11 @@ export async function tarjetas({ dir }) {
       'Con sus textos oficiales',
     ),
     resumen('/ataques/', 'Ciberataques confirmados en Guatemala', 'Con sus fuentes oficiales'),
+    resumen(
+      '/no-verificadas/',
+      'Brechas no verificadas en Guatemala',
+      'Según los atacantes y la prensa',
+    ),
     resumen('/avisar/', 'Avisar de una brecha de seguridad', 'Formulario cifrado'),
     resumen('/criterios/', 'Cómo verificamos las brechas de seguridad', 'Criterios y privacidad'),
     resumen('/aviso-legal/', 'Aviso legal', 'Titular y condiciones'),
