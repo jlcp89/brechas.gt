@@ -91,6 +91,7 @@ describe('mapas del sitio', () => {
     const html =
       '<h1 class="t">Ciberataque a un <em>banco</em></h1><time class="f" datetime="2026-03-03T10:00">'
     expect(leerNota(html)).toEqual({ titulo: 'Ciberataque a un banco', dia: '2026-03-03' })
+    expect(leerNota(html.replace('datetime', 'dateTime'))?.dia).toBe('2026-03-03')
     expect(leerNota('<h1>Sin fecha</h1>')).toBeUndefined()
   })
 })

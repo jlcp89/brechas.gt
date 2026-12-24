@@ -222,6 +222,26 @@ describe('un turno', () => {
     ])
   })
 
+  test('una noticia suelta entra con su título y su día; si deja de estar, se conserva', async () => {
+    const [suelta] = origenes.find(({ sueltas }) => sueltas)!.urls
+    soloFalta(suelta)
+    const html =
+      '<h1><span>Posible filtración de datos de Cemaco</span>: 20.500 pedidos</h1><time dateTime="2026-03-09T11:28">'
+    await recoger(db, pagina(html), inicio)
+    const guardado = () => sqlite.query('SELECT url, dia, titulo, entidades FROM hallazgos').all()
+    const noticia = {
+      url: suelta,
+      dia: '2026-03-09',
+      titulo: 'Posible filtración de datos de Cemaco: 20.500 pedidos',
+      entidades: 'cemaco',
+    }
+    expect(guardado()).toEqual([noticia])
+    sqlite.query('DELETE FROM lecturas WHERE url = ?').run(suelta)
+    await recoger(db, pagina('<html>Ya no está</html>'), tras(1))
+    expect(guardado()).toEqual([noticia])
+    expect(lecturas().find(({ url }) => url === suelta)!.error).toContain('título')
+  })
+
   test('con todo al día, vuelve a clasificar lo que se guardó con otras reglas', async () => {
     soloFalta('ninguna')
     const guardar = sqlite.query(

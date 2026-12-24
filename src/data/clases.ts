@@ -52,7 +52,8 @@ export const palabras = {
   datos: 'datos bases?',
   clave: 'credenciales contrasenas nominas',
   informacion: 'informacion',
-  registro: 'registros? archivos? documentos? expedientes? nomina firmas? pasaportes? licencias? dpi',
+  registro:
+    'registros? archivos? documentos? expedientes? nomina firmas? pasaportes? licencias? dpi pedidos?',
   rasgo:
     'intern[oa]s? institucional institucionales oficial oficiales virtual virtuales linea identidad pagos citas gestion consultas? facturacion recaudacion armas empleo tramites notas calificaciones inscripcion inscripciones matriculas? placas multas remisiones planillas becas vacunacion operaciones atencion',
   digital: 'digital digitales',

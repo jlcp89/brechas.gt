@@ -90,8 +90,17 @@ const anotar =
   'INSERT INTO lecturas (url, leida, intento, error) VALUES (?, ?, ?, ?) ON CONFLICT (url) DO UPDATE ' +
   'SET leida = coalesce(excluded.leida, leida), intento = excluded.intento, error = excluded.error'
 
+/** Una noticia suelta. Si ya no está, es un fallo del origen: lo guardado se conserva. */
+function leerSuelta(url: string, html: string): Hallazgo[] {
+  const nota = leerNota(html)
+  if (!nota) throw new Error('La noticia no tiene título o fecha')
+  return [{ url, ...nota }]
+}
+
 async function leerTarea(db: Base, pedir: Pedir, { origen, url }: Tarea, momento: string) {
-  const propios = leer(await descargar(pedir, url)).filter((h) => esDe(origen, h))
+  const texto = await descargar(pedir, url)
+  const leidos = origen.sueltas ? leerSuelta(url, texto) : leer(texto)
+  const propios = leidos.filter((h) => esDe(origen, h))
   const completos = await completar(db, pedir, propios)
   const filas = completos
     .filter(({ titulo, dia }) => titulo && esDia(dia))

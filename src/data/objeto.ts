@@ -101,7 +101,8 @@ const lista = `((coma|y|a|en|de|el)* entidad)*`
  */
 const finSeguro = patron(
   `^${lista} ($|punto (${cuando} ${loCuentan}|(${loCuentan}))|coma (conector|(${loCuentan}))` +
-    `|punto que se consta|en el? (${dudas}|rasgo)? internet|(a el|en) venta|por (un|el)? (hackers|grupo|falla|cantidad)` +
+    // «Filtración de datos de Cemaco: 20 mil registros».
+    `|punto cantidad{1,3} ${contenido} $|punto que se consta|en el? (${dudas}|rasgo)? internet|(a el|en) venta|por (un|el)? (hackers|grupo|falla|cantidad)` +
     `|(tras|y|coma|punto) [^coma punto]{0,4} (ataque|atacan|atacado))`,
 )
 /** «Hackers encriptan datos del IGSS y piden rescate». */

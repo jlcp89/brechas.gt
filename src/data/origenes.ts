@@ -8,6 +8,8 @@ export interface Origen {
   /** De quién son sus noticias: solo se guarda lo que enlaza a este dominio. */
   dominio: string
   urls: string[]
+  /** Las direcciones son de noticias sueltas, señaladas por una persona: no hay ningún canal donde salgan. */
+  sueltas?: true
   /** Páginas con lo publicado antes. Se leen una sola vez. */
   historial?: string[]
   /** Horas entre una lectura y la siguiente. */
@@ -112,6 +114,15 @@ export const origenes: Origen[] = [
     nombre: 'Con Criterio',
     dominio: 'concriterio.gt',
     urls: ['https://concriterio.gt/feed/'],
+    cada: 24,
+  },
+  // Vigila foros de atacantes. No tiene canal y su mapa del sitio no trae todos los artículos.
+  {
+    id: 'darknetsearch',
+    nombre: 'DarknetSearch',
+    dominio: 'darknetsearch.com',
+    urls: ['https://darknetsearch.com/knowledge/news/es/filtracion-datos-anfora/'],
+    sueltas: true,
     cada: 24,
   },
 ]

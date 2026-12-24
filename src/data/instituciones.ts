@@ -115,6 +115,7 @@ const privadas: Fila[] = [
   ['gyt', 'Banco G&T Continental', 'g&t|gyt|g&t continental|banco g&t|banco g&t continental', 'gtc.com.gt'],
   ['interbanco', 'Banco Internacional (Interbanco)', 'interbanco', 'interbanco.com.gt'],
   ['promerica', 'Banco Promerica', 'promerica|banco promerica', 'bancopromerica.com.gt'],
+  ['anfora', 'Anfora', 'anfora', 'anfora.com.gt'],
   ['campero', 'Pollo Campero', 'pollo campero', 'campero.com'],
   ['progreso', 'Cementos Progreso', 'cementos progreso', 'cempro.com'],
   ['unisuper', 'Unisuper (supermercados La Torre)', 'unisuper|supermercados la torre', 'supermercadoslatorre.com'],

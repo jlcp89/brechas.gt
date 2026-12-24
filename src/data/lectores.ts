@@ -123,10 +123,10 @@ const leerMapa = (texto: string) =>
     return noticia(trozo, direccion, ['loc', 'lastmod']).map((h) => ({ ...h, provisional: true }))
   })
 
-/** El título y el día de una noticia, para los mapas que solo dan la dirección. */
+/** El título y el día de una noticia, para cuando solo se sabe la dirección. */
 export function leerNota(html: string): Pick<Hallazgo, 'titulo' | 'dia'> | undefined {
   const titulo = campo(html, 'h1')
-  const dia = html.match(/<time [^>]*datetime="(20\d\d-\d\d-\d\d)/)?.[1]
+  const dia = html.match(/<time [^>]*datetime="(20\d\d-\d\d-\d\d)/i)?.[1]
   return titulo && dia ? { titulo, dia } : undefined
 }
 

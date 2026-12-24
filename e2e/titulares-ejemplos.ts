@@ -93,6 +93,8 @@ export const atacadas: [titular: string, ids: string][] = [
   ['HACKEAN LA SAT EN PLENA TEMPORADA', 'sat'],
   ['Ministerio de Trabajo y Previsión Social confirma hackeo a sus sistemas', 'mintrab'],
   ['Hackean Covial', 'covial'],
+  ['Posible filtración de datos de Cemaco: 20.500 pedidos', 'cemaco'],
+  ['Filtración de datos de Cemaco: 20 mil registros', 'cemaco'],
 ]
 
 /** Lo niegan, lo recuerdan o hablan de un ataque sin decir a quién. Acompañan a otra noticia; solos, nada. */

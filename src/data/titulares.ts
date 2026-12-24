@@ -18,7 +18,7 @@ import { algoResponde, diceQueNo, esVictima, hablaElla, loConfirma, loCuentaElla
 // devuelve entre paréntesis: puede acompañar a otro titular, pero no abre un caso.
 
 /** Sube al cambiar las reglas o las instituciones: el recolector vuelve a clasificar lo que ya tenía. */
-export const versionReglas = 5
+export const versionReglas = 6
 
 /** Con una de estas, el titular no cuenta un ataque que haya pasado. Que no hubiera daños no lo quita. */
 export const loImpide = (respuestas: Respuesta[]) =>
