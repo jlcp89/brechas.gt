@@ -13,6 +13,8 @@ interface Clase {
   guia?: Dato
   /** Cómo lo dice un titular, en minúsculas y sin tildes. */
   prensa: string
+  /** Otras formas de decirlo que solo se admiten al leer la noticia entera, donde una persona ve la frase. */
+  nota?: string
   /** Cómo lo dice un grupo de atacantes al enumerar lo que tiene, casi siempre en inglés. */
   grupos: string
 }
@@ -49,6 +51,7 @@ export const clases = {
     guia: 'dpi',
     prensa: `${de} de identi(?:dad|ficacion)|documentos(?: personales)? de identi(?:dad|ficacion)(?: personal)?|licencias de conducir|partidas de nacimiento`,
     grupos: `ids?(?: cards?| ${cosas})?|identity(?: cards?| ${cosas})?|driv(?:er'?s?'?|ing) licen[cs]es?|dls|ssns?|social security numbers?|birth certificates?`,
+    nota: 'documentos de identidad',
   },
   bancarios: {
     nombre: 'datos bancarios',
@@ -57,6 +60,7 @@ export const clases = {
     // «Hackeo a cuentas bancarias» suele ser un robo de dinero, y la SAT también da estados de cuenta.
     prensa: `${sonDatos('bancari[oa]s?')}|(?<!(?:hackeo|ataque) (?:a|en) (?:las )?)cuentas bancarias|numeros de cuentas?(?: bancarias?)?|estados de cuentas? bancari[oa]s?`,
     grupos: `bank(?:ing)? (?:accounts?(?: ${cosas}| numbers?)?|${cosas}|statements?)`,
+    nota: 'certificaciones bancarias|informacion bancaria|cuentas de banco',
   },
   dpi: {
     nombre: 'DPI',
@@ -64,6 +68,7 @@ export const clases = {
     guia: 'dpi',
     prensa: '(?:(?:numeros?|copias|datos|fotos|fotografias|imagenes) de(?: los?)? )?(?:dpi|cui)',
     grupos: 'dpi|cui',
+    nota: 'dpis|codigos? unicos? de identificacion',
   },
   pasaportes: {
     nombre: 'pasaportes',
@@ -71,6 +76,21 @@ export const clases = {
     guia: 'dpi',
     prensa: '(?:(?:numeros?|copias|datos|fotos|fotografias|imagenes) de(?: los)? )?pasaportes',
     grupos: `passports?(?: ${cosas}| scans?| copies)?`,
+  },
+  biometricos: {
+    nombre: 'datos biométricos',
+    riesgo: 'Alto',
+    guia: 'dpi',
+    prensa: `${sonDatos('biometric[oa]s?')}|huellas (?:dactilares|digitales)`,
+    grupos: `biometrics?(?: ${cosas})?|fingerprints?`,
+  },
+  civiles: {
+    nombre: 'registros civiles',
+    riesgo: 'Alto',
+    guia: 'dpi',
+    prensa: 'actas de (?:nacimiento|matrimonio|defuncion)|registros civiles',
+    grupos: 'civil (?:registry|records?)|(?:birth|marriage|death) records?',
+    nota: 'registros? de (?:nacimientos?|matrimonios?|defunciones|fallecidos)',
   },
   firmas: {
     nombre: 'firmas electrónicas',
@@ -84,6 +104,7 @@ export const clases = {
     guia: 'contrasena',
     prensa: 'contrasenas?|claves de acceso',
     grupos: '(?:(?:login|user|account|access) )?passwords?',
+    nota: '(?<=usuarios? y (?:sus )?)claves',
   },
   credenciales: {
     nombre: 'credenciales de acceso',
@@ -104,6 +125,7 @@ export const clases = {
     riesgo: 'Medio',
     prensa: sonDatos('personal(?:es)?'),
     grupos: `personal(?:ly identifiable)? ${cosas}|pii`,
+    nota: '(?:documentos|registros) personales|nombres completos',
   },
   contacto: {
     nombre: 'datos de contacto',
@@ -111,6 +133,7 @@ export const clases = {
     guia: 'contacto',
     prensa: `${de} de contacto|numeros? (?:de telefonos?|telefonicos?)`,
     grupos: `contacts?(?: ${cosas}| numbers?)?|(?:tele)?phone numbers?|(?:home |e-?mail )?addresses`,
+    nota: 'telefonos?|numeros telefonicos|direcciones(?! ip)|direccion(?=,| fiscal| de (?:entrega|domicilio))',
   },
   clientes: {
     nombre: 'datos de clientes',
@@ -118,11 +141,24 @@ export const clases = {
     prensa: `${deSus} (?:clientes|cuentahabientes)`,
     grupos: suyos('customers?|clients?'),
   },
+  nit: {
+    nombre: 'NIT',
+    riesgo: 'Medio',
+    prensa: '(?:numeros? de )?nit|numeros? de identificacion tributari[oa]',
+    grupos: 'nit|tax (?:ids?|numbers?)',
+  },
+  compras: {
+    nombre: 'pedidos y compras',
+    riesgo: 'Medio',
+    prensa: '(?:registros?|datos|historial(?:es)?) de (?:pedidos|compras)',
+    grupos: `(?:orders?|purchases?)(?: ${cosas}| history)?`,
+  },
   usuarios: {
     nombre: 'datos de usuarios',
     riesgo: 'Medio',
     prensa: `${deSus} usuari[oa]s`,
     grupos: suyos('users?'),
+    nota: 'nombres? de usuarios?',
   },
   empleados: {
     nombre: 'datos de empleados',
@@ -141,6 +177,7 @@ export const clases = {
     riesgo: 'Medio',
     prensa: sonDatos('financier[oa]s?'),
     grupos: `financ(?:e|es|ial|ials)(?: ${cosas}| statements?| reports?)?|accounting(?: ${cosas})?`,
+    nota: 'balances(?: financieros)?',
   },
   vehiculos: {
     nombre: 'registros de vehículos',
@@ -166,6 +203,7 @@ export const clases = {
     guia: 'contacto',
     prensa: 'correos(?: (?:electronicos|institucionales|internos))?',
     grupos: `e-?mails?(?: ${cosas})?`,
+    nota: 'correos? electronicos?|correo(?=,| y )',
   },
   correspondencia: {
     nombre: 'correspondencia',
@@ -206,6 +244,11 @@ export const datosGuardados = (lista: string | null) => enOrden((lista ?? '').sp
 /** El mayor de los que dan esos datos. Sin saber cuáles son, no se puede estimar. */
 export const riesgoPor = (datos: DatoCaso[]) =>
   riesgos.find((riesgo) => datos.some((dato) => clase(dato).riesgo === riesgo))
+
+/** Los que dan ese riesgo: los más delicados. */
+export const losQueLoDan = (datos: DatoCaso[], riesgo: Riesgo) =>
+  datos.filter((dato) => clase(dato).riesgo === riesgo)
+export const esDato = (id: string): id is DatoCaso => id in clases
 
 /** Las guías que explican qué hacer con esos datos. */
 export const guiasDe = (datos: DatoCaso[]) => [

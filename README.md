@@ -37,7 +37,7 @@ Es una iniciativa independiente, publicada por [d3sarrollo.dev](https://d3sarrol
 
 Cada cinco minutos, una tarea programada lee una dirección. Así pasa al menos una vez al día por [Ransomware.live](https://www.ransomware.live/), que reúne los anuncios de los grupos, y por medios guatemaltecos como la Agencia Guatemalteca de Noticias, La Hora o Prensa Libre. La web dice [qué fuentes lee y cuándo fue la última vez](https://brechasgt.d3sarrollo.dev/no-verificadas/#fuentes).
 
-Nada de eso se publica solo: espera hasta que una persona lo aprueba. Aprobarlo no quiere decir que el ataque esté comprobado.
+Se recoge de forma automática y con aprobación humana: nada se publica solo. Antes de aprobar una noticia se lee entera, para saber qué datos dice que quedaron expuestos. Aprobarlo no quiere decir que el ataque esté comprobado.
 
 Un titular solo abre un caso si dice con claridad a quién atacaron. Quedan fuera los que avisan de una estafa, hablan de otro país o recuerdan un ataque antiguo. Un caso sale de la lista cuando se comprueba y pasa al registro, o cuando el anuncio desaparece de su fuente.
 

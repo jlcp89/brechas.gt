@@ -18,7 +18,9 @@ let memoria: { hora: number; recogido: Recogido } | undefined
 
 /** Solo lo que ha aprobado una persona (`scripts/revisar.mjs`). */
 const sqlHallazgos =
-  'SELECT url, origen, dia, titulo, autor, grupo, dominio, entidades, datos, visto FROM hallazgos ' +
+  'SELECT url, origen, dia, titulo, autor, grupo, dominio, entidades, datos, visto, ' +
+  '(SELECT json_group_object(entidad, datos) FROM notas WHERE notas.url = hallazgos.url) AS notas ' +
+  'FROM hallazgos ' +
   "WHERE decision = 'si' AND (entidades <> '' OR grupo IS NOT NULL)"
 
 /**

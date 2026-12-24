@@ -178,6 +178,9 @@ describe('la página de un caso', () => {
     expect(texto(datos.nextElementSibling!)).toStartWith(
       'Nadie ha comprobado que esos datos hayan salido',
     )
+    expect(texto(datos.nextElementSibling!)).toEndWith(
+      'El riesgo sería muy alto por lo más delicado que se nombra: datos de salud.',
+    )
     expect([...pagina.querySelectorAll('.guias-ficha a')].map((a) => a.getAttribute('href'))).toEqual([
       '/guias/salud/',
       '/guias/telefono/',
@@ -187,10 +190,18 @@ describe('la página de un caso', () => {
     const pagina = await leer(conap)
     expect(texto($('.rating', pagina))).toBe('Riesgo Sin estimar ¿Cómo lo valoramos?')
     expect(texto(apartado(pagina, /Qué datos/).nextElementSibling!)).toBe(
-      'No lo sabemos: el titular no lo dice con claridad. El programa solo lee el titular, y la noticia puede ' +
-        'contar más: está en las fuentes.',
+      'Leímos entero lo que publicó la AGN y no dice qué datos serían.',
     )
     expect(pagina.querySelector('.guias-ficha')).toBeNull()
+  })
+  test('dice que se recoge solo y con aprobación humana, y nunca que no se ha leído la noticia', async () => {
+    for (const pagina of [await leer(zapateria), await leer(conap), await delServidor('/criterios/')]) {
+      const todo = texto($('main', pagina))
+      expect(todo).toContain('de forma automática y con aprobación humana')
+      expect(todo).not.toMatch(
+        /solo lee el titular|un programa (?:lee|eligió|recoge)|recogió un programa/,
+      )
+    }
   })
   test('cita la fuente en formato APA, con el día en que se leyó', async () => {
     const cita = $('.sources li', await leer(zapateria))

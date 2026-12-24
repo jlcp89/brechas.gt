@@ -16,7 +16,10 @@ export const conap = 'conap-2019-03-03'
 export function inventarCasos() {
   const base = new Database(baseLocal()!)
   base.exec('PRAGMA busy_timeout = 5000')
-  const limpiar = () => base.query("DELETE FROM hallazgos WHERE url LIKE '%' || ?").run(marca)
+  const limpiar = () => {
+    for (const tabla of ['hallazgos', 'notas'])
+      base.query(`DELETE FROM ${tabla} WHERE url LIKE '%' || ?`).run(marca)
+  }
   const insertar = (fila: Record<string, string | number | null>) =>
     base
       .query(`INSERT INTO hallazgos (${Object.keys(fila)}) VALUES (${Object.keys(fila).map(() => '?')})`)
@@ -50,6 +53,9 @@ export function inventarCasos() {
     titulo: 'Alertan de hackeo al Conap (inventado)',
     entidades: 'conap',
   })
+  base
+    .query("INSERT INTO notas VALUES (?, 'conap', '', '2026-12-21')")
+    .run('https://agn.gt/alerta' + marca)
   afterAll(() => {
     limpiar()
     base.close()

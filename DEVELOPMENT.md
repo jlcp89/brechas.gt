@@ -135,6 +135,7 @@ Los textos de `/estandares/` y de «Qué te protege hoy en Guatemala» están en
 - `lectores.ts`: convierte un canal RSS, un mapa del sitio o la lista de Ransomware.live en hallazgos. De los anuncios, deja fuera los que [no se ve que sean de Guatemala](#de-qué-país-es-un-anuncio).
 - `instituciones.ts`: las entidades que se reconocen y los nombres que les da la prensa.
 - `titulares.ts`: decide, por las palabras del titular, [a quién atacaron](#cómo-se-lee-un-titular), con `objeto.ts`, `sujeto.ts`, `reservas.ts`, `respuestas.ts` y `descartes.ts`.
+- `cuerpo.ts` y `datos-nota.ts`: al revisar, leen la noticia entera y proponen [qué datos se llevaron](#de-dónde-salen-los-datos-afectados-y-el-riesgo).
 - `datos-nombrados.ts`: saca del titular o del anuncio [qué datos se llevaron](#de-dónde-salen-los-datos-afectados-y-el-riesgo).
 - `datos-casos.ts`: la tabla de esos datos, con el riesgo que da cada uno, su guía y cómo lo escriben la prensa y los grupos.
 - `recoger.ts`: un turno de la tarea. Si un origen falla, lo anota, conserva lo que había y sigue con otro.
@@ -155,7 +156,7 @@ bunx cf d1 query <baseDatos> --sql="SELECT url, leida, error FROM lecturas ORDER
 - **Cambiar las reglas o añadir una entidad.** Escribe en `e2e/titulares-ejemplos.ts` el titular que fallaba, cambia [las reglas](#cómo-se-lee-un-titular) o `instituciones.ts` y sube `versionReglas`: el recolector vuelve a clasificar lo que espera una decisión. Lo ya decidido no cambia. En `instituciones.ts`, cada entidad va en la lista de las públicas o en la de las privadas: la página lo dice, así que compruébalo.
 - **Verificar un caso.** [Añade su ficha](#añadir-un-incidente) y saldrá solo de la lista. Se reconoce si la fecha de la ficha está a menos de 60 días de lo publicado. La prensa sigue contando un ataque durante meses: para sus noticias son 180.
 - **Retirar un caso.** `bun run revisar --remoto --retirar <id>` lo quita. Si además no debe volver a proponerse nada de esa entidad en esas semanas, añádelo a `retirados` en `casos.ts`, con su fecha y el motivo, y publica.
-- **Añadir un origen.** Solo sirven los que ofrecen un canal o un mapa del sitio y lo permiten en su `robots.txt` y en sus condiciones. Google Noticias, por ejemplo, no lo permite.
+- **Añadir un origen.** Pon en `cuerpo` la clase del elemento que lleva el texto de sus noticias: sin ella no se pueden leer ni aprobar. Solo sirven los que ofrecen un canal o un mapa del sitio y lo permiten en su `robots.txt` y en sus condiciones. Google Noticias, por ejemplo, no lo permite.
 - **Añadir una noticia suelta.** Si quien la publica no tiene canal, pon la dirección del artículo en `urls` de un origen con `sueltas: true`, como DarknetSearch. El título y la fecha se leen de la página, y el caso espera una decisión como los demás.
 - **Un origen que no responde.** Si lleva más de tres días así, la página lo dice y `bun run verificar <dirección>` avisa.
 - **Ransomware.live** es gratuito para proyectos no comerciales. Pide un enlace en cada página que use sus datos y no consultarlo más de una vez cada 30 minutos. No permite volver a distribuirlos en un archivo, un canal o una API: por eso estos casos no están en las descargas, el RSS ni el MCP.
@@ -170,10 +171,14 @@ bun run revisar --remoto                                    # lo que espera, con
 bun run revisar --remoto --aprobar sat-2026-05-01:3fa9c1    # o --rechazar
 bun run revisar --remoto --publicados                       # lo que se ve en el sitio
 bun run revisar --remoto --retirar sat-2026-05-01
+bun run revisar --remoto --repasar                          # vuelve a leer también las noticias ya publicadas
+# Otros datos que los propuestos. Hay que aprobar el caso en la misma orden:
+bun run revisar --remoto --aprobar sat-2026-05-01:3fa9c1 --datos sat-2026-05-01:3fa9c1=dpi,contacto
 ```
 
 - Se aprueban fuentes, no solo casos: otra noticia sobre un caso ya publicado también espera. Si una noticia nombra a dos entidades, la decisión vale para las dos.
-- El código cambia si cambian las fuentes pendientes. Así no se aprueba nada que no se haya visto.
+- Una noticia que no se puede leer entera no se puede aprobar.
+- El código cambia si cambian las fuentes pendientes o los datos que se proponen. Así no se aprueba nada que no se haya visto.
 - Si el origen cambia el título, la fecha, la firma o los datos de algo aprobado, deja de verse y vuelve a esperar.
 - Aprobar no es verificar: el caso sigue diciendo que nadie lo ha comprobado.
 - Sin `--remoto` se usa la base local.
@@ -204,11 +209,12 @@ Las reglas se escriben con los nombres de las clases, como `patron('(robo|fuga) 
 
 La lista tiene las mismas columnas que la del registro, pero nadie comprueba lo que pone. Por eso solo dice lo que nombra la fuente y, ante la duda, «Sin detallar» y «Sin estimar».
 
-- **En una noticia** se leen del titular al mostrar el caso, y solo de los que abren uno. La frase tiene que decir que se los llevaron («roban», «filtran», «habría expuesto»…) y de quién eran: «roban datos personales de la SAT». No cuenta lo que se niega, se teme o se aconseja, ni un servicio que se interrumpe.
+- **En una noticia** se lee el texto entero al revisarla, en Node: el Worker no tiene tiempo para una página de 700 KB. Cada dato se enseña con la frase que lo nombra. `+` es una propuesta: la frase dice que se lo llevaron de esa entidad. `?` está en duda: se niega, se teme, se aconseja o es de otra. Lo que aprueba una persona se guarda en la tabla `notas`, solo con las claves de los datos y el día, y manda sobre el titular. No se puede añadir un dato que la noticia no nombre.
+- **En el titular** se leen también, para proponerlos. La frase tiene que decir que se los llevaron («roban», «filtran», «habría expuesto»…) y de quién eran: «roban datos personales de la SAT». No cuenta lo que se niega, se teme o se aconseja, ni un servicio que se interrumpe.
 - **En un anuncio** se leen al recogerlo, de la lista que da el grupo detrás de una frase como `Leaked data:`. En la columna `datos` de `hallazgos` solo se guardan sus claves (`salud,contacto`), nunca el mensaje. Lo que Ransomware.live escribe con una IA no se lee.
 - **El riesgo** es el del dato más delicado, con los niveles de `/criterios/#riesgo`. Lo que no son datos de personas no da ninguno: un registro sanitario es el permiso de un producto.
 
-Para reconocer otro dato o corregir uno, cambia la tabla de `datos-casos.ts` y escribe el ejemplo en `e2e/datos-casos.test.ts`, también con los parecidos que no deben entrar. Los de las noticias cambian al publicar. Los de los anuncios, en la siguiente lectura de Ransomware.live.
+Para reconocer otro dato o corregir uno, cambia la tabla de `datos-casos.ts` y escribe el ejemplo en `e2e/datos-casos.test.ts` o en `e2e/nota.test.ts`, también con los parecidos que no deben entrar. Lo que va en `nota` solo se busca al leer la noticia entera. Los de las noticias cambian con `--repasar`. Los de los anuncios, en la siguiente lectura de Ransomware.live.
 
 ## Avisos privados
 

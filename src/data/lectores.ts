@@ -29,7 +29,7 @@ function descodificar(_: string, hex?: string, decimal?: string, nombre?: string
   return codigo <= 0x10ffff ? String.fromCodePoint(codigo) : ''
 }
 /** Texto en una línea, sin etiquetas ni caracteres invisibles, que podrían ocultar parte de él. */
-const limpio = (texto: string) =>
+export const textoLimpio = (texto: string) =>
   texto
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));/gi, descodificar)
@@ -37,7 +37,8 @@ const limpio = (texto: string) =>
     .replace(/\p{C}/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 300)
+/** Un título o una firma: ninguno de verdad es más largo. */
+const limpio = (texto: string) => textoLimpio(texto).slice(0, 300)
 
 /** Los trozos entre dos marcas. Los archivos pasan de 200 KB: buscar así cuesta menos que con una expresión. */
 function* trozos(texto: string, abre: string, cierra: string) {

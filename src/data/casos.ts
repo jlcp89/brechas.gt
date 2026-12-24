@@ -26,6 +26,8 @@ export interface Fila {
   entidades: string
   /** Los que da `datosEnAnuncio`, separados por comas. Las noticias no los tienen. */
   datos: string | null
+  /** Lo aprobado al leer la noticia entera, de la tabla `notas`: `{"sat":"dpi,contacto"}`. */
+  notas?: string | null
   visto: string
 }
 
@@ -47,7 +49,9 @@ export interface Caso {
   respuesta: string | null
   /** Los datos que se habrían llevado, si los nombra alguna fuente. */
   datos: DatoCaso[]
-  /** Los que nombra cada una: «el grupo Krybit», «el titular de La Hora». */
+  /** Se han leído enteras las noticias que lo cuentan. */
+  leidas: boolean
+  /** Los que nombra cada una: «el grupo Krybit», «La Hora». */
   segun: { quien: string; datos: DatoCaso[] }[]
   /** El que tendría si fuera cierto. Falta si no se sabe qué datos son. */
   riesgo?: Riesgo
@@ -148,16 +152,27 @@ function partir(dichos: Dicho[]) {
 }
 
 const medioDe = (origen: string) => origenDe(origen)?.corto ?? origenDe(origen)?.nombre ?? origen
+/** Lo que se aprobó de una noticia para esa entidad. Falta si nadie la ha leído entera. */
+const enSuNota = ({ notas }: Fila, clave: string): string | undefined =>
+  notas ? (JSON.parse(notas) as Record<string, string>)[clave] : undefined
 /** Los datos que cada fuente dice que se llevaron. Lo que solo recuerda el caso no cuenta. */
 function quienNombraDatos(clave: string, dichos: Dicho[]): Caso['segun'] {
   const porFuente = new Map<string, DatoCaso[]>()
   for (const { fila, abre } of dichos) {
+    if (!fila.grupo && !abre) continue
+    const nota = enSuNota(fila, clave)
+    // Lo aprobado manda sobre el titular: quien lo aprobó leyó las dos cosas.
     const datos = fila.grupo
       ? datosGuardados(fila.datos)
-      : abre
+      : nota === undefined
         ? datosEnTitular(fila.titulo, clave)
-        : []
-    const quien = fila.grupo ? 'el grupo ' + fila.grupo : 'el titular de ' + medioDe(fila.origen)
+        : datosGuardados(nota)
+    const medio = medioDe(fila.origen)
+    const quien = fila.grupo
+      ? 'el grupo ' + fila.grupo
+      : nota === undefined
+        ? 'el titular de ' + medio
+        : medio
     if (datos.length) porFuente.set(quien, enOrden([...(porFuente.get(quien) ?? []), ...datos]))
   }
   return [...porFuente].map(([quien, datos]) => ({ quien, datos }))
@@ -186,6 +201,9 @@ function formar(clave: string, { desde, dichos }: Parte): Caso {
     medios,
     respuesta: respuestaA(dichos),
     datos,
+    leidas: dichos.every(
+      ({ abre, fila }) => !abre || !!fila.grupo || enSuNota(fila, clave) !== undefined,
+    ),
     segun,
     riesgo: riesgoPor(datos),
     texto: normalizar([nombre, clave, ...grupos, nombrarDatos(datos)].join(' ')),

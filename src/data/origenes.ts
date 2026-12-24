@@ -10,6 +10,8 @@ export interface Origen {
   urls: string[]
   /** Las direcciones son de noticias sueltas, señaladas por una persona: no hay ningún canal donde salgan. */
   sueltas?: true
+  /** La clase del elemento que lleva el texto de sus noticias, para leerlas enteras. Los anuncios no la tienen. */
+  cuerpo?: string
   /** Páginas con lo publicado antes. Se leen una sola vez. */
   historial?: string[]
   /** Horas entre una lectura y la siguiente. */
@@ -48,6 +50,7 @@ export const origenes: Origen[] = [
     id: 'lahora',
     nombre: 'La Hora',
     dominio: 'lahora.gt',
+    cuerpo: 'td-post-content',
     urls: temasLaHora.map(([tema]) => canalLaHora(tema)),
     historial: temasLaHora.flatMap(([tema, paginas]) =>
       Array.from({ length: paginas - 1 }, (_, i) => `${canalLaHora(tema)}?paged=${i + 2}`),
@@ -58,6 +61,7 @@ export const origenes: Origen[] = [
     id: 'prensalibre',
     nombre: 'Prensa Libre',
     dominio: 'prensalibre.com',
+    cuerpo: 'ux-note-content',
     urls: ['https://www.prensalibre.com/news-sitemap.xml'],
     historial: ['ciberataque', 'hackeo', 'vulneración cibernética'].map(buscar),
     cada: 12,
@@ -67,6 +71,7 @@ export const origenes: Origen[] = [
     nombre: 'Agencia Guatemalteca de Noticias',
     corto: 'la AGN',
     dominio: 'agn.gt',
+    cuerpo: 'post-content',
     urls: ['https://agn.gt/sitemap.xml'],
     cada: 12,
   },
@@ -74,6 +79,7 @@ export const origenes: Origen[] = [
     id: 'emisoras',
     nombre: 'Emisoras Unidas',
     dominio: 'emisorasunidas.com',
+    cuerpo: 'post-body',
     urls: ['https://emisorasunidas.com/sitemap/news-sitemap.xml'],
     cada: 12,
   },
@@ -82,6 +88,7 @@ export const origenes: Origen[] = [
     id: 'vectorcritico',
     nombre: 'Vector Crítico',
     dominio: 'vectorcritico.com',
+    cuerpo: 'gh-content',
     urls: ['https://vectorcritico.com/sitemap-posts.xml'],
     cada: 12,
   },
@@ -89,6 +96,7 @@ export const origenes: Origen[] = [
     id: 'publinews',
     nombre: 'Publinews',
     dominio: 'publinews.gt',
+    cuerpo: 'b-article-body',
     urls: ['https://www.publinews.gt/arc/outboundfeeds/rss/?outputType=xml'],
     cada: 24,
   },
@@ -96,6 +104,7 @@ export const origenes: Origen[] = [
     id: 'crn',
     nombre: 'CRN Noticias',
     dominio: 'crnnoticias.com',
+    cuerpo: 'content-inner',
     urls: [
       'https://crnnoticias.com/?s=ciberataque&feed=rss2',
       'https://crnnoticias.com/?s=hackeo&feed=rss2',
@@ -106,6 +115,7 @@ export const origenes: Origen[] = [
     id: 'comunitaria',
     nombre: 'Prensa Comunitaria',
     dominio: 'prensacomunitaria.org',
+    cuerpo: 'elementor-widget-theme-post-content',
     urls: ['https://prensacomunitaria.org/feed/'],
     cada: 24,
   },
@@ -113,6 +123,7 @@ export const origenes: Origen[] = [
     id: 'concriterio',
     nombre: 'Con Criterio',
     dominio: 'concriterio.gt',
+    cuerpo: 'et_pb_post_content',
     urls: ['https://concriterio.gt/feed/'],
     cada: 24,
   },
@@ -121,6 +132,7 @@ export const origenes: Origen[] = [
     id: 'darknetsearch',
     nombre: 'DarknetSearch',
     dominio: 'darknetsearch.com',
+    cuerpo: 'article-body',
     urls: ['https://darknetsearch.com/knowledge/news/es/filtracion-datos-anfora/'],
     sueltas: true,
     cada: 24,

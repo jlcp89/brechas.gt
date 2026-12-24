@@ -14,7 +14,8 @@ export interface Base {
 export type Pedir = (url: string, opciones?: RequestInit) => Promise<Response>
 
 const maximo = 3_000_000
-async function descargar(pedir: Pedir, url: string) {
+/** El texto de una dirección, si responde y no es enorme. */
+export async function descargar(pedir: Pedir, url: string) {
   const res = await pedir(url, {
     headers: { 'User-Agent': 'Mozilla/5.0 (compatible; lector-rss/1.0)' },
     signal: AbortSignal.timeout(20_000),

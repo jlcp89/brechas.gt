@@ -11,9 +11,9 @@ import Referencias from '../../components/Referencias.astro'
 import Riesgo from '../../components/Riesgo.astro'
 import { casoDe, entidadDe, quienLoDice, rutaCaso, tituloCaso } from '../../data/casos'
 import { empresas } from '../../data/consultas'
-import { guiasDe, nombrarDatos } from '../../data/datos-casos'
+import { guiasDe, losQueLoDan, nombrarDatos } from '../../data/datos-casos'
 import { datosConGuia } from '../../data/guias'
-import { deEntidad } from '../../data/nombres'
+import { deEntidad, enumerar } from '../../data/nombres'
 import { leerRecogido } from '../../data/no-verificadas'
 import { fecha } from '../../data/registro'
 
@@ -30,8 +30,13 @@ if (!caso) {
   return registrada ? Astro.redirect(`/empresa/${registrada.id}/`) : new Response(null, { status: 404 })
 }
 if (caso.id !== id) return Astro.redirect(rutaCaso(caso.id))
-const { nombre, entidad, registrada, dia, grupos, medios, respuesta, fuentes, tipo, segun, riesgo } = caso
+const { nombre, entidad, registrada, dia, grupos, medios, respuesta, fuentes, tipo, segun, riesgo, leidas } = caso
 const guias = guiasDe(caso.datos)
+const sinDatos = !medios.length
+  ? 'El anuncio no dice qué datos serían.'
+  : leidas
+    ? `Leímos entero lo que ${medios.length > 1 ? 'publicaron' : 'publicó'} ${enumerar(medios)} y no dice qué datos serían.`
+    : 'Todavía no sabemos qué datos serían.'
 const titulo = tituloCaso(caso)
 const historial = registrada ? `/empresa/${entidad}/` : undefined
 const Entidad = historial ? 'a' : 'span'
@@ -73,7 +78,7 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300')
       Eso no prueba que haya habido un ataque.{' '}
       {grupos.length > 0
         ? 'Nadie lo ha comprobado, y los atacantes a veces mienten para cobrar un rescate. No enlazamos a sus páginas.'
-        : 'Nadie lo ha comprobado. Un programa eligió la noticia por su titular y una persona aprobó publicarla, pero pueden haberse equivocado.'}
+        : 'Nadie lo ha comprobado. La noticia se eligió de forma automática y con aprobación humana, y puede haber errores.'}
     </p>
     <h2>Qué datos pudieron quedar expuestos</h2>
     {segun.map(({ quien, datos }) => (
@@ -84,8 +89,8 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300')
     <p>
       {segun.length > 0
         ? 'Nadie ha comprobado que esos datos hayan salido, ni que sean de la entidad.'
-        : `No lo sabemos: ${medios.length ? 'el titular' : 'el anuncio'} no lo dice con claridad.`}
-      {medios.length > 0 && ' El programa solo lee el titular, y la noticia puede contar más: está en las fuentes.'}
+        : sinDatos}
+      {riesgo && ` El riesgo sería ${riesgo.toLowerCase()} por lo más delicado que se nombra: ${nombrarDatos(losQueLoDan(caso.datos, riesgo))}.`}
     </p>
     {respuesta && (
       <>
@@ -117,7 +122,7 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300')
       </a>
     )}
     <p class="note">
-      Este caso lo recogió un programa y una persona aprobó publicarlo, sin comprobar si es cierto. Si es tu entidad o ves un error,{' '}
+      Este caso se recogió de forma automática y con aprobación humana, sin comprobar si es cierto. Si es tu entidad o ves un error,{' '}
       <a href={`/avisar/#caso=${id}`}>pide una corrección</a>.{' '}
       <a href="/aviso-legal/#correcciones">Cómo las atendemos</a>
     </p>
