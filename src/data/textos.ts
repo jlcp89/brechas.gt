@@ -1,34 +1,38 @@
+import { limites } from './marca.ts'
+import { deEntidad } from './nombres.ts'
 import { fecha, riesgos, type Brecha, type Resumen } from './registro.ts'
-
-/** Google puede recortar los títulos y las descripciones más largos. */
-export const limites = { titulo: 65, descripcion: 165 }
-const marca = ' · brechas.es'
+import { idioma } from './sitio.ts'
 
 /** La primera opción que cabe. Van de la más completa a la más corta. */
 const elegir = (maximo: number, ...opciones: string[]) =>
   opciones.find((texto) => texto.length <= maximo) ?? opciones.at(-1)!
 
-/** Añade el nombre de la web solo si cabe: Google ya lo muestra encima del título. */
-export const conMarca = (titulo: string) => elegir(limites.titulo, titulo + marca, titulo)
-
-const mesAnio = /* @__PURE__ */ new Intl.DateTimeFormat('es-ES', {
+export const mesAnio = /* @__PURE__ */ new Intl.DateTimeFormat(idioma, {
   timeZone: 'UTC',
   month: 'long',
   year: 'numeric',
 })
 
-export function tituloBrecha({ nombre, fecha, resumen }: Pick<Resumen, 'nombre' | 'fecha' | 'resumen'>) {
+/** Resumen de las fichas en las que no consta que se expusieran datos personales. */
+export const sinConfirmar = 'Sin datos personales confirmados'
+
+export function tituloBrecha(b: Pick<Resumen, 'nombre' | 'fecha' | 'resumen' | 'titulo'>) {
+  const { nombre, fecha, resumen, titulo } = b
   const anio = fecha.slice(0, 4)
-  const conAnio = `Brecha de ${nombre} (${anio}) · ${resumen}`
+  // «Brecha de…» daría por hecho lo que el titular solo atribuye a la entidad.
+  if (/atribuid/.test(titulo)) return elegir(limites.titulo, `${titulo} (${anio})`, titulo)
+  const entidad = deEntidad(nombre)
+  const conAnio = `Brecha ${entidad} (${anio}) · ${resumen}`
   if (conAnio.length <= limites.titulo) return conAnio
-  const sinAnio = `Brecha de ${nombre} · ${resumen}`
+  const sinAnio = `Brecha ${entidad} · ${resumen}`
   if (sinAnio.length <= limites.titulo) return sinAnio
   const mes = mesAnio.format(new Date(fecha))
   return elegir(
     limites.titulo,
-    `Brecha de datos de ${nombre} (${mes})`,
-    `Brecha de ${nombre} (${mes})`,
-    `Brecha de ${nombre} (${anio})`,
+    // Sin datos confirmados, «brecha de datos» afirmaría lo que la ficha niega.
+    ...(resumen === sinConfirmar ? [] : [`Brecha de datos ${entidad} (${mes})`]),
+    `Brecha ${entidad} (${mes})`,
+    `Brecha ${entidad} (${anio})`,
     `${nombre} (${anio})`,
   )
 }
@@ -47,24 +51,36 @@ function frases(texto: string, minimo: number) {
 }
 
 /** Los hechos completos o, si no caben, sus primeras frases, con el titular delante si hay sitio. */
-export function descripcionBrecha({ hechos, titulo }: Pick<Brecha, 'hechos' | 'titulo'>) {
+export function descripcionBrecha({
+  hechos,
+  titulo,
+  resumen,
+}: Pick<Brecha, 'hechos' | 'titulo' | 'resumen'>) {
   if (hechos.length <= limites.descripcion) return hechos
   return (
     frases(`${titulo}. ${hechos}`, titulo.length + 2) ??
     frases(hechos, 80) ??
-    `${titulo}. Consulta los datos afectados, la respuesta de la entidad y qué puedes hacer.`
+    `${titulo}. Consulta ${resumen === sinConfirmar ? 'qué se sabe' : 'los datos afectados'}, la respuesta de la entidad y qué puedes hacer.`
   )
 }
 
-export const tituloEmpresa = (nombre: string) =>
+/** Con la sigla, si la tiene: es como se busca a muchas instituciones. */
+export const tituloEmpresa = (nombre: string, sigla?: string | null) =>
   elegir(
     limites.titulo,
-    `Historial de brechas de seguridad de ${nombre}`,
-    `Brechas de seguridad de ${nombre}`,
+    ...(sigla
+      ? [
+          `Historial de brechas de seguridad ${deEntidad(nombre)} (${sigla})`,
+          `Brechas de seguridad ${deEntidad(nombre)} (${sigla})`,
+          `Brechas ${deEntidad(nombre)} (${sigla})`,
+        ]
+      : []),
+    `Historial de brechas de seguridad ${deEntidad(nombre)}`,
+    `Brechas de seguridad ${deEntidad(nombre)}`,
     `${nombre}: brechas`,
   )
 
-const lista = /* @__PURE__ */ new Intl.ListFormat('es')
+const lista = /* @__PURE__ */ new Intl.ListFormat(idioma)
 
 /** «2 de riesgo alto y 5 de riesgo medio». */
 export const porRiesgo = (casos: Pick<Resumen, 'riesgo'>[]) => {
@@ -76,16 +92,16 @@ export const porRiesgo = (casos: Pick<Resumen, 'riesgo'>[]) => {
   return lista.format(partes)
 }
 
-/** Resumen del historial de una empresa. Los casos van del más reciente al más antiguo. */
+/** Resumen del historial de una entidad. Los casos van del más reciente al más antiguo. */
 export function resumirHistorial(nombre: string, casos: Pick<Resumen, 'fecha' | 'riesgo'>[]) {
   const [ultimo] = casos
   const riesgo = ultimo.riesgo.toLowerCase()
   if (casos.length === 1)
-    return `${nombre} registra 1 brecha documentada, con aviso del ${fecha(ultimo.fecha)} y riesgo estimado ${riesgo}.`
+    return `En el registro hay 1 brecha documentada ${deEntidad(nombre)}, que se hizo pública el ${fecha(ultimo.fecha)}, con riesgo estimado ${riesgo}.`
   const niveles = casos.every((c) => c.riesgo === ultimo.riesgo)
     ? `${casos.length === 2 ? 'ambas' : 'todas'} de riesgo ${riesgo}`
     : porRiesgo(casos)
-  return `${nombre} registra ${casos.length} brechas documentadas entre el ${fecha(casos.at(-1)!.fecha)} y el ${fecha(ultimo.fecha)}: ${niveles}.`
+  return `En el registro hay ${casos.length} brechas documentadas ${deEntidad(nombre)} entre el ${fecha(casos.at(-1)!.fecha)} y el ${fecha(ultimo.fecha)}: ${niveles}.`
 }
 
 export function descripcionEmpresa(
@@ -99,6 +115,6 @@ export function descripcionEmpresa(
     historial + ' Consulta los datos afectados y las fuentes.',
     historial + ' Consulta las fuentes.',
     historial,
-    `${nombre} registra ${casos.length} brechas documentadas, la última del ${fecha(casos[0].fecha)}. Consulta los datos afectados y las fuentes.`,
+    `Brechas documentadas ${deEntidad(nombre)}: ${casos.length}, la última del ${fecha(casos[0].fecha)}. Consulta los datos afectados y las fuentes.`,
   )
 }

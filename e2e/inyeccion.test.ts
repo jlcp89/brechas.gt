@@ -1,5 +1,6 @@
 import { beforeAll, expect, test } from 'bun:test'
-import { $, abrir, delServidor, escribir, hasta } from './navegador'
+import { bytes } from '../src/data/aviso'
+import { $, abrir, delServidor, escribir, hasta, ipNueva } from './navegador'
 
 const ataque = `"'><img src=x onerror=alert(1)><script>alert(1)</script>`
 
@@ -28,13 +29,16 @@ test('la API rechaza lo que no sale del formulario', async () => {
   expect(await enviar(tipo)).toBe(403)
   expect(await enviar({ ...tipo, Origin: 'https://malo.test' })).toBe(403)
   expect(await enviar({ ...origen, 'Content-Type': 'text/html' })).toBe(415)
-  expect(await enviar({ ...origen, ...tipo }, new Uint8Array(10))).toBe(413)
+  expect(await enviar({ ...origen, ...tipo }, new Uint8Array(bytes.minimo - 1))).toBe(413)
   expect(await enviar({ ...origen, ...tipo })).toBe(403)
-  expect(await enviar({ ...origen, ...tipo }, new Uint8Array(9413))).toBe(413)
+  // El aviso más largo que admite el formulario cabe: aquí solo le falta la comprobación.
+  expect(await enviar({ ...origen, ...tipo }, new Uint8Array(bytes.maximo))).toBe(403)
+  expect(await enviar({ ...origen, ...tipo }, new Uint8Array(bytes.maximo + 1))).toBe(413)
   expect((await Bun.fetch(url)).status).toBe(405)
 })
 
 test('un aviso repetido se rechaza aunque traiga una comprobación válida', async () => {
+  const ip = ipNueva()
   const cuerpo = crypto.getRandomValues(new Uint8Array(500))
   const enviar = () =>
     Bun.fetch(process.env.E2E_URL + '/api/aviso', {
@@ -43,6 +47,7 @@ test('un aviso repetido se rechaza aunque traiga una comprobación válida', asy
         Origin: process.env.E2E_URL!,
         'Content-Type': 'application/octet-stream',
         'X-Turnstile': 'XXXX.DUMMY.TOKEN.XXXX',
+        'CF-Connecting-IP': ip,
       },
       body: cuerpo,
     }).then((res) => res.status)

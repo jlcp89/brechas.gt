@@ -6,7 +6,8 @@ import '../../styles/ayuda.css'
 import Externo from '../../components/Externo.astro'
 import Icon from '../../components/Icon.astro'
 import Pregunta from '../../components/Pregunta.astro'
-import { datos, datosConGuia } from '../../data/guias'
+import { datos, datosConGuia, enCuantas } from '../../data/guias'
+import { denunciaMp } from '../../data/guias-textos'
 
 export const prerender = true
 
@@ -14,17 +15,17 @@ const casos = (dato: (typeof datos)[number]) => brechas.filter((b) => b.expuesto
 ---
 
 <Layout
-  title="Qué hacer si se han filtrado tus datos"
-  description="Guías cortas según el dato que se ha filtrado: DNI, IBAN, tarjeta, contraseña, teléfono o salud. Qué hacer hoy, qué vigilar y cómo preguntar a la empresa."
+  title="Qué hacer si se filtraron tus datos"
+  description="Guías cortas según el dato filtrado: DPI, cuenta bancaria, tarjeta, contraseña, teléfono o salud. Qué hacer hoy, qué vigilar y cómo preguntar a la entidad."
 >
   <article>
     <a class="back" href="/">
       <Icon name="back" />
       Portada
     </a>
-    <h1>Qué hacer si se han filtrado tus datos</h1>
+    <h1>Qué hacer si se filtraron tus datos</h1>
     <p>
-      Depende de qué haya salido. Elige el dato y sigue los pasos por orden: los primeros son los más
+      Depende de qué salió. Elige el dato y sigue los pasos por orden: los primeros son los más
       urgentes.
     </p>
     <ul class="lista-guias">
@@ -32,9 +33,7 @@ const casos = (dato: (typeof datos)[number]) => brechas.filter((b) => b.expuesto
         <li>
           <a href={datosConGuia[d].ruta}>
             <strong>{datosConGuia[d].nombre}</strong>
-            <span>
-              Aparece en {casos(d)} {casos(d) === 1 ? 'brecha' : 'brechas'} del registro
-            </span>
+            <span>{enCuantas(casos(d))}</span>
             <Icon name="arrow" />
           </a>
         </li>
@@ -44,26 +43,25 @@ const casos = (dato: (typeof datos)[number]) => brechas.filter((b) => b.expuesto
     <ul>
       <li>
         <strong>Comprueba el aviso.</strong> Los estafadores también envían correos falsos sobre brechas
-        reales. No pulses sus enlaces: entra tú en la web de la empresa o búscala en{' '}
+        reales. No abras sus enlaces: entra tú en la página de la entidad o búscala en{' '}
         <a href="/brechas/">el registro</a>.
       </li>
       <li>
         <strong>Guárdalo.</strong> Sirve como prueba si alguien usa tus datos más adelante.
       </li>
       <li>
-        <strong>No te fíes de las prisas.</strong> Los datos filtrados se siguen usando meses o años
-        después, así que las llamadas y los mensajes falsos pueden llegar más tarde.
+        <strong>Sigue alerta.</strong> Los datos filtrados se usan meses o años después, así que las llamadas
+        y los mensajes falsos pueden llegar mucho más tarde.
       </li>
       <li>
-        <strong>Pide ayuda.</strong> Llama al <a href="tel:017">017</a>, la{' '}
-        <Externo href="https://www.incibe.es/linea-de-ayuda-en-ciberseguridad">
-          línea gratuita de INCIBE
-        </Externo>.
+        <strong>Denuncia si alguien los usa.</strong> Puedes hacerlo{' '}
+        <Externo href={denunciaMp}>por internet en el Ministerio Público</Externo>. Si necesitas ayuda en el
+        momento, llama al <a href="tel:110">110</a> de la PNC.
       </li>
     </ul>
     <Pregunta />
     <a class="history" href="/mis-empresas/">
-      Mira las brechas de las empresas de las que eres cliente <Icon name="arrow" />
+      Mira qué datos tuyos se pueden juntar <Icon name="arrow" />
     </a>
   </article>
 </Layout>

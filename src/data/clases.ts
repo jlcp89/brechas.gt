@@ -1,0 +1,173 @@
+// Las clases en que se reparten las palabras de un titular. Lo que no está aquí es una palabra desconocida, y
+// una de esas entre el ataque y el nombre basta para no creerlo.
+
+/** «supuest[oa]s?» son cuatro palabras; «mexic*», todas las que empiezan así. */
+export const palabras = {
+  // Enlaces.
+  a: 'a al contra',
+  en: 'en',
+  de: 'de del',
+  el: 'el la los las',
+  un: 'un una unos unas',
+  su: 'sus?',
+  lo: 'lo',
+  se: 'se ya tambien',
+  y: 'y e',
+  que: 'que',
+  por: 'por ante sobre con',
+  tras: 'tras luego despues',
+  conector: 'pero aunque mientras durante desde segun',
+  como: 'como si cuando donde asi',
+  para: 'para',
+  no: 'no ni nunca nadie jamas tampoco',
+  sin: 'sin',
+  // Lo que matiza.
+  duda: 'posibles? supuest[oa]s? presunt[oa]s? graves? gran masiv[oa]s? simultane[oa]s? fuertes?',
+  otro: 'nuev[oa]s? otr[oa]s? segund[oa] tercer tercer[oa]',
+  vario: 'vari[oa]s algun[oa]s parte',
+  ningun: 'algun ningun ninguna cualquier tipo',
+  cantidad:
+    'mil miles cientos decenas millon millones mas menos casi dos tres cuatro cinco seis siete ocho',
+  // Lo que se ataca.
+  pagina: 'paginas? sitios?',
+  web: 'web',
+  sistema: 'sistemas?',
+  servidor: 'servidor servidores',
+  portal: 'portal portales',
+  cosa: 'plataformas? red redes sociales infraestructura aplicacion aplicaciones app correos? perfil perfiles equipos? cuenta',
+  servicio: 'servicios?',
+  cuentas: 'cuentas',
+  redes: 'x twitter facebook instagram youtube tiktok whatsapp telegram',
+  datos: 'datos bases?',
+  clave: 'credenciales contrasenas nominas',
+  informacion: 'informacion',
+  registro: 'registros? archivos? documentos? expedientes? nomina firmas? pasaportes? licencias?',
+  rasgo:
+    'financier[oa]s? intern[oa]s? institucional institucionales oficial oficiales virtual virtuales linea identidad pagos citas gestion consultas? facturacion recaudacion armas empleo tramites notas calificaciones inscripcion inscripciones matriculas? placas multas remisiones planillas becas vacunacion operaciones atencion',
+  digital: 'digital digitales',
+  secreto: 'personales confidencial confidenciales sensibles? privad[oa]s? bancari[oa]s? medic[oa]s?',
+  delicado: 'vehiculares sanitari[oa]s? electronic[oa]s?',
+  personal: 'personal',
+  gente:
+    'afiliad[oa]s alumn[oa]s ciudadan[oa]s contribuyentes cuentahabientes emplead[oa]s funcionari[oa]s usuari[oa]s agentes clientes estudiantes menores migrantes pacientes personas policias trabajador[ea]s votantes guatemaltec[oa]s',
+  // El ataque.
+  hackeo: 'hackeo jaqueo ransomware ciberataque ciberincidente',
+  hackeos: 'hackeos jaqueos ciberataques ciberincidentes',
+  golpe: 'ataque',
+  golpes: 'ataques incidentes intrusiones vulneraciones',
+  incidente: 'incidente',
+  vulneracion: 'vulneracion intrusion',
+  amenaza: 'amenaza',
+  robo: 'robo hurto',
+  fuga: 'filtracion fuga secuestro',
+  fugas: 'robos filtraciones fugas brechas',
+  brecha: 'brecha',
+  extraccion: 'extraccion',
+  ilegal: 'ilegal ilicita indebida autorizada',
+  cibernetico: 'cibernetic[oa]s? informatic[oa]s?',
+  ciberseguridad: 'ciberseguridad',
+  seguridad: 'seguridad',
+  ddos: 'ddos denegacion',
+  // También por su nombre los grupos más conocidos, salvo los que son palabras corrientes, como Play.
+  hackers:
+    'hackers? ciberdelincuentes? cibercriminales piratas? atacantes? anonymous guacamaya lockbit alphv blackcat qilin akira medusa rhysida clop dragonforce ransomhub safepay conti avoslocker krybit',
+  grupo: 'grupos?',
+  hackean: 'hackean? hackearon jaquean? jaquearon',
+  hackeado: 'hackead[oa]s? jaquead[oa]s?',
+  roban: 'roban? robaron',
+  filtran: 'filtran? filtraron venden?',
+  vulneran: 'vulneran? vulneraron',
+  expone: 'exponen? expusieron expuso',
+  tumba: 'tumban? tumbaron',
+  accede:
+    'atacan? atacaron atacado extraen? extrajeron extraido acceden? accedieron accedido publican? publicaron publicado difunden? difundieron secuestran? secuestraron',
+  filtrado: 'filtrad[oa]s? robad[oa]s? sustraid[oa]s?',
+  vulnerado: 'vulnerad[oa]s?',
+  expuesto: 'expuest[oa]s?',
+  venta: 'venta',
+  adjudica: 'adjudican? adjudicaron atribuyen? atribuyeron',
+  reivindica: 'reivindican? reivindicaron',
+  podria: 'podrian? pueden? intentan? intentaron quieren buscan amenazan',
+  falla: 'falla fallo error descuido vulnerabilidad',
+  // Quien lo cuenta.
+  confirma:
+    'confirman? confirmo confirmaron reconocen? reconocio reconocieron admiten? admitio admitieron',
+  alerta: 'alertas? alertan alertaron advierten? advirtio advirtieron',
+  detecta: 'detectan? detecto detectaron',
+  investiga:
+    'investigan? verifican? identifican? identifico analizan? revelan? revelo revelaron aseguran? aseguro aseguraron afirman? afirmo anuncian? senalan? senalo',
+  denuncia: 'denuncian? denuncias denuncio denunciaron informan? informo informaron notifican? avisan?',
+  reporta: 'reportan? reporto reportaron reportes?',
+  explica:
+    'evaluan? presentan? presento detallan? detallo aclaran? aclaro aclararon reaccionan? responden? respondio dicen? dijo dijeron atienden? indican? indico explican? explico sostienen? pronuncian? pronuncio pronunciarse',
+  asunto: 'analisis preliminar preliminares investigacion ocurrido sucedido existencia',
+  obliga: 'obligan? obligo',
+  suspende: 'suspenden? suspendio cancelan? cancelo posponen? pospuso',
+  parar: 'suspender cerrar cancelar desconectar apagar interrumpir posponer',
+  consta: 'registran? registraron descubren? descubrieron evidencian sospechan? sabe sabemos',
+  ocurre: 'ocurren? ocurrio',
+  hubo: 'hubo hay haber haya existe existio',
+  niega:
+    'niegan? nego negaron descartan? descarto descartaron desmienten? desmintio desmintieron rechazan? rechazo',
+  // Quien lo sufre.
+  fue: 'fue es era esta ha habria resulta resulto queda quedo',
+  fueron: 'fueron son eran estan han habrian resultaron quedan quedaron',
+  sido: 'sido',
+  sufre: 'sufre sufrio recibe recibio',
+  sufren: 'sufren sufrieron reciben recibieron',
+  sufrido: 'sufrido sufrir recibido',
+  enfrenta: 'enfrentan?',
+  victima: 'victimas? blanco objeto objetivo',
+  golpea:
+    'afectan? afecto golpean? golpeo paralizan? paralizo comprometen? comprometio impactan? alcanzan? interrumpen? interrumpio inhabilitan?',
+  deja: 'dejan? dejo',
+  fuera: 'fuera',
+  acceso: 'acceso',
+  caido: 'afectad[oa]s? suspendid[oa]s? interrumpid[oa]s? caid[oa]s?',
+  restablece: 'restablecen? reanudan? recuperan? normalizan? rehabilitan?',
+  circula: 'circulan? ofrecen? aparecen?',
+  internet: 'internet dark deep foros?',
+  // Lo que lo niega.
+  prueba: 'evidencias? indicios pruebas senales rastros?',
+  falso: 'fals[oa]s? mentira',
+  noticia: 'noticias?',
+  alarma: 'alarma',
+  bulo: 'bulo fake desinformacion desmentido montaje',
+  cierto: 'cierto verdad',
+  integra: 'integr[oa]s? intact[oa]s?',
+  encuentra: 'encuentran? encontro',
+  trata: 'trata trato debe debio',
+  afectacion: 'afectacion afectaciones',
+  intento: 'intentos?',
+  frustra:
+    'frustran? frustro bloquean? bloqueo repelen? repelio neutralizan? evitan? evito impiden? impidio',
+  // Lo que hace dudar del titular.
+  ajeno:
+    'opinion columna editorial simulacros? simula* ejercicio rumor rumores broma inocentes? hackaton aniversario pelicula documental novela videojuego libro cuento ficcion netflix pasaria ocurriria imagina* hipotetic* ladrones asalt* bodegas?',
+  riesgo: 'temor miedo peligro riesgo',
+  estafa:
+    'suplant* estaf* phishing engan* copias? haciendose nombre clon* skimming cajeros? gasolineras?',
+  suplantacion: 'suplantacion',
+  fraude: 'fraude*',
+  consejo: 'evitar* preven* protege* consejos? recom* capacit* taller* cursos? charlas? conferencia*',
+  aumenta: 'aument* crec* increment* suben? subio bajan? diari[oa]s?',
+  bajo: 'bajo',
+  // Lo que habla de otro momento.
+  antiguo:
+    'cumplen? captur* deten* detien* arrest* conden* sentenci* extradit* absuel* juicio ley leyes iniciativa decreto reformas?',
+  hace: 'hace',
+  anos: 'anos? mes meses',
+  dias: 'dias? semanas? hora',
+  atras: 'atras tarde',
+  tiempo:
+    'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre lunes martes miercoles jueves viernes sabado domingo hoy ayer',
+  // Lo que habla de otro sitio. «Rica», «rico» y «unidos» son de Costa Rica, Puerto Rico y Estados Unidos.
+  pais: 'mexic* hondur* costarricens* nicaragu* panam* colombi* ecuad* ecuator* bolivi* argentin* paragua* urugua* venez* dominican* salvador* peru* chile* brasil* espan* estadounidens* rica rico unidos? eeuu cuba belice francia ucrania rusia israel iran corea china taiwan japon alemania italia portugal canada india australia europa',
+  gentilicio:
+    'rus[oa]s? chino chinos chinas ucranian[oa]s? italian[oa]s? australian[oa]s? canadiens* cuban[oa]s? surcorean[oa]s? norcorean[oa]s? europe[oa]s? britanic[oa]s? filipin[oa]s? latin[oa]s? israelis? irani* frances* aleman* japones* portugues*',
+  guatemala: 'guatemala guatemaltec[oa]',
+  nacion: 'republica nacion',
+  embajada: 'embajada',
+  marca: 'sports video music florida miami usa',
+  empresa: 'empresas? entidad entidades institucion instituciones proveedor proveedores',
+}

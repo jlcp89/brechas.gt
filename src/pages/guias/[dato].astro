@@ -3,10 +3,12 @@ import { brechas } from 'virtual:registro-estatico'
 import Layout from '../../components/Layout.astro'
 import '../../styles/articulo.css'
 import '../../styles/ayuda.css'
+import Compartir from '../../components/Compartir.astro'
 import Enlazado from '../../components/Enlazado.astro'
-import Externo from '../../components/Externo.astro'
 import Icon from '../../components/Icon.astro'
 import Pregunta from '../../components/Pregunta.astro'
+import Referencias from '../../components/Referencias.astro'
+import { citadas } from '../../data/citadas'
 import { datos, datosConGuia } from '../../data/guias'
 import { guias, revisionGuias } from '../../data/guias-textos'
 import { fecha } from '../../data/registro'
@@ -48,7 +50,7 @@ const casos = brechas.filter((b) => b.expuestos.includes(dato))
         </li>
       ))}
     </ol>
-    <h2>{guia.usado.titulo}</h2>
+    <h2 id="usado">{guia.usado.titulo}</h2>
     <ul class="pasos">
       {guia.usado.pasos.map(([titulo, texto]) => (
         <li>
@@ -67,19 +69,25 @@ const casos = brechas.filter((b) => b.expuestos.includes(dato))
         </li>
       ))}
     </ul>
-    <Pregunta />
-    <h2>Últimas brechas con este dato</h2>
-    <p>
-      En el registro hay {casos.length} {casos.length === 1 ? 'brecha' : 'brechas'} que pudieron
-      exponerlo. Las más recientes:
-    </p>
-    <ul>
-      {casos.slice(0, 5).map((b) => (
-        <li>
-          <a href={`/brecha/${b.slug}/`}>{b.nombre}</a> · {fecha(b.fecha)}
-        </li>
-      ))}
-    </ul>
+    <Compartir pregunta="¿Le sirve a alguien que conoces?" texto={guia.titulo} ruta={datosConGuia[dato].ruta} />
+    <Pregunta sinFuentes />
+    {casos.length > 0 && (
+      <>
+        <h2 id="casos">Brechas con este dato</h2>
+        <p>
+          {casos.length === 1
+            ? 'En el registro hay 1 brecha que pudo exponerlo:'
+            : `En el registro hay ${casos.length} brechas que pudieron exponerlo, de la más reciente a la más antigua:`}
+        </p>
+        <ul>
+          {casos.map((b) => (
+            <li>
+              <a href={`/brecha/${b.slug}/`}>{b.nombre}</a> · {fecha(b.fecha)}
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
     <h2>Otras guías</h2>
     <ul>
       {datos
@@ -90,17 +98,11 @@ const casos = brechas.filter((b) => b.expuestos.includes(dato))
           </li>
         ))}
     </ul>
-    <h2>Fuentes</h2>
-    <ul class="sources">
-      {guia.fuentes.map(([nombre, url]) => (
-        <li>
-          <Externo href={url}>{nombre}</Externo>
-        </li>
-      ))}
-    </ul>
+    <h2 id="fuentes">Fuentes</h2>
+    <Referencias fuentes={citadas(guia.fuentes)} recuperada={revisionGuias} />
     <p class="note">
       Guía contrastada con sus fuentes el <time datetime={revisionGuias}>{fecha(revisionGuias)}</time>. Es
-      información general, no asesoramiento legal.
+      información general, no asesoría legal.
     </p>
   </article>
 </Layout>

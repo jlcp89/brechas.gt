@@ -1,79 +1,41 @@
 ---
-import '../styles/cifras.css'
-import Barras from './Barras.astro'
-import Claves from './Claves.astro'
-import Columnas from './Columnas.astro'
-import Externo from './Externo.astro'
+import '../styles/contexto.css'
+import Avisos from './Avisos.astro'
 import Icon from './Icon.astro'
-import { portadaAepd } from 'virtual:aepd-portada'
-import { decimal, descargas, numero } from '../data/aepd-formato'
 
-const { mes, mesSolo, year, previo, veces, url, formulario, medios, severidad, notificaciones } = portadaAepd
+const hoy = [
+  [
+    'Ninguna ley general obliga a avisarte',
+    'Guatemala no tiene una ley de protección de datos personales ni una autoridad que la vigile. Quien pierde tus datos puede no decírtelo.',
+  ],
+  [
+    'La ley de ciberseguridad está suspendida',
+    'La Corte de Constitucionalidad la suspendió de forma provisional el 16 de diciembre de 2026, un día antes de que entrara en vigor.',
+  ],
+  [
+    'Ante el Estado sí tienes un derecho',
+    'Puedes pedir a una institución pública los datos que guarda sobre ti. Debe responderte en diez días hábiles.',
+  ],
+]
 ---
 
-<section class="cifras contexto" aria-labelledby="contexto">
-  <h2 id="contexto">El contexto, en cifras</h2>
+<section class="contexto" aria-labelledby="contexto">
+  <h2 id="contexto">Qué te protege hoy en Guatemala</h2>
   <p class="entradilla">
-    {veces > 1 ? (
-      <>
-        De enero a {mesSolo} de {year}, la Agencia Española de Protección de Datos (AEPD) recibió{' '}
-        <strong>
-          {decimal(veces)} veces las notificaciones de todo {previo}
-        </strong>
-        .
-      </>
-    ) : (
-      <>
-        Brechas notificadas a la <strong>Agencia Española de Protección de Datos (AEPD)</strong>.
-      </>
-    )}
+    Poco. Por eso este registro toma como referencia los estándares internacionales, con enlaces a sus páginas
+    oficiales.
   </p>
-  <Claves />
-  <figure class="grafica">
-    <h3>Notificaciones de brechas al mes</h3>
-    <p class="aclaracion">
-      Bajo cada año, su total. {year} llega hasta {mesSolo}.
-    </p>
-    <Columnas
-      serie={notificaciones}
-      etiqueta="Notificaciones de brechas al mes"
-      unidad="notificaciones"
-      formato={numero}
-    />
-    <p class="aclaracion">
-      Cuando falla un proveedor, cada organización afectada puede enviar su propia notificación.{' '}
-      <a href="/estadisticas/#lectura">Cómo leer estos datos</a>
-    </p>
-  </figure>
-  <div class="pareja">
-    <figure class="grafica">
-      <h3>Cómo se producen</h3>
-      <p class="aclaracion">Las cinco vías más citadas en {mes}.</p>
-      <Barras datos={medios} total={formulario} />
-      <p class="aclaracion">
-        Una misma notificación puede indicar varias vías, así que los porcentajes suman más de 100.
-      </p>
-    </figure>
-    <figure class="grafica">
-      <h3>Gravedad para las personas</h3>
-      <p class="aclaracion">Según la organización que notifica.</p>
-      <Barras
-        datos={severidad}
-        total={formulario}
-        clase={(_, i) => (i < 3 ? 'nivel' + i : i === 3 ? 'neutro' : 'desconocido')}
-      />
-    </figure>
-  </div>
-  <a class="mas" href="/estadisticas/">
-    Ver todas las estadísticas <Icon name="arrow" size={17} />
+  <ul class="hoy">
+    {hoy.map(([titulo, texto]) => (
+      <li>
+        <h3>{titulo}</h3>
+        <p>{texto}</p>
+      </li>
+    ))}
+  </ul>
+  <h3 class="piden">Qué piden los estándares cuando hay una brecha</h3>
+  <Avisos cantidad={3} />
+  <a class="mas" href="/estandares/">
+    Ver los estándares y sus páginas oficiales <Icon name="arrow" size={17} />
   </a>
-  <p class="fuente">
-    <Externo href={url}>Fuente: informe de la AEPD de {mes} (PDF)</Externo>
-    <a href={descargas.csv} download>
-      Descargar CSV
-    </a>
-    <a href={descargas.json} download>
-      Descargar JSON
-    </a>
-  </p>
 </section>

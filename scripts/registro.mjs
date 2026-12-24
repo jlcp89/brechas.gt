@@ -1,69 +1,63 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
-import { ejecutarCf } from './cf.mjs'
-import { config, conCuenta } from './config.mjs'
+import { slug } from '../src/data/registro.ts'
 
-const consultas = [
-  'SELECT b.*, e.nombre FROM brechas b JOIN empresas e ON e.id = b.empresa ORDER BY b.fecha DESC, b.rowid DESC',
-  'SELECT id, nombre, sector, ibex35, gran_empresa, publica, participacion_publica, privacidad FROM empresas ORDER BY id',
-  'SELECT empresa, fecha, titulo, url FROM fuentes ORDER BY empresa, fecha, orden',
-  'SELECT id, nombre, descripcion FROM origenes ORDER BY id',
-  'SELECT * FROM sanciones ORDER BY fecha DESC, empresa',
-]
-
-/** Aplica en memoria los archivos SQL de una carpeta, en orden. Quien la abre la cierra. */
-export function aplicarMigraciones(carpeta) {
-  const db = new DatabaseSync(':memory:')
-  for (const archivo of readdirSync(carpeta)
-    .filter((file) => file.endsWith('.sql'))
-    .sort())
-    db.exec(readFileSync(carpeta + '/' + archivo, 'utf8'))
-  return db
+const consultas = {
+  brechas:
+    'SELECT b.*, e.nombre FROM brechas b JOIN empresas e ON e.id = b.empresa ORDER BY b.fecha DESC, b.rowid DESC',
+  // Con todas las columnas que haya: las primeras migraciones aún no tienen las de la referencia.
+  fuentes: 'SELECT * FROM fuentes ORDER BY empresa, fecha, orden',
+  empresas:
+    'SELECT id, nombre, sigla, sector, publica, participacion_publica, privacidad FROM empresas ORDER BY id',
+  cambios: 'SELECT empresa, fecha, dia, motivo FROM cambios ORDER BY empresa, fecha, dia DESC',
 }
+const leer = (db, tabla) => db.prepare(consultas[tabla]).all()
 
-function leerMigraciones(carpeta) {
-  const db = aplicarMigraciones(carpeta)
+/**
+ * Lo que alguien puede haber leído o citado de una ficha: todo menos los días de revisión. De las fuentes
+ * cuenta cuáles son, no cómo se escribe su referencia.
+ */
+const contenido = ({ revision: _, revisar, ...ficha }, fuentes = []) =>
+  JSON.stringify([ficha, !!revisar, fuentes.map((f) => f.url)])
+
+/**
+ * Aplica en memoria las migraciones, en orden, y devuelve el registro que resulta de ellas. Por el camino
+ * anota qué día se publicó cada ficha, cuáles cambiaron después y cuáles se quedaron sin su dirección.
+ */
+export function leerRegistro() {
+  const db = new DatabaseSync(':memory:')
   try {
-    return consultas.map((sql) => db.prepare(sql).all())
+    const altas = new Map()
+    const corregidas = []
+    let anteriores = new Map()
+    const archivos = readdirSync('migrations').filter((nombre) => nombre.endsWith('.sql'))
+    for (const archivo of archivos.sort()) {
+      db.exec(readFileSync('migrations/' + archivo, 'utf8'))
+      const brechas = leer(db, 'brechas')
+      const citadas = Map.groupBy(leer(db, 'fuentes'), slug)
+      const actuales = new Map(brechas.map((b) => [slug(b), contenido(b, citadas.get(slug(b)))]))
+      for (const b of brechas) {
+        const ficha = slug(b)
+        if (!altas.has(ficha)) altas.set(ficha, b.revision)
+        else if (anteriores.get(ficha) !== actuales.get(ficha))
+          corregidas.push({ ficha, fecha: b.revision, archivo })
+      }
+      anteriores = actuales
+    }
+    const brechas = leer(db, 'brechas')
+    const movidas = [...altas.keys()].filter((ficha) => !anteriores.has(ficha))
+    const historial = Map.groupBy(brechas, (b) => b.empresa)
+    return {
+      brechas,
+      empresas: leer(db, 'empresas'),
+      fuentes: leer(db, 'fuentes'),
+      cambios: leer(db, 'cambios'),
+      historial,
+      altas,
+      corregidas,
+      movidas,
+    }
   } finally {
     db.close()
-  }
-}
-
-function leerD1() {
-  const argumentos = ['d1', 'query', config.baseDatos, '--sql=' + consultas.join(';')]
-  const salida = ejecutarCf(argumentos, {
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'inherit'],
-  })
-  const respuestas = JSON.parse(salida)
-  if (respuestas.length !== consultas.length || !respuestas.every((r) => r.success && r.results.length))
-    throw new Error('D1 no ha devuelto el registro completo')
-  return respuestas.map((r) => r.results)
-}
-
-let avisado = false
-
-// Las migraciones no están en el repositorio: sin ellas, como en Workers Builds, se lee la D1 de producción.
-// Sin ninguna de las dos, o con REGISTRO=muestra, se usa la selección de fichas de `muestra/`.
-export function leerRegistro() {
-  const muestra = process.env.REGISTRO === 'muestra' || (!existsSync('migrations') && !conCuenta)
-  const [brechas, empresas, fuentes, origenes, sanciones] = muestra
-    ? leerMigraciones('muestra')
-    : existsSync('migrations')
-      ? leerMigraciones('migrations')
-      : leerD1()
-  if (muestra && !avisado) {
-    avisado = true
-    console.warn(`Registro de muestra: ${brechas.length} fichas de ${empresas.length} entidades`)
-  }
-  return {
-    brechas,
-    empresas,
-    fuentes,
-    origenes,
-    sanciones,
-    historial: Map.groupBy(brechas, (b) => b.empresa),
   }
 }

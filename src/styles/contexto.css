@@ -1,0 +1,129 @@
+/* La protección legal en Guatemala y los estándares internacionales, en la portada y en /estandares/. */
+.contexto {
+  margin-top: 88px;
+  padding-top: 44px;
+  border-top: 1px solid var(--line);
+}
+.contexto h2 {
+  font-size: clamp(30px, 4vw, 40px);
+}
+.entradilla {
+  max-width: 660px;
+  margin-top: 12px;
+  font: 400 19px/1.5 var(--serif);
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+.hoy {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+  margin: 36px 0 0;
+  padding: 28px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.hoy h3,
+.piden {
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+.hoy p {
+  margin-top: 8px;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.piden {
+  margin-top: 44px;
+}
+.avisos {
+  margin: 18px 0 0;
+  border-top: 1px solid var(--line);
+  font: 400 15px/1.5 var(--sans);
+  letter-spacing: -0.015em;
+}
+.avisos div {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr;
+  gap: 6px 28px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.avisos dt {
+  font-weight: 600;
+}
+.avisos dd {
+  margin: 0;
+  text-wrap: pretty;
+}
+.avisos b {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.mas {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  margin-top: 28px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+/* En los artículos la columna es estrecha: cada norma va en su propio bloque. */
+article .avisos div {
+  grid-template-columns: 1fr 1fr;
+}
+article .avisos dt {
+  grid-column: 1 / -1;
+}
+/* Normas de /estandares/, con el enlace a cada texto. */
+article .normas {
+  margin: 20px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+article .normas li {
+  margin: 0;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.normas h3 {
+  font: 600 17px/1.4 var(--sans);
+  letter-spacing: -0.02em;
+}
+.normas small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font: 400 13px/1.4 var(--sans);
+  letter-spacing: -0.01em;
+}
+.normas p {
+  margin-top: 8px;
+  font-size: 17px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+@media (max-width: 760px) {
+  .contexto {
+    margin-top: 60px;
+    padding-top: 34px;
+  }
+  .entradilla {
+    font-size: 18px;
+  }
+  .hoy {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .avisos div,
+  article .avisos div {
+    grid-template-columns: 1fr;
+  }
+}

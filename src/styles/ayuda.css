@@ -1,4 +1,4 @@
-/* Guías, solicitud a la empresa y botones de «Mis empresas». */
+/* Guías, solicitud a la entidad y botones de «Mis entidades». */
 .boton {
   display: inline-flex;
   align-items: center;
@@ -30,6 +30,7 @@
   flex: none;
 }
 .botones,
+.compartir,
 .mia {
   display: flex;
   flex-wrap: wrap;
@@ -37,13 +38,16 @@
   gap: 10px 16px;
   margin-top: 20px;
 }
+.compartir,
 .mia {
   font: 400 15px/1.55 var(--sans);
   letter-spacing: -0.015em;
 }
-/* Sin JavaScript no hay botón y la línea sobra. */
-.mia:not(:has(:not([hidden]))) {
-  display: none;
+/* El botón se sirve ya visible, para que no empuje la página al cargar. Sin JavaScript no hace nada. */
+@media (scripting: none) {
+  .mia {
+    display: none;
+  }
 }
 .mia small {
   flex-basis: 100%;
@@ -75,17 +79,27 @@
   letter-spacing: -0.015em;
   color: var(--muted);
 }
-.pregunta details {
+.pregunta details,
+.citar {
   margin-top: 16px;
   font: 400 15px/1.55 var(--sans);
   letter-spacing: -0.015em;
 }
-.pregunta summary {
+:is(.pregunta, .citar) summary {
   cursor: pointer;
   width: fit-content;
 }
-.pregunta summary:hover {
+:is(.pregunta, .citar) summary:hover {
   color: var(--red);
+}
+.citar {
+  margin-top: 24px;
+}
+.citar p {
+  margin: 12px 0 14px;
+  padding: 16px 18px;
+  border-radius: 8px;
+  background: #f6f6f5;
 }
 .pregunta pre {
   margin: 12px 0 0;

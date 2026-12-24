@@ -1,0 +1,41 @@
+---
+import '../styles/no-verificadas.css'
+import Externo from './Externo.astro'
+import FilasCasos from './FilasCasos.astro'
+import Icon from './Icon.astro'
+import type { Filtros } from '../data/filtros'
+import { casosALaVista } from '../data/filtros-casos'
+import type { CasoRecogido } from '../data/no-verificadas'
+
+/**
+ * Los casos que nadie ha verificado, debajo de la lista del registro. Están todos, aunque al principio solo se
+ * ven los últimos: el buscador del navegador los muestra u oculta a la vez que filtra las brechas.
+ */
+interface Props {
+  casos: CasoRecogido[]
+  filtros?: Filtros
+}
+const { casos, filtros = {} } = Astro.props
+const aLaVista = new Set(casosALaVista(casos, filtros))
+---
+
+{casos.length > 0 && (
+  <section id="no-verificadas" aria-labelledby="titulo-no-verificadas" hidden={!aLaVista.size}>
+    <h2 id="titulo-no-verificadas">No verificadas</h2>
+    <p>
+      Lo que anuncian los grupos de atacantes y publica la prensa. Se recoge de forma automática y nadie lo ha
+      comprobado: puede ser falso. El riesgo es el que tendría cada brecha si fuera cierta.
+    </p>
+    <div class="casos">
+      <FilasCasos {casos} {aLaVista} />
+    </div>
+    <a class="ver-casos" href="/no-verificadas/">
+      Ver las {casos.length} no verificadas <Icon name="arrow" size={17} />
+    </a>
+    <p class="note">
+      Los anuncios de los atacantes los recoge{' '}
+      <Externo href="https://www.ransomware.live/">Ransomware.live</Externo>.{' '}
+      <a href="/criterios/#no-verificadas">Cómo se hace esta lista</a>
+    </p>
+  </section>
+)}

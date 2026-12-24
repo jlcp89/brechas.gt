@@ -1,5 +1,5 @@
-// «Mis empresas»: cruza las que has marcado con el registro. La lista no sale del navegador.
-// Los logos salen de una sola imagen con todos: pedirlos sueltos revelaría qué empresas ha marcado cada persona.
+// «Mis entidades»: cruza las que has marcado con el registro. La lista no sale del navegador.
+// Los logos salen de una sola imagen con todos: pedirlos sueltos revelaría cuáles ha marcado cada persona.
 import type { RegistroCliente } from 'virtual:registro-estatico'
 import { cruzables } from './data/cruce'
 import { guardarMias, leerMias } from './data/mias'
@@ -24,9 +24,11 @@ interface Empresa {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const campo = $<HTMLInputElement>('empresa')
-const resultados = $('resultados')
 const estado = $('estado')
-const maximo = 8
+/** Un botón por entidad, siempre en el mismo sitio: al marcar una, las demás siguen a la vista. */
+const botones = new Map(
+  [...$('todas').querySelectorAll('button')].map((boton) => [boton.dataset.entidad!, boton]),
+)
 const limpiar = (s: string) =>
   s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim()
 
@@ -44,8 +46,10 @@ function crear<K extends keyof HTMLElementTagNameMap>(
 }
 const enlace = (href: string, ...hijos: Hijo[]) => crear('a', { href }, ...hijos)
 /** El logo es decorativo: el nombre va siempre al lado. */
-function pintarLogo({ logo }: Empresa) {
-  const hueco = crear('span', { className: 'logo-mia', ariaHidden: 'true' })
+function pintarLogo(
+  { logo }: Empresa,
+  hueco = crear('span', { className: 'logo-mia', ariaHidden: 'true' }),
+) {
   hueco.style.backgroundImage = `url(${rutaMosaico}?v=${import.meta.env.BRECHAS_BUILD})`
   hueco.style.backgroundSize = columnas * 100 + '% auto'
   hueco.style.backgroundPosition = logo
@@ -63,7 +67,7 @@ const nombrar = (lista: Empresa[]) =>
 
 const detallaContacto = (e: Empresa) => e.casos.some((c) => /[eoa]/.test(c.letras))
 
-/** Los datos que se pueden juntar de esas empresas, con las que los expusieron. */
+/** Los datos que se pueden juntar de esas entidades, con las que los expusieron. */
 const cruzar = (lista: Empresa[]) =>
   cruzables
     .map((dato) => ({
@@ -71,7 +75,7 @@ const cruzar = (lista: Empresa[]) =>
       con: lista.filter(
         (e) =>
           e.casos.some((c) => c.letras.includes(dato.letra)) &&
-          // «Contacto sin detallar» sobra si otra brecha de la empresa ya dice cuáles son.
+          // «Contacto sin detallar» sobra si otra brecha de la entidad ya dice cuáles son.
           (dato.letra !== 'm' || !detallaContacto(e)),
       ),
     }))
@@ -91,21 +95,23 @@ function dibujar(trazado: string) {
 const listarEmpresas = (con: Empresa[]) => {
   const nombres = unir.format(con.map((e) => e.nombre))
   return con.length > 3
-    ? crear('details', {}, crear('summary', {}, `${con.length} empresas`), nombres)
+    ? crear('details', {}, crear('summary', {}, `${con.length} entidades`), nombres)
     : crear('p', {}, nombres)
 }
 
-/** Datos ya pintados, para animar solo los que añade cada empresa. */
+/** Datos ya pintados, para animar solo los que añade cada entidad. */
 let pintados: Set<string> | undefined
 
 function pintarCruce(lista: Empresa[]) {
   const cruce = cruzar(lista)
+  // Una entidad de la que no se sabe qué salió está en la lista, pero no suma ningún dato.
+  const aportan = new Set(cruce.flatMap(({ con }) => con)).size
   // Sin datos conocidos, un cero parecería una buena noticia.
   $('cuantos').textContent = cruce.length ? String(cruce.length) : '?'
   $('de-donde').textContent = !cruce.length
     ? 'No se sabe qué datos se expusieron'
     : (cruce.length === 1 ? 'dato tuyo ' : 'datos tuyos ') +
-      (lista.length === 1 ? 'en 1 empresa' : `al juntar ${lista.length} empresas`)
+      (aportan === 1 ? 'en 1 entidad' : `al juntar ${aportan} entidades`)
   $('circulando').replaceChildren(
     ...cruce.map(({ letra, nombre, icono, delicado, ruta, con }) => {
       const nuevo = pintados && !pintados.has(letra)
@@ -119,28 +125,39 @@ function pintarCruce(lista: Empresa[]) {
       )
     }),
   )
+  // En el móvil, el resultado queda debajo de la lista: esta barra lo cuenta sin dejar de marcar.
+  $('resumen').textContent = !cruce.length
+    ? 'Ver qué se sabe'
+    : cruce.length === 1
+      ? '1 dato tuyo pudo salir. Ver cuál'
+      : `${cruce.length} datos tuyos pudieron salir. Ver cuáles`
   $('matiz').hidden = !cruce.length
   pintados = new Set(cruce.map(({ letra }) => letra))
   const sinDetalle = lista.filter((e) => e.casos.some((c) => !c.letras))
-  $('sin-detalle').replaceChildren('Faltan detalles de alguna brecha de ', ...nombrar(sinDetalle), '.')
+  $('sin-detalle').replaceChildren('Falta saber qué datos salieron en: ', ...nombrar(sinDetalle), '.')
   $('sin-detalle').hidden = !sinDetalle.length || !cruce.length
 }
 
-const mias = () => leerMias().flatMap((id) => empresas.get(id) ?? [])
+/** La lista, solo si el navegador no deja guardarla: así funciona mientras la página está abierta. */
+let memoria: string[] | undefined
+const leer = () => memoria ?? leerMias()
+function guardar(ids: string[]) {
+  const guardada = guardarMias(ids)
+  memoria = guardada ? undefined : ids
+  return guardada
+}
+
+const mias = () => leer().flatMap((id) => empresas.get(id) ?? [])
+
+function marcar() {
+  const ids = leer()
+  for (const [id, boton] of botones) boton.setAttribute('aria-pressed', String(ids.includes(id)))
+}
 
 function pintar() {
   const lista = mias().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-  $('sugeridas').hidden = lista.length > 0
-  $('lista').hidden = !lista.length
-  $('marcadas').replaceChildren(
-    ...lista.map((empresa) => {
-      const { id, nombre } = empresa
-      const quitar = crear('button', { type: 'button' }, pintarLogo(empresa), nombre)
-      quitar.dataset.quitar = id
-      quitar.ariaLabel = 'Quitar ' + nombre
-      return crear('li', {}, quitar)
-    }),
-  )
+  marcar()
+  for (const id of ['lista', 'resumen', 'vaciar']) $(id).hidden = !lista.length
   pintarCruce(lista)
   $('casos').replaceChildren(
     ...lista
@@ -156,7 +173,7 @@ function pintar() {
             { className: 'caso' },
             crear('h3', {}, enlace(`/brecha/${id}-${caso.fecha}/`, nombre)),
             crear('p', {}, caso.resumen),
-            crear('p', { className: 'pie' }, 'Aviso del ' + fecha(caso.fecha, true)),
+            crear('p', { className: 'pie' }, 'Se hizo público el ' + fecha(caso.fecha, true)),
           ),
           crear(
             'p',
@@ -175,111 +192,107 @@ function pintar() {
   )
 }
 
-/** Primero las que empiezan por lo escrito y después las que lo contienen. */
+/** Las que tienen lo escrito en el nombre o en la sigla, en el orden de la lista. Sin nada escrito, todas. */
 function encontrar(texto: string) {
   const buscado = limpiar(texto)
-  if (!buscado) return []
-  const guardadas = new Set(leerMias())
-  const libres = [...empresas.values()].filter((e) => !guardadas.has(e.id))
-  const empieza = (e: Empresa) =>
-    e.texto.startsWith(buscado) ? 0 : e.texto.includes(' ' + buscado) ? 1 : 2
-  return libres
+  return [...botones.keys()]
+    .flatMap((id) => empresas.get(id) ?? [])
     .filter((e) => e.texto.includes(buscado) || e.id.includes(buscado))
-    .sort((a, b) => empieza(a) - empieza(b) || a.nombre.localeCompare(b.nombre, 'es'))
 }
 
-function buscar() {
+/** Deja a la vista las que coinciden con lo escrito o, si no hay ninguna, las que se parecen. */
+function filtrar() {
   const texto = campo.value.trim()
-  const encontradas = encontrar(texto)
+  let lista = encontrar(texto)
   let aviso = ''
-  let lista = encontradas.slice(0, maximo)
-  if (texto && !encontradas.length) {
-    const ya = mias().find((e) => e.texto.includes(limpiar(texto)))
-    if (ya) aviso = `${ya.nombre} ya está en tu lista.`
-    else {
-      lista = parecidos(texto, [...empresas.values()])
-      aviso = lista.length
-        ? `No tenemos ninguna brecha de «${texto}». ¿Es una de estas?`
-        : `No tenemos ninguna brecha de «${texto}». Puede que no conste o que nos falte.`
-    }
-  } else if (encontradas.length > maximo)
-    aviso = `Mostramos ${maximo} de ${encontradas.length}. Escribe más para acotar.`
-  resultados.replaceChildren(
-    ...lista.map((empresa) => {
-      const { id, nombre } = empresa
-      const boton = crear('button', { type: 'button' }, pintarLogo(empresa), nombre)
-      boton.dataset.anadir = id
-      boton.ariaLabel = 'Añadir ' + nombre
-      return crear('li', {}, boton)
-    }),
-  )
+  if (!lista.length) {
+    lista = parecidos(texto, [...empresas.values()])
+    aviso =
+      `No tenemos ninguna brecha de «${texto}». ` +
+      (lista.length
+        ? '¿Es una de estas?'
+        : 'Puede que no haya ninguna conocida o que aún no la tengamos.')
+  } else if (texto)
+    aviso = lista.length === 1 ? '1 entidad coincide.' : `${lista.length} entidades coinciden.`
+  for (const [id, boton] of botones) boton.parentElement!.hidden = !lista.some((e) => e.id === id)
   estado.textContent = aviso
 }
 
-const sinGuardar = 'Tu navegador no permite guardar la lista. Revisa si estás en modo privado.'
-
-function anadir(id: string) {
-  const ids = leerMias()
+/** Marca la entidad o le quita la marca, y vuelve a enseñar toda la lista para elegir la siguiente. */
+function alternar(id: string) {
+  const ids = leer()
+  const marcada = ids.includes(id)
   const antes = cruzar(mias()).length
-  const guardado = ids.includes(id) || guardarMias([...ids, id])
+  const guardada = guardar(marcada ? ids.filter((i) => i !== id) : [...ids, id])
   campo.value = ''
-  resultados.replaceChildren()
+  filtrar()
   pintar()
+  const { nombre } = empresas.get(id)!
   const nuevos = cruzar(mias()).length - antes
-  const suma = nuevos > 0 ? ` +${nuevos} ${nuevos === 1 ? 'dato' : 'datos'}.` : ''
-  estado.textContent = guardado ? `${empresas.get(id)!.nombre} está en tu lista.${suma}` : sinGuardar
-  campo.focus()
+  const suma =
+    nuevos > 0
+      ? ` Suma ${nuevos} ${nuevos === 1 ? 'dato tuyo que pudo' : 'datos tuyos que pudieron'} salir.`
+      : ''
+  estado.textContent =
+    (marcada ? `${nombre} ya no está en tu lista.` : `${nombre} está en tu lista.${suma}`) +
+    (guardada ? '' : ' Tu navegador no deja guardarla: se borrará al salir de esta página.')
 }
 
-function quitar(id: string) {
-  guardarMias(leerMias().filter((i) => i !== id))
-  pintar()
-  estado.textContent = `Hemos quitado ${empresas.get(id)!.nombre}.`
-  // El botón pulsado ya no existe: el foco pasa al título de la lista o al buscador.
-  if ($('lista').hidden) campo.focus()
-  else $('tuyas').focus()
+/** Marca la primera que coincide con lo escrito, al pulsar Intro. */
+function marcarPrimera() {
+  const ids = leer()
+  const primera = campo.value.trim() && encontrar(campo.value).find((e) => !ids.includes(e.id))
+  if (primera) alternar(primera.id)
 }
-
-$('mias').addEventListener('click', (evento) => {
-  const boton = (evento.target as Element).closest('button')
-  if (boton?.dataset.anadir) anadir(boton.dataset.anadir)
-  else if (boton?.dataset.quitar) quitar(boton.dataset.quitar)
-})
-$('anadir').addEventListener('submit', (evento) => {
-  evento.preventDefault()
-  const [primera] = encontrar(campo.value)
-  if (primera) anadir(primera.id)
-})
-campo.addEventListener('input', buscar)
-$('vaciar').addEventListener('click', () => {
-  if (!confirm('¿Borrar la lista de este navegador?')) return
-  guardarMias([])
-  pintar()
-  estado.textContent = 'Hemos borrado la lista.'
-  campo.focus()
-})
 
 async function cargar() {
   const res = await fetch(`/datos/registro.json?v=${import.meta.env.BRECHAS_BUILD}`)
   if (!res.ok) throw new Error('Registro no disponible')
   const { e, b }: RegistroCliente = await res.json()
-  const lista = e.map(([id, nombre], i): Empresa => ({
+  const lista = e.map(([id, nombre, , , , sigla], i): Empresa => ({
     id,
     nombre,
-    texto: limpiar(nombre),
+    texto: limpiar(`${nombre} ${sigla ?? ''}`),
     logo: posicion(i, e.length),
     casos: [],
   }))
   for (const [i, dia, riesgo, resumen, , , letras] of b)
     lista[i].casos.push({ fecha: dia, riesgo, resumen, letras })
   empresas = new Map(lista.map((empresa) => [empresa.id, empresa]))
+  for (const [id, boton] of botones) pintarLogo(empresas.get(id)!, boton.querySelector('span')!)
   pintar()
-  if (campo.value) buscar()
+  if (campo.value) filtrar()
   addEventListener('storage', pintar)
   addEventListener('pageshow', pintar)
 }
 
+marcar()
 $('mias').hidden = false
-cargar().catch(() => {
+const cargado = cargar()
+cargado.catch(() => {
   estado.textContent = 'No hemos podido cargar el registro. Recarga la página para intentarlo otra vez.'
+})
+/** Lo que se pulsa antes de que llegue el registro se atiende en cuanto llega. */
+const alCargar = (accion: () => void) => void cargado.then(accion, () => {})
+
+for (const [id, boton] of botones)
+  boton.addEventListener('click', ({ detail }) =>
+    alCargar(() => {
+      alternar(id)
+      // Con el teclado no hay clics que contar: al volver la lista entera, el botón puede quedar fuera de la vista.
+      if (!detail) boton.scrollIntoView({ block: 'nearest' })
+    }),
+  )
+campo.addEventListener('input', () => alCargar(filtrar))
+$('anadir').addEventListener('submit', (evento) => {
+  evento.preventDefault()
+  alCargar(marcarPrimera)
+})
+$('vaciar').addEventListener('click', () => {
+  if (!confirm('¿Borrar la lista de este navegador?')) return
+  guardar([])
+  pintar()
+  estado.textContent = 'Hemos borrado la lista.'
+  // El botón pulsado ya no está. El buscador no recibe el foco porque en el móvil abriría el teclado.
+  botones.values().next().value?.focus()
 })

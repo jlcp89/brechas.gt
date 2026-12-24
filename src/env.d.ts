@@ -11,27 +11,8 @@ declare module 'cloudflare:workers' {
   export const waitUntil: (tarea: Promise<unknown>) => void
 }
 
-declare module 'virtual:aepd-portada' {
-  export interface PortadaAepd {
-    mes: string
-    mesSolo: string
-    year: string
-    previo: string
-    url: string
-    formulario: number
-    recibidas: number
-    anteriorMesSolo: string
-    variacion: number
-    totalPrevio: number
-    totalActual: number
-    veces: number
-    malintencionado: number
-    personasUltimo: number
-    medios: [string, number][]
-    severidad: [string, number][]
-    notificaciones: import('./data/aepd-formato').SerieBase
-  }
-  export const portadaAepd: PortadaAepd
+declare module 'virtual:ataques-sin-ficha' {
+  export const sinFicha: import('./data/ataques').SinFicha[]
 }
 
 declare module 'virtual:registro-estatico' {
@@ -45,34 +26,29 @@ declare module 'virtual:registro-estatico' {
     incidente: string | null
     deteccion: string | null
     aviso: string
-    /** Proveedor o ataque que causó la brecha. */
-    origen: string | null
-    /** 1 si se atribuye a un proveedor sin nombrarlo. */
-    proveedor_anonimo: number
     privacidad: string | null
-    sancion: import('./data/registro').Sancion | null
+    /** Día en que la ficha apareció en el registro. */
+    publicada: string
+    /** Lo que se corrigió después, del último cambio al primero. */
+    cambios: [dia: string, motivo: string][]
   }
   export type EmpresaEstatica = import('./data/registro').Distintivos & {
     id: string
     nombre: string
+    /** Como se la conoce, si no es por su nombre: «USAC», «Mintrab». */
+    sigla: string | null
     sector: string
-    /** Correo de protección de datos que la entidad ha dado a los afectados. */
+    /** Correo que publica la entidad para pedirle información o hacer consultas sobre datos personales. */
     privacidad: string | null
-  }
-  export interface Origen {
-    id: string
-    nombre: string
-    descripcion: string
   }
   export interface RegistroCliente {
     e: [
       id: string,
       nombre: string,
-      ibex35: string | null,
-      gran_empresa: number,
       publica: 'empresa' | 'organismo' | null,
       participacion_publica: string | null,
       sector: string,
+      sigla: string | null,
     ][]
     b: [
       empresaIdx: number,
@@ -87,6 +63,5 @@ declare module 'virtual:registro-estatico' {
   }
   export const brechas: BrechaEstatica[]
   export const empresas: EmpresaEstatica[]
-  export const origenes: Origen[]
   export const registroCliente: RegistroCliente
 }

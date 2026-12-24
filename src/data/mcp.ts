@@ -1,6 +1,9 @@
 import { leerDetalles, leerIndice, type Entrada } from './almacen'
+import { enTexto } from './apa'
 import { contiene, normalizar, palabras } from './busqueda'
+import { textoDatos } from './indexar'
 import type { Riesgo } from './registro'
+import { direccion, marca } from './sitio'
 
 const niveles = { low: 'Bajo', medium: 'Medio', high: 'Alto', very_high: 'Muy alto' } as const
 type Nivel = keyof typeof niveles
@@ -28,22 +31,25 @@ const objeto = <T extends Record<string, object>>(
 export const herramienta = {
   name: 'search_breaches',
   title: 'Search public breach notices',
-  description:
-    'Search the public brechas.es register of documented data breaches affecting people in Spain. Combine optional filters and get the full notices with their public sources, newest notice first. Notice text and source titles are in their original language. The register covers a selection of publicly documented incidents.',
+  description: `Search the public ${marca} register of documented data breaches affecting people in Guatemala. Combine optional filters and get the full notices with their public sources and an APA reference for each source, newest notice first. Notice text is in Spanish. Source titles are in their original language. The register covers a selection of publicly documented incidents. Attacks that nobody has verified are not included: ${direccion}/no-verificadas/ lists them.`,
   inputSchema: objeto(
     {
-      company: { ...busqueda, description: 'Words of a company or organisation name, in any order.' },
+      company: {
+        ...busqueda,
+        description:
+          'Words of a company or organisation name, or its acronym such as USAC, in any order.',
+      },
       dateFrom: { ...dia, description: 'Earliest notice or publication date, inclusive (YYYY-MM-DD).' },
       dateTo: { ...dia, description: 'Latest notice or publication date, inclusive (YYYY-MM-DD).' },
       risk: {
         type: 'string',
         enum: nombres,
-        description: 'Editorial risk level estimated by brechas.es.',
+        description: `Editorial risk level estimated by ${marca}.`,
       },
       affectedData: {
         ...busqueda,
         description:
-          'Words in the published description of affected data. All of them must appear, in any order. Use Spanish terms such as DNI, IBAN or historia clínica.',
+          'Words in the published description of affected data. All of them must appear, in any order. Use Spanish terms such as DPI, contraseña or teléfono. Data that a notice rules out, or that nobody has confirmed, does not match.',
       },
       limit: {
         type: 'integer',
@@ -86,7 +92,16 @@ export const herramienta = {
             url: {
               type: ['string', 'null'],
               description:
-                'Null when the source is an email sent to customers and not published online.',
+                'Null when the source is a notice sent to the people affected and not published online.',
+            },
+            citedFor: {
+              type: ['string', 'null'],
+              description: 'What the notice takes from this source, in Spanish.',
+            },
+            citation: {
+              ...texto,
+              description:
+                'APA (7th edition) reference in Spanish, with the date the register last opened the source.',
             },
           }),
         },
@@ -159,12 +174,13 @@ const nombresNorm = new WeakMap<Entrada, string>()
 const datosNorm = new WeakMap<Entrada, string>()
 const nombreDe = (b: Entrada) => {
   let valor = nombresNorm.get(b)
-  if (valor === undefined) nombresNorm.set(b, (valor = normalizar(b.nombre)))
+  if (valor === undefined)
+    nombresNorm.set(b, (valor = normalizar([b.nombre, b.sigla, b.empresa].join(' '))))
   return valor
 }
 const datosDe = (b: Entrada) => {
   let valor = datosNorm.get(b)
-  if (valor === undefined) datosNorm.set(b, (valor = normalizar(b.resumen + '\n' + b.datos)))
+  if (valor === undefined) datosNorm.set(b, (valor = normalizar(b.resumen) + ' ' + textoDatos(b)))
   return valor
 }
 
@@ -208,7 +224,12 @@ export async function buscar(argumentos: Record<string, unknown>, site: URL) {
         affectedData: b.datos,
         response: detalle.respuesta,
         advice: detalle.consejo,
-        sources: detalle.fuentes.map(([title, url]) => ({ title, url: url || null })),
+        sources: detalle.fuentes.map((fuente) => ({
+          title: fuente.titulo,
+          url: fuente.url || null,
+          citedFor: fuente.aporta ?? null,
+          citation: enTexto(fuente, b.revision),
+        })),
       }
     }),
     nextOffset: hayMas ? fin : null,

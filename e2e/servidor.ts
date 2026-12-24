@@ -1,9 +1,13 @@
 // Arranca la vista previa de la compilación, que sirve las páginas, los datos y la API local.
 import { afterAll } from 'bun:test'
 import { existsSync } from 'node:fs'
+import { baseLocal } from './base-local'
 import { assets, raiz } from './navegador'
 
 if (!existsSync(assets)) throw new Error('No hay compilación: ejecuta antes bun run build')
+// Con la base de datos local atrasada, las listas y las fichas no coinciden y nada dice por qué.
+if (!baseLocal()) throw new Error('La base de datos local no está al día: ejecuta antes bun run datos')
+
 const libre = Bun.serve({ port: 0, fetch: () => new Response() })
 const puerto = String(libre.port)
 libre.stop(true)
@@ -21,7 +25,8 @@ const listo = () =>
     (r) => r.ok,
     () => false,
   )
-const limite = Date.now() + 10_000
+// De sobra, por si la máquina está ocupada: se sigue en cuanto responde.
+const limite = Date.now() + 60_000
 while (!(await listo())) {
   if (servidor.exitCode !== null || Date.now() > limite)
     throw new Error('La vista previa no ha arrancado en el puerto ' + puerto)

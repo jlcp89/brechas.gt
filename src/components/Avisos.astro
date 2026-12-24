@@ -1,0 +1,29 @@
+---
+import Externo from './Externo.astro'
+import { avisos } from '../data/estandares'
+
+/** Qué hay que avisar según cada estándar. La usan la portada y la página de estándares. */
+interface Props {
+  /** Cuántos se muestran. Si no se indica, todos. */
+  cantidad?: number
+}
+const { cantidad = avisos.length } = Astro.props
+---
+
+<dl class="avisos">
+  {avisos.slice(0, cantidad).map(({ norma, url, autoridad, personas }) => (
+    <div>
+      <dt>
+        <Externo href={url}>{norma}</Externo>
+      </dt>
+      <dd>
+        <b>A la autoridad</b>
+        {autoridad}
+      </dd>
+      <dd>
+        <b>A las personas afectadas</b>
+        {personas}
+      </dd>
+    </div>
+  ))}
+</dl>

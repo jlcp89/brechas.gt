@@ -1,4 +1,5 @@
 import { env, waitUntil } from 'cloudflare:workers'
+import type { Fuente } from './apa'
 import { slug, type Brecha, type Distintivos, type Empresa, type Resumen, type Riesgo } from './registro'
 
 // El registro cabe en memoria y solo cambia con las migraciones. Se lee entero una vez por versión y
@@ -8,19 +9,23 @@ export interface Entidad extends Distintivos {
   id: string
   nombre: string
   sector: string
+  /** Como se la conoce, si no es por su nombre: «USAC», «Mintrab». */
+  sigla: string | null
 }
 
 export interface Entrada extends Resumen {
   revision: string
+  sigla: string | null
+  /** Datos con guía propia que se dan por expuestos, como «dpi,contacto». */
+  expuestos: string
   slug: string
-  fechaMs: number
 }
 
 export interface Detalle {
   hechos: string
   respuesta: string
   consejo: string
-  fuentes: [string, string][]
+  fuentes: Fuente[]
 }
 
 export interface Indice {
@@ -28,17 +33,14 @@ export interface Indice {
   /** De la más reciente a la más antigua (mismo día: primero la última añadida). */
   brechas: Entrada[]
   entidades: Map<string, Entidad>
-  porSlug: Map<string, Entrada>
   porEmpresa: Map<string, Entrada[]>
   totales: { brechas: number; empresas: number; revision: string }
   // Vistas derivadas perezosas: solo se construyen si el isolate sirve una ruta que las necesita.
-  porSector: () => Map<string, Entrada[]>
   porAnio: () => Map<string, Entrada[]>
   reiteradas: () => Set<string>
   empresasOrdenadas: () => Empresa[]
   anios: () => string[]
   sectores: () => string[]
-  porRevision: () => Entrada[]
 }
 
 export interface Detalles {
@@ -50,10 +52,9 @@ type FilaEntidad = [
   id: string,
   nombre: string,
   sector: string,
-  ibex35: string | null,
-  gran_empresa: number,
   publica: 'empresa' | 'organismo' | null,
   participacion_publica: string | null,
+  sigla?: string | null,
 ]
 type FilaIndice = [
   empresa: string,
@@ -64,9 +65,20 @@ type FilaIndice = [
   datos: string,
   revision: string,
   revisar: string | null,
+  expuestos: string,
 ]
 type FilaDetalle = [id: string, hechos: string, respuesta: string, consejo: string]
-type FilaFuente = [id: string, titulo: string, url: string]
+type FilaFuente = [
+  id: string,
+  titulo: string,
+  url: string,
+  autor?: string | null,
+  publicada?: string | null,
+  traduccion?: string | null,
+  detalle?: string | null,
+  medio?: string | null,
+  aporta?: string | null,
+]
 
 interface CopiaIndice {
   v: string
@@ -87,15 +99,14 @@ interface Comprobacion {
 
 const intervaloSuave = 15 * 60_000
 const intervaloDuro = 60 * 60_000
-const formato = '1'
+const formato = '4'
 const alfabetico = new Intl.Collator('es').compare
 const ultimaMigracion =
   "SELECT id || ' ' || applied_at version FROM d1_migrations ORDER BY id DESC LIMIT 1"
 const sqlBrechas =
-  'SELECT rowid, empresa, fecha, riesgo, resumen, titulo, hechos, datos, respuesta, consejo, revision, revisar FROM brechas'
-const sqlEmpresas =
-  'SELECT id, nombre, sector, ibex35, gran_empresa, publica, participacion_publica FROM empresas'
-const sqlFuentes = 'SELECT empresa, fecha, orden, titulo, url FROM fuentes'
+  'SELECT rowid, empresa, fecha, riesgo, resumen, titulo, hechos, datos, respuesta, consejo, revision, revisar, expuestos FROM brechas'
+const sqlEmpresas = 'SELECT id, nombre, sector, publica, participacion_publica, sigla FROM empresas'
+const sqlFuentes = 'SELECT * FROM fuentes'
 
 // La versión puede leerse de la réplica más cercana. Solo tiene efecto si se activan las réplicas de lectura en D1.
 const dbLectura = () =>
@@ -169,7 +180,7 @@ function comprobar() {
   return comprobando
 }
 
-/** Versión de los datos. Un cambio tarda cinco minutos en verse y, si no hay visitas, quince como máximo. */
+/** Versión de los datos. Se comprueba cada quince minutos y KV la guarda otros quince: un cambio tarda hasta media hora en verse. */
 export async function version() {
   const edad = () => Date.now() - (comprobacion?.hora ?? 0)
   // En desarrollo, los cambios se ven al momento.
@@ -180,7 +191,7 @@ export async function version() {
         const guardada = await recuperar<Comprobacion>('version')
         if (guardada && guardada.hora > (comprobacion?.hora ?? 0)) comprobacion = guardada
         if (edad() > intervaloDuro) {
-          // Si la base de datos no responde, sirve la última copia conocida y lo reintenta en cinco minutos.
+          // Si la base de datos no responde, sirve la última copia conocida y lo reintenta en quince minutos.
           await comprobar().catch((error) => {
             if (!comprobacion) throw error
             comprobacion = { ...comprobacion, hora: Date.now() }
@@ -198,13 +209,14 @@ export async function version() {
   return comprobacion!.version
 }
 
-type FilaBrechaDB = Omit<Brecha, keyof Distintivos | 'nombre' | 'fuentes'> & { rowid: number }
-interface FilaFuenteDB {
+type FilaBrechaDB = Omit<Brecha, keyof Distintivos | 'nombre' | 'fuentes'> & {
+  rowid: number
+  expuestos: string
+}
+interface FilaFuenteDB extends Fuente {
   empresa: string
   fecha: string
   orden: number
-  titulo: string
-  url: string
 }
 
 function cargarDesdeDB() {
@@ -228,7 +240,18 @@ function cargarDesdeDB() {
       const fuentesOrdenadas: FilaFuente[] = []
       for (const [id, lista] of fuentesPorCaso) {
         if (lista.length > 1) lista.sort((a, b) => a.orden - b.orden)
-        for (const f of lista) fuentesOrdenadas.push([id, f.titulo, f.url])
+        for (const f of lista)
+          fuentesOrdenadas.push([
+            id,
+            f.titulo,
+            f.url,
+            f.autor,
+            f.publicada,
+            f.traduccion,
+            f.detalle,
+            f.medio,
+            f.aporta,
+          ])
       }
       const indice: CopiaIndice = {
         v,
@@ -236,10 +259,9 @@ function cargarDesdeDB() {
           e.id,
           e.nombre,
           e.sector,
-          e.ibex35,
-          e.gran_empresa,
           e.publica,
           e.participacion_publica,
+          e.sigla,
         ]),
         b: brechasRaw.map((b) => [
           b.empresa,
@@ -250,6 +272,7 @@ function cargarDesdeDB() {
           b.datos,
           b.revision,
           b.revisar,
+          b.expuestos,
         ]),
       }
       const detalle: CopiaDetalle = {
@@ -270,23 +293,22 @@ function cargarDesdeDB() {
 
 function construirIndice(copia: CopiaIndice): Indice {
   const entidades = new Map<string, Entidad>()
-  for (const [id, nombre, sector, ibex35, gran_empresa, publica, participacion_publica] of copia.e)
-    entidades.set(id, { id, nombre, sector, ibex35, gran_empresa, publica, participacion_publica })
+  // Entre el despliegue y la publicación de los datos, KV aún guarda la copia anterior, sin «sigla».
+  for (const [id, nombre, sector, publica, participacion_publica, sigla = null] of copia.e)
+    entidades.set(id, { id, nombre, sector, publica, participacion_publica, sigla })
 
   const brechas: Entrada[] = new Array(copia.b.length)
-  const porSlug = new Map<string, Entrada>()
   const porEmpresa = new Map<string, Entrada[]>()
   let ultimaRevision = ''
 
   for (let i = 0; i < copia.b.length; i++) {
-    const [empresa, fecha, riesgo, resumen, titulo, datos, revision, revisar] = copia.b[i]
+    const [empresa, fecha, riesgo, resumen, titulo, datos, revision, revisar, expuestos] = copia.b[i]
     const entidad = entidades.get(empresa)!
     const id = empresa + '-' + fecha
     const entrada: Entrada = {
       empresa,
       nombre: entidad.nombre,
-      ibex35: entidad.ibex35,
-      gran_empresa: entidad.gran_empresa,
+      sigla: entidad.sigla,
       publica: entidad.publica,
       participacion_publica: entidad.participacion_publica,
       fecha,
@@ -296,11 +318,10 @@ function construirIndice(copia: CopiaIndice): Indice {
       datos,
       revision,
       revisar,
+      expuestos,
       slug: id,
-      fechaMs: Date.parse(fecha),
     }
     brechas[i] = entrada
-    porSlug.set(id, entrada)
     if (revision > ultimaRevision) ultimaRevision = revision
 
     let listaEmpresa = porEmpresa.get(empresa)
@@ -308,13 +329,11 @@ function construirIndice(copia: CopiaIndice): Indice {
     listaEmpresa.push(entrada)
   }
 
-  let cacheSector: Map<string, Entrada[]> | undefined
   let cacheAnio: Map<string, Entrada[]> | undefined
   let cacheReiteradas: Set<string> | undefined
   let cacheEmpresas: Empresa[] | undefined
   let cacheAnios: string[] | undefined
   let cacheSectores: string[] | undefined
-  let cacheRevision: Entrada[] | undefined
 
   const porAnio = () => {
     if (!cacheAnio) {
@@ -333,21 +352,8 @@ function construirIndice(copia: CopiaIndice): Indice {
     version: copia.v,
     brechas,
     entidades,
-    porSlug,
     porEmpresa,
     totales: { brechas: brechas.length, empresas: porEmpresa.size, revision: ultimaRevision },
-    porSector: () => {
-      if (!cacheSector) {
-        cacheSector = new Map()
-        for (const b of brechas) {
-          const sector = entidades.get(b.empresa)!.sector
-          let lista = cacheSector.get(sector)
-          if (!lista) cacheSector.set(sector, (lista = []))
-          lista.push(b)
-        }
-      }
-      return cacheSector
-    },
     porAnio,
     reiteradas: () => {
       if (!cacheReiteradas) {
@@ -360,12 +366,10 @@ function construirIndice(copia: CopiaIndice): Indice {
       if (!cacheEmpresas) {
         cacheEmpresas = []
         for (const [id, casos] of porEmpresa) {
-          const { nombre, ibex35, gran_empresa, publica, participacion_publica } = entidades.get(id)!
+          const { nombre, publica, participacion_publica } = entidades.get(id)!
           cacheEmpresas.push({
             id,
             nombre,
-            ibex35,
-            gran_empresa,
             publica,
             participacion_publica,
             brechas: casos.length,
@@ -381,19 +385,15 @@ function construirIndice(copia: CopiaIndice): Indice {
       (cacheSectores ??= [
         ...new Set([...porEmpresa.keys()].map((id) => entidades.get(id)!.sector)),
       ].sort(alfabetico)),
-    porRevision: () =>
-      (cacheRevision ??= brechas.toSorted((a, b) =>
-        a.revision < b.revision ? 1 : a.revision > b.revision ? -1 : 0,
-      )),
   }
 }
 
 function construirDetalles(copia: CopiaDetalle): Detalles {
-  const fuentes = new Map<string, [string, string][]>()
-  for (const [id, titulo, url] of copia.f) {
+  const fuentes = new Map<string, Fuente[]>()
+  for (const [id, titulo, url, autor, publicada, traduccion, detalle, medio, aporta] of copia.f) {
     let lista = fuentes.get(id)
     if (!lista) fuentes.set(id, (lista = []))
-    lista.push([titulo, url])
+    lista.push({ autor, publicada, titulo, traduccion, detalle, medio, url, aporta })
   }
   const porSlug = new Map<string, Detalle>()
   for (const [id, hechos, respuesta, consejo] of copia.b)
@@ -467,8 +467,4 @@ export async function leerDetalles(): Promise<Detalles> {
     })
   }
   return cargandoDetalles
-}
-
-export function completarBrecha(entrada: Entrada, detalle: Detalle): Brecha {
-  return { ...entrada, ...detalle }
 }

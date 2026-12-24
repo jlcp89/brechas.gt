@@ -4,7 +4,7 @@
 export const limpiar = (texto) =>
   texto
     .replace(/\r\n?/g, '\n')
-    .replace(/[^\P{C}\n\t]|[\u2028\u2029\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/gu, '')
+    .replace(/[^\P{C}\n\t]|[\u2028\u2029]|[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/gu, '')
 
 /** Cada línea lleva una marca: así el texto no puede hacerse pasar por otro aviso ni por el programa. */
 export const citar = (texto) =>
@@ -12,6 +12,10 @@ export const citar = (texto) =>
     .split('\n')
     .map((linea) => '│ ' + linea)
     .join('\n')
+
+/** ¿Es el aviso que se busca? Vale su nombre entero o la referencia que vio quien lo envió. */
+export const esBuscado = (nombre, buscado) =>
+  nombre === buscado || nombre.startsWith('aviso-' + buscado.toLowerCase())
 
 /** Junta los avisos con el mismo texto, que suelen ser envíos automáticos. */
 export function agrupar(avisos) {

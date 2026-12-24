@@ -1,0 +1,15 @@
+---
+import type { Filtros } from '../data/filtros'
+import { pestanas, type FiltrosCasos } from '../data/filtros-casos'
+
+interface Props {
+  /** Si se está viendo lo verificado o lo que nadie ha verificado. */
+  verificadas?: boolean
+  brechas: number
+  noVerificadas: number
+  filtros?: Filtros | FiltrosCasos
+}
+const { verificadas = false, brechas, noVerificadas, filtros = {} } = Astro.props
+---
+
+<nav id="vistas" aria-label="Brechas verificadas y sin verificar" set:html={pestanas(verificadas, filtros, { brechas, noVerificadas })} />

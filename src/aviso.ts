@@ -1,11 +1,12 @@
 import clave from './clave.json'
+import { idioma } from './data/sitio'
 import { claveDePrueba, esLocal, origenTurnstile } from './data/turnstile'
 
 interface Turnstile {
   render(caja: HTMLElement, opciones: Record<string, unknown>): string
   remove(id: string): void
 }
-const claveTurnstile = esLocal(location.hostname) ? claveDePrueba : '0x4AAAAAAG8FFrtFwADYrRql'
+const claveTurnstile = esLocal(location.hostname) ? claveDePrueba : '0x4AAAAAAG-SnK2uJZhsbTF3'
 const turnstileDe = () => (window as unknown as { turnstile?: Turnstile }).turnstile
 let guion: Promise<Turnstile> | undefined
 
@@ -56,7 +57,7 @@ async function comprobar(caja: HTMLElement, alPedirAyuda: () => void) {
   }
 }
 
-const formato = new Intl.NumberFormat('es-ES', { useGrouping: 'always' })
+const formato = new Intl.NumberFormat(idioma, { useGrouping: 'always' })
 const cifradoDisponible = !!globalThis.crypto?.subtle
 const codificador = new TextEncoder()
 let clavePublica: Promise<CryptoKey> | undefined
@@ -91,28 +92,62 @@ function nodosDe(form: HTMLFormElement) {
   return nodos
 }
 
+const apartados = ['Qué debe cambiar:', 'Dónde se comprueba:', 'Tu correo, si quieres respuesta:']
+const plantilla = (ruta: string) =>
+  [`Corrección de ${location.origin}${ruta}`, ...apartados.map((a) => a + ' ')].join('\n\n')
+/** Lo que ha escrito quien corrige una ficha: la plantilla sola no dice nada. */
+const escrito = (mensaje: string) =>
+  apartados
+    .reduce((resto, apartado) => resto.replace(apartado, ''), mensaje.replace(/^Corrección de \S+/, ''))
+    .trim()
+
 function actualizar(texto: HTMLTextAreaElement) {
   const { button, estado, ayuda, usados, sinScript } = nodosDe(texto.form!)
   const mensaje = texto.value.trim()
-  const faltan = texto.minLength - mensaje.length
+  const faltan = texto.minLength - escrito(mensaje).length
   usados.textContent = formato.format(texto.value.length)
   if (!texto.value) ayuda.textContent = `Mínimo ${texto.minLength} caracteres`
   else if (faltan > 0)
     ayuda.textContent = faltan === 1 ? 'Falta 1 carácter' : `Faltan ${faltan} caracteres`
-  else ayuda.textContent = 'Solo texto'
+  else ayuda.textContent = 'Solo texto, sin archivos'
 
   button.disabled =
     !cifradoDisponible || texto.readOnly || faltan > 0 || texto.value.length > texto.maxLength
   if (!cifradoDisponible)
     estado.textContent =
-      'Para cifrar el aviso, abre la web por HTTPS en un navegador compatible con Web Crypto.'
+      'Tu navegador no puede cifrar el aviso. Actualízalo o prueba con otro navegador.'
   sinScript.hidden = true
   return { button, estado, mensaje }
 }
 
+/** Las páginas que se pueden corregir: la ficha de una brecha y la de un caso sin verificar. */
+const paginas: Record<string, string> = { ficha: '/brecha/', caso: '/no-verificadas/' }
+/** Quien llega desde una de ellas la lleva detrás de la almohadilla: no se envía al servidor. */
+function prepararCorreccion(texto: HTMLTextAreaElement) {
+  const [, tipo, id] = location.hash.match(/^#(ficha|caso)=([a-z0-9-]+-\d{4}-\d\d-\d\d)$/) ?? []
+  if (!id || texto.value) return
+  const ruta = `${paginas[tipo]}${id}/`
+  texto.value = plantilla(ruta)
+  const corrige = document.getElementById('corrige')!
+  corrige.querySelector('a')!.href = ruta
+  corrige.hidden = false
+  // Se empieza a escribir en el primer apartado, no al final de la plantilla.
+  texto.focus()
+  const inicio = texto.value.indexOf(apartados[0]) + apartados[0].length + 1
+  texto.setSelectionRange(inicio, inicio)
+}
+
 function iniciar() {
   const texto = document.querySelector<HTMLTextAreaElement>('#aviso textarea#texto')
-  if (texto) actualizar(texto)
+  if (!texto) return
+  prepararCorreccion(texto)
+  actualizar(texto)
+}
+
+/** El principio del nombre con el que el Worker guarda el aviso. Con él se encuentra en el buzón. */
+async function referenciaDe(paquete: Blob) {
+  const resumen = new Uint8Array(await crypto.subtle.digest('SHA-256', await paquete.arrayBuffer()))
+  return Array.from(resumen.subarray(0, 6), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 function mostrarRecibo(form: HTMLFormElement, recibido: boolean) {
@@ -150,7 +185,7 @@ document.addEventListener('submit', async (event) => {
   button.setAttribute('aria-busy', 'true')
   estado.textContent = ''
   const sinComprobar =
-    'No hemos podido comprobar que no eres un programa. Inténtalo de nuevo, desactiva los bloqueadores en esta página o escríbenos por correo.'
+    'No hemos podido comprobar que no eres un programa. Inténtalo de nuevo, desactiva los bloqueadores en esta página o prueba con otro navegador.'
   try {
     const codigo = await comprobar(form.querySelector<HTMLElement>('#comprobacion')!, () => {
       estado.textContent = 'Marca la casilla para terminar de enviar el aviso.'
@@ -169,16 +204,18 @@ document.addEventListener('submit', async (event) => {
       crypto.subtle.wrapKey('raw', key, pub, 'RSA-OAEP'),
       crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, codificador.encode(mensaje)),
     ])
+    const paquete = new Blob([wrapped, iv, data], { type: 'application/octet-stream' })
     const res = await fetch('/api/aviso', {
       method: 'POST',
       credentials: 'omit',
       redirect: 'error',
       headers: { 'X-Turnstile': codigo },
-      body: new Blob([wrapped, iv, data], { type: 'application/octet-stream' }),
+      body: paquete,
     })
     // 409: el navegador ha repetido el envío y ya estaba guardado.
     if (res.status === 201 || res.status === 409) {
       texto.value = ''
+      form.querySelector('#referencia')!.textContent = await referenciaDe(paquete)
       mostrarRecibo(form, true)
     } else {
       estado.textContent =
@@ -200,13 +237,3 @@ document.addEventListener('submit', async (event) => {
 
 iniciar()
 window.addEventListener('pageshow', iniciar)
-
-fetch('/api/correo')
-  .then((res) => res.json())
-  .then(({ activo }) => {
-    if (!activo) {
-      document.getElementById('correo')!.hidden = true
-      document.getElementById('pendiente')!.hidden = false
-    }
-  })
-  .catch(() => {})

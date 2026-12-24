@@ -1,17 +1,17 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
 import { estilos } from './scripts/estilos.mjs'
 import { leerRegistro } from './scripts/registro.mjs'
 import { defineConfig, passthroughImageService } from 'astro/config'
 import cloudflare from '@astrojs/cloudflare'
 import { codigoTransiciones } from './src/data/transiciones.ts'
-import { normalizar } from './src/data/busqueda.ts'
+import { atacadasSinFicha } from './src/data/ataques.ts'
 import { detallar } from './src/data/detalle.ts'
 import { leerDatos } from './src/data/guias.ts'
+import { textoAdicional } from './src/data/indexar.ts'
 import { rutaMosaico } from './src/data/mosaico.ts'
-import { riesgos } from './src/data/registro.ts'
+import { riesgos, slug } from './src/data/registro.ts'
+import { direccion } from './src/data/sitio.ts'
 
 const hashTransiciones = 'sha256-' + createHash('sha256').update(codigoTransiciones).digest('base64')
 
@@ -29,31 +29,17 @@ function registroEstaticoPlugin() {
     load(origen) {
       if (origen !== resuelto) return
       if (!cache) {
-        const {
-          brechas: brechasRaw,
-          empresas: empresasRaw,
-          fuentes: fuentesRaw,
-          origenes,
-          sanciones,
-        } = leerRegistro()
-        const sancionPorSlug = new Map(sanciones.map((s) => [s.empresa + '-' + s.fecha, s]))
+        const { brechas: brechasRaw, empresas: empresasRaw, altas, ...registro } = leerRegistro()
         const entidades = new Map(empresasRaw.map((e) => [e.id, e]))
-        const fuentesPorSlug = new Map()
-        for (const f of fuentesRaw) {
-          const k = f.empresa + '-' + f.fecha
-          let lista = fuentesPorSlug.get(k)
-          if (!lista) fuentesPorSlug.set(k, (lista = []))
-          lista.push([f.titulo, f.url])
-        }
+        const fuentes = Map.groupBy(registro.fuentes, slug)
+        const cambios = Map.groupBy(registro.cambios, slug)
         const brechas = brechasRaw.map((b) => {
           const e = entidades.get(b.empresa)
-          const s = b.empresa + '-' + b.fecha
+          const s = slug(b)
           return {
             empresa: b.empresa,
             nombre: e.nombre,
             sector: e.sector,
-            ibex35: e.ibex35,
-            gran_empresa: e.gran_empresa,
             publica: e.publica,
             participacion_publica: e.participacion_publica,
             fecha: b.fecha,
@@ -71,12 +57,20 @@ function registroEstaticoPlugin() {
             incidente: b.incidente,
             deteccion: b.deteccion,
             aviso: b.aviso ?? b.fecha,
-            origen: b.origen,
-            proveedor_anonimo: b.proveedor_anonimo,
             privacidad: e.privacidad,
-            sancion: sancionPorSlug.get(s) ?? null,
             slug: s,
-            fuentes: fuentesPorSlug.get(s) ?? [],
+            fuentes: (fuentes.get(s) ?? []).map((f) => ({
+              autor: f.autor,
+              publicada: f.publicada,
+              titulo: f.titulo,
+              traduccion: f.traduccion,
+              detalle: f.detalle,
+              medio: f.medio,
+              url: f.url,
+              aporta: f.aporta,
+            })),
+            publicada: altas.get(s),
+            cambios: (cambios.get(s) ?? []).map((c) => [c.dia, c.motivo]),
           }
         })
         const indiceEmpresa = new Map(empresasRaw.map((e, i) => [e.id, i]))
@@ -84,98 +78,36 @@ function registroEstaticoPlugin() {
           e: empresasRaw.map((e) => [
             e.id,
             e.nombre,
-            e.ibex35,
-            e.gran_empresa,
             e.publica,
             e.participacion_publica,
             e.sector,
+            e.sigla,
           ]),
           b: brechas.map((b) => [
             indiceEmpresa.get(b.empresa),
             b.fecha,
             riesgos.indexOf(b.riesgo),
             b.resumen,
-            normalizar(b.datos + ' ' + b.titulo),
+            textoAdicional({ ...b, expuestos: b.expuestos.join() }, b.sector),
             b.revisar ? 1 : 0,
             detallar(b.datos, b.expuestos),
           ]),
         }
-        cache = `export const brechas = ${JSON.stringify(brechas)};\nexport const empresas = ${JSON.stringify(empresasRaw)};\nexport const origenes = ${JSON.stringify(origenes)};\nexport const registroCliente = ${JSON.stringify(registroCliente)};`
+        cache = `export const brechas = ${JSON.stringify(brechas)};\nexport const empresas = ${JSON.stringify(empresasRaw)};\nexport const registroCliente = ${JSON.stringify(registroCliente)};`
       }
       return cache
     },
   }
 }
 
-// Extrae en compilación el resumen (~1,5 KB) que usa la portada para no empaquetar los 77 KB de informes.json en el Worker.
-function aepdPortadaPlugin() {
-  const id = 'virtual:aepd-portada'
-  const resuelto = '\0' + id
-  const archivo = resolve('src/data/informes.json')
+// Los ataques sin ficha, en pocas palabras: el buscador los propone y así no carga la lista completa.
+function ataquesSinFichaPlugin() {
+  const id = 'virtual:ataques-sin-ficha'
   return {
-    name: 'aepd-portada',
-    resolveId(origen) {
-      if (origen === id) return resuelto
-    },
-    load(origen) {
-      if (origen !== resuelto) return
-      this.addWatchFile(archivo)
-      const informes = JSON.parse(readFileSync(archivo, 'utf8'))
-      const ultimo = informes[0]
-      const unir = (serie, frecuencia) => {
-        const unicos = new Map()
-        for (const informe of informes)
-          for (const [periodo, valor] of Object.entries(informe.evolucion[serie][frecuencia]))
-            if (!unicos.has(periodo)) unicos.set(periodo, { periodo, valor })
-        return [...unicos.values()].sort((a, b) => a.periodo.localeCompare(b.periodo))
-      }
-      const notificaciones = {
-        mensual: unir('notificaciones', 'mensual'),
-        anual: unir('notificaciones', 'anual'),
-      }
-      const personasMensual = unir('personas', 'mensual')
-      const totalAnual = ({ mensual, anual }, year) =>
-        anual.find(({ periodo }) => periodo === year)?.valor ??
-        mensual
-          .filter(({ periodo }) => periodo.startsWith(year))
-          .reduce((total, { valor }) => total + valor, 0)
-      const mesLargo = new Intl.DateTimeFormat('es-ES', {
-        timeZone: 'UTC',
-        month: 'long',
-        year: 'numeric',
-      })
-      const soloMes = new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', month: 'long' })
-      const fechaDe = (m) => new Date(m + '-01T12:00:00Z')
-      const year = ultimo.mes.slice(0, 4)
-      const previo = String(Number(year) - 1)
-      const totalActual = totalAnual(notificaciones, year)
-      const totalPrevio = totalAnual(notificaciones, previo)
-      const recibidas = ultimo.entrada.Recibidas
-      const anterior = notificaciones.mensual.at(-2)
-      const datos = {
-        mes: mesLargo.format(fechaDe(ultimo.mes)),
-        mesSolo: soloMes.format(fechaDe(ultimo.mes)),
-        year,
-        previo,
-        url: ultimo.url,
-        formulario: ultimo.entrada['Formulario en la sede electrónica'],
-        recibidas,
-        anteriorMesSolo: soloMes.format(fechaDe(anterior.periodo)),
-        variacion: recibidas / anterior.valor - 1,
-        totalPrevio,
-        totalActual,
-        veces: totalActual / totalPrevio,
-        malintencionado: ultimo.intencion.Malintencionado,
-        personasUltimo: personasMensual.at(-1).valor,
-        medios: Object.entries(ultimo.medios)
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 5)
-          .map(([nombre, valor]) => [nombre.replace('Ciberincidente: ', ''), valor]),
-        severidad: Object.entries(ultimo.severidad),
-        notificaciones,
-      }
-      return `export const portadaAepd = ${JSON.stringify(datos)};`
-    },
+    name: 'ataques-sin-ficha',
+    resolveId: (origen) => (origen === id ? '\0' + id : undefined),
+    load: (origen) =>
+      origen === '\0' + id ? `export const sinFicha = ${JSON.stringify(atacadasSinFicha())}` : undefined,
   }
 }
 
@@ -190,7 +122,7 @@ function sinModulePreloadPlugin() {
 }
 
 export default defineConfig({
-  site: 'https://brechas.es',
+  site: direccion,
   // No usamos astro:assets en runtime: evita empaquetar el endpoint /_image y ~43 KB muertos en el Worker.
   adapter: cloudflare({ imageService: 'custom' }),
   image: {
@@ -198,8 +130,6 @@ export default defineConfig({
     endpoint: { entrypoint: './src/data/sin-imagen.ts' },
   },
   session: false,
-  // Fichas unidas a otra del mismo incidente.
-  redirects: { '/brecha/renfe-2026-10-03/': '/brecha/renfe-2026-09-25/' },
   integrations: [
     { name: 'estilos', hooks: { 'astro:build:done': estilos } },
     {
@@ -235,7 +165,7 @@ export default defineConfig({
   ],
   build: { inlineStylesheets: 'never' },
   vite: {
-    plugins: [aepdPortadaPlugin(), registroEstaticoPlugin(), sinModulePreloadPlugin()],
+    plugins: [registroEstaticoPlugin(), ataquesSinFichaPlugin(), sinModulePreloadPlugin()],
     build: { assetsInlineLimit: 0, modulePreload: false },
     define: {
       'import.meta.env.BRECHAS_BUILD': JSON.stringify(Date.now().toString(36)),

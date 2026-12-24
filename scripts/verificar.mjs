@@ -1,54 +1,94 @@
 // Comprueba el registro y, si se indica una URL, el sitio publicado.
 import { strict as assert } from 'node:assert'
-import { accessSync } from 'node:fs'
+import { accessSync, readdirSync, readFileSync } from 'node:fs'
 import { leerRegistro } from './registro.mjs'
+import { enTexto } from '../src/data/apa.ts'
+import { revisionAtaques } from '../src/data/ataques.ts'
+import { bibliografiaNormas } from '../src/data/bibliografia-normas.ts'
+import { bibliografia } from '../src/data/bibliografia.ts'
 import { cruzables } from '../src/data/cruce.ts'
 import { detallar } from '../src/data/detalle.ts'
 import { enlaceWeb } from '../src/data/enlace-web.ts'
+import { revisionEstandares } from '../src/data/estandares.ts'
 import { claveSector, ruta } from '../src/data/filtros.ts'
+import { revisionGuias } from '../src/data/guias-textos.ts'
 import { datos, datosConGuia, leerDatos } from '../src/data/guias.ts'
-import { medios } from '../src/data/medios.ts'
+import { conMarca, limites } from '../src/data/marca.ts'
 import { parecidos } from '../src/data/parecidos.ts'
 import { diasHastaAviso } from '../src/data/plazos.ts'
-import { asuntoSupresion, correo, solicitud, supresion } from '../src/data/pregunta.ts'
+import { correo, solicitudPrivada, solicitudPublica } from '../src/data/pregunta.ts'
 import { graves, original, riesgos, slug } from '../src/data/registro.ts'
+import { direccion } from '../src/data/sitio.ts'
 import {
-  conMarca,
   descripcionBrecha,
   descripcionEmpresa,
-  limites,
   tituloBrecha,
   tituloEmpresa,
 } from '../src/data/textos.ts'
 
-const { brechas, empresas, historial, fuentes, origenes, sanciones } = leerRegistro()
+const { brechas, empresas, historial, fuentes, cambios, corregidas, movidas } = leerRegistro()
 const anios = [...new Set(brechas.map((b) => b.fecha.slice(0, 4)))]
+
+// Con dos migraciones del mismo número, producción y una base nueva las aplicarían en distinto orden.
+for (const [i, archivo] of readdirSync('migrations').sort().entries())
+  assert.match(
+    archivo,
+    new RegExp(`^${String(i + 1).padStart(4, '0')}_[a-z0-9_]+\\.sql$`),
+    'Migración mal numerada: ' + archivo,
+  )
+// Quien ya leyó o citó una ficha tiene que poder ver qué cambió, y su enlace no puede dejar de funcionar.
+const anotados = new Set(cambios.map((cambio) => slug(cambio) + ' ' + cambio.dia))
+for (const { ficha, fecha, archivo } of corregidas)
+  assert(anotados.has(ficha + ' ' + fecha), `Falta en «cambios» lo que ${archivo} corrige en ${ficha}`)
+const redirecciones = readFileSync('public/_redirects', 'utf8').split('\n')
+for (const ficha of movidas)
+  assert(
+    redirecciones.some((regla) => regla.startsWith(`/brecha/${ficha}/ /`) && regla.endsWith(' 301')),
+    'Falta en public/_redirects la dirección nueva de ' + ficha,
+  )
 
 for (const { id, sector, publica, participacion_publica } of empresas) {
   // Va sin escapar en las direcciones y en los atributos del buscador.
-  assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/, 'Identificador de empresa')
+  assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/, 'Identificador de entidad')
   accessSync('public' + original(id))
-  assert(historial.has(id), 'Empresa sin brechas: ' + id)
-  assert(sector !== 'Administración' || publica, 'Falta la etiqueta del sector público en ' + id)
+  assert(historial.has(id), 'Entidad sin brechas: ' + id)
+  assert(!['Gobierno', 'Justicia'].includes(sector) || publica, 'Falta la etiqueta pública en ' + id)
   assert(!publica || !participacion_publica, 'Etiquetas públicas incompatibles en ' + id)
 }
 const etiquetadas = new Set(
-  empresas
-    .filter((e) => e.ibex35 || e.gran_empresa || e.publica || e.participacion_publica)
-    .map((e) => e.id),
+  empresas.filter((e) => e.publica || e.participacion_publica).map((e) => e.id),
 )
-const documentadas = new Set(fuentes.map(slug))
-for (const caso of brechas) assert(documentadas.has(slug(caso)), 'Faltan fuentes en ' + slug(caso))
-// El correo que una entidad envía a sus clientes no tiene enlace: las copias web muestran al destinatario.
-const sinEnlace = 'Correo enviado a clientes'
-for (const { url, titulo } of fuentes) {
-  if (url) enlaceWeb(url)
-  else assert.equal(titulo, sinEnlace, 'Solo puede faltar el enlace en ' + sinEnlace)
+// Solo se publican casos con al menos una fuente que cualquiera pueda abrir.
+const documentadas = new Set(fuentes.filter((fuente) => fuente.url).map(slug))
+for (const caso of brechas) assert(documentadas.has(slug(caso)), 'Falta una fuente en ' + slug(caso))
+// El aviso que una entidad envía a cada persona no tiene enlace: las copias web muestran al destinatario.
+const sinEnlace = 'Aviso enviado a las personas afectadas'
+for (const { url, titulo } of fuentes)
+  if (!url) assert.equal(titulo, sinEnlace, 'Solo puede faltar el enlace en ' + sinEnlace)
+// Con estos datos se forma la referencia de cada fuente, en las fichas y en las demás páginas.
+const revisiones = new Map(brechas.map((b) => [slug(b), b.revision]))
+const revisionOtras = revisionAtaques > revisionGuias ? revisionAtaques : revisionGuias
+for (const [fuente, recuperada] of [
+  ...fuentes.filter(({ url }) => url).map((f) => [f, revisiones.get(slug(f))]),
+  ...bibliografia.map((f) => [f, revisionOtras]),
+  ...bibliografiaNormas.map((f) => [f, revisionEstandares]),
+]) {
+  const { url, titulo, medio, publicada } = fuente
+  enlaceWeb(url)
+  assert(titulo && medio, 'Falta el título o el medio de ' + url)
+  if (!publicada) continue
+  assert.match(publicada, /^\d{4}(-\d\d){0,2}$/, 'Fecha de ' + url)
+  assert(new Date(publicada).toISOString().startsWith(publicada), 'Fecha de ' + url)
+  assert(publicada <= recuperada, 'Publicada después de la revisión: ' + url)
 }
+for (const { url, aporta } of fuentes) assert(aporta || !url, 'Falta decir qué aporta ' + url)
+// Lo que ya está en una ficha no se escribe dos veces: `citadas.ts` lo toma de ella.
+const enFichas = new Set(fuentes.map(({ url }) => url))
+for (const { url } of bibliografia) assert(!enFichas.has(url), 'Sobra en bibliografia.ts: ' + url)
 
 // Las fuentes de src/fonts solo tienen estos caracteres: los demás saldrían con otra letra.
 const sinLetra = /[^\n -~\u00a0¡ª«·º»¿À-ÏÑ-Üß-ïñ-öø-üŒœ–—‘’“”…€]/u
-for (const fila of [...empresas, ...brechas, ...fuentes, ...origenes])
+for (const fila of [...empresas, ...brechas, ...fuentes])
   for (const texto of Object.values(fila)) {
     const letra = typeof texto === 'string' && texto.match(sinLetra)?.[0]
     assert(!letra, `Falta «${letra}» en las fuentes de src/fonts: ${String(texto).slice(0, 80)}`)
@@ -58,8 +98,7 @@ for (const fila of [...empresas, ...brechas, ...fuentes, ...origenes])
 assert.equal(detallar('Nombre y correo. La tienda excluye teléfonos y pedidos.', ['contacto']), 'ne')
 assert.equal(detallar('Sin confirmar. El atacante dice tener nombres.', []), '')
 
-// Datos expuestos, plazos y origen de cada brecha.
-const porOrigen = new Set(origenes.map((o) => o.id))
+// Datos expuestos y plazos de cada brecha.
 for (const b of brechas) {
   const letras = detallar(b.datos, leerDatos(b.expuestos))
   for (const letra of letras)
@@ -74,37 +113,16 @@ for (const b of brechas) {
   const { incidente, deteccion } = diasHastaAviso({ ...b, aviso })
   assert(incidente === null || incidente >= 0, 'Incidente posterior al aviso en ' + slug(b))
   assert(deteccion === null || deteccion >= 0, 'Detección posterior al aviso en ' + slug(b))
-  assert(!b.origen || porOrigen.has(b.origen), 'Origen desconocido en ' + slug(b))
-  assert(!b.origen || !b.proveedor_anonimo, 'El proveedor se conoce en ' + slug(b))
-}
-for (const id of porOrigen)
-  assert(
-    brechas.some((b) => b.origen === id),
-    'Origen sin brechas: ' + id,
-  )
-for (const s of sanciones) {
-  if (s.url) enlaceWeb(s.url)
-  assert(s.tipo !== 'multa' || s.importe || s.pagado, 'Multa sin importe en ' + slug(s))
-  assert(!s.importe || !s.pagado || s.pagado <= s.importe, 'Pagó más que la multa en ' + slug(s))
 }
 // Algunos programas de correo cortan los enlaces más largos.
-for (const b of brechas) {
-  const { privacidad } = empresas.find((e) => e.id === b.empresa)
-  if (!privacidad) continue
-  assert.match(privacidad, /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/, 'Correo de ' + b.empresa)
-  for (const { length } of [
-    correo(privacidad, solicitud(b.nombre, b.aviso ?? b.fecha)),
-    correo(privacidad, supresion(b.nombre, b.aviso ?? b.fecha), asuntoSupresion),
-  ])
-    assert(length <= 2000, `Correo de ${length} caracteres en ${slug(b)}`)
+for (const { id, nombre, publica, privacidad } of empresas) {
+  if (privacidad) assert.match(privacidad, /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/, 'Correo de ' + id)
+  const texto = (publica ? solicitudPublica : solicitudPrivada)(nombre, historial.get(id)[0].fecha)
+  const { length } = correo(privacidad ?? 'x'.repeat(40), texto)
+  assert(length <= 2000, `Solicitud de ${length} caracteres en ${id}`)
 }
-assert.equal(parecidos('iberdola', empresas)[0].id, 'iberdrola')
+assert.equal(parecidos('cemako', empresas)[0].id, 'cemaco')
 assert.deepEqual(parecidos('xyzw', empresas), [])
-
-for (const { id, url } of medios) {
-  accessSync(`public/medios/${id}.svg`)
-  enlaceWeb(url)
-}
 
 // Sin recortes en Google ni textos repetidos entre páginas.
 const titles = new Set()
@@ -122,13 +140,13 @@ function verificarTextos(title, description, path) {
 }
 for (const b of brechas)
   verificarTextos(conMarca(tituloBrecha(b)), descripcionBrecha(b), `/brecha/${slug(b)}/`)
-for (const { id, nombre } of empresas)
+for (const { id, nombre, sigla } of empresas)
   verificarTextos(
-    conMarca(tituloEmpresa(nombre)),
+    conMarca(tituloEmpresa(nombre, sigla)),
     descripcionEmpresa(nombre, historial.get(id)),
     `/empresa/${id}/`,
   )
-console.log(brechas.length + ' brechas de ' + empresas.length + ' empresas')
+console.log(brechas.length + ' brechas de ' + empresas.length + ' entidades')
 // Avisa sin fallar: una revisión atrasada no debe impedir publicar.
 const hoy = new Date().toISOString().slice(0, 10)
 for (const caso of brechas.filter((b) => b.revisar).sort((a, b) => a.revisar.localeCompare(b.revisar)))
@@ -144,11 +162,12 @@ const destacadas = graves.riesgos
 
 const host = process.argv[2]
 if (host) {
-  const site = 'https://brechas.es'
+  const site = direccion
   const pedir = (path) => fetch(new URL(path, host), { redirect: 'manual' })
   const contar = (html, patron) => html.match(patron)?.length ?? 0
   const sectorDe = new Map(empresas.map((e) => [e.id, claveSector(e.sector)]))
-  // Cada filtro tiene su lista de brechas y su lista de empresas.
+  const publicas = new Set(empresas.filter((e) => e.publica).map((e) => e.id))
+  // Cada filtro tiene su lista de brechas y su lista de entidades.
   const filtradas = [
     [{}, brechas],
     ...anios.map((anio) => [{ anio }, brechas.filter((b) => b.fecha.startsWith(anio))]),
@@ -159,9 +178,11 @@ if (host) {
       { sector },
       casos,
     ]),
+    [{ tipo: 'publicas' }, brechas.filter((b) => publicas.has(b.empresa))],
+    [{ tipo: 'privadas' }, brechas.filter((b) => !publicas.has(b.empresa))],
   ]
   const listas = new Map([
-    ['/', 10],
+    ['/', Math.min(10, brechas.length)],
     ...filtradas.flatMap(([filtros, casos]) => [
       [ruta('brechas', filtros), casos.length],
       [ruta('empresas', filtros), new Set(casos.map((b) => b.empresa)).size],
@@ -171,17 +192,15 @@ if (host) {
   const paginas = [
     ...listas.keys(),
     ...brechas.map((b) => `/brecha/${slug(b)}/`),
-    '/manifiesto/',
+    '/estandares/',
+    '/ataques/',
+    '/no-verificadas/',
     '/criterios/',
     '/aviso-legal/',
-    '/estadisticas/',
     '/avisar/',
     '/guias/',
     ...datos.map((dato) => datosConGuia[dato].ruta),
     '/mis-empresas/',
-    '/plazos/',
-    '/proveedores/',
-    '/sanciones/',
   ]
   const seguridad = [
     'Content-Security-Policy',
@@ -189,16 +208,15 @@ if (host) {
     'X-Content-Type-Options',
     'X-Frame-Options',
     'Permissions-Policy',
+    'Strict-Transport-Security',
+    'Cross-Origin-Opener-Policy',
   ]
-  // Compara la política de las páginas sin los hashes, el nonce ni el Turnstile del formulario.
+  // Compara la política de las páginas sin los hashes ni el Turnstile del formulario.
   const proteccion = (res) =>
     seguridad.map((nombre) =>
       res.headers
         .get(nombre)
-        ?.replace(
-          / '(?:nonce|sha256)-[^']+'|(?:; frame-src)? https:\/\/challenges\.cloudflare\.com/g,
-          '',
-        ),
+        ?.replace(/ 'sha256-[^']+'|(?:; frame-src)? https:\/\/challenges\.cloudflare\.com/g, ''),
     )
   const criterios = await pedir('/criterios/')
   const referencia = proteccion(criterios)
@@ -209,19 +227,29 @@ if (host) {
   descriptions.clear()
   const robots = await pedir('/robots.txt')
   assert((await robots.text()).includes('Sitemap: ' + site + '/sitemap.xml'))
-  // El nonce de Cloudflare ha de cambiar incluso cuando el HTML está en caché.
-  const nonce = async () => {
-    const res = await pedir('/avisar/')
-    const valor = res.headers.get(seguridad[0]).match(/'nonce-([^']+)'/)?.[1]
+  // Solo el formulario permite el script antibots, y ninguna página los que añade Cloudflare: se
+  // ejecutarían si la política llevara un nonce.
+  for (const [ruta, antibots] of [
+    ['/', false],
+    ['/avisar/', true],
+  ]) {
+    const res = await pedir(ruta)
     await res.body.cancel()
-    assert(valor)
-    return valor
+    const politica = res.headers.get(seguridad[0])
+    assert(!politica.includes('nonce-'), 'La política lleva un nonce: ' + ruta)
+    assert.equal(politica.includes('challenges'), antibots, 'Turnstile en ' + ruta)
   }
-  assert.notEqual(await nonce(), await nonce())
-  // Solo el formulario permite el script antibots.
-  const portada = await pedir('/')
-  assert(!/nonce-|challenges/.test(portada.headers.get(seguridad[0])))
-  await portada.body.cancel()
+  // Si una fuente deja de responder, nadie lo notaría: las demás siguen llenando la lista.
+  const recogidas = await (await pedir('/no-verificadas/')).text()
+  const mudas = contar(recogidas, /Desde entonces no responde/g)
+  if (mudas) console.warn(`Fuentes sin leer desde hace más de tres días: ${mudas}`)
+  // Cada caso tiene su página, con sus fuentes, y ninguna se indexa.
+  for (const [, ruta] of recogidas.matchAll(/href="(\/no-verificadas\/[^"?]+\/)"/g)) {
+    const res = await pedir(ruta)
+    const caso = await res.text()
+    assert.equal(res.status, 200, ruta)
+    assert(caso.includes('<ul class="sources"') && caso.includes('content="noindex"'), ruta)
+  }
   // Los lectores de RSS no vuelven a descargar lo que no ha cambiado.
   const canal = await pedir('/rss.xml')
   await canal.body.cancel()
@@ -261,12 +289,23 @@ if (host) {
   assert.equal(rssItems, Math.min(20, brechas.length), 'RSS item count')
   const revisadas = brechas.toSorted((a, b) => b.revision.localeCompare(a.revision)).slice(0, 20)
   assert.equal(contar(rssText, /<category>/g), rssItems * 2, 'RSS categories')
-  assert.equal(contar(rssText, /Aviso del \d/g), rssItems, 'RSS breach dates')
+  assert.equal(contar(rssText, /Se hizo público el \d/g), rssItems, 'RSS breach dates')
   assert.equal(
     contar(rssText, /Alcance por confirmar/g),
     revisadas.filter((b) => b.revisar).length,
     'RSS pending scope',
   )
+  // Las descargas llevan todas las fichas.
+  const descarga = await pedir('/datos/brechas.json')
+  assert.deepEqual(
+    (await descarga.json()).brechas.map((b) => b.id),
+    brechas.map(slug),
+  )
+  const hoja = await pedir('/datos/brechas.csv')
+  assert.match(hoja.headers.get('content-type') ?? '', /^text\/csv/)
+  await hoja.body.cancel()
+  const contacto = await pedir('/.well-known/security.txt')
+  assert((await contacto.text()).includes(`Contact: ${site}/avisar/`), 'Contacto de security.txt')
   const image = await pedir('/registro.png')
   assert.equal(image.headers.get('content-type'), 'image/png')
   await image.body.cancel()
@@ -333,11 +372,10 @@ if (host) {
       assert.match(page.dateModified, /^\d{4}-\d{2}-\d{2}$/)
       assert(html.includes('Fuentes'), path)
       const propias = fuentes.filter((fuente) => path === `/brecha/${slug(fuente)}/`)
-      const enlaces = propias.filter((fuente) => fuente.url).map((fuente) => fuente.url)
-      assert.deepEqual(page.citation ?? [], enlaces, 'Fuentes citadas en ' + path)
-      assert.equal(html.includes(`<li>${sinEnlace}</li>`), propias.length > enlaces.length, path)
       const { fecha, revision } = brechas.find((b) => path === `/brecha/${slug(b)}/`)
-      assert(html.includes(`Aviso del <time datetime="${fecha}"`), 'Fecha del aviso en ' + path)
+      const citas = propias.map((fuente) => enTexto(fuente, revision))
+      assert.deepEqual(page.citation, citas, 'Fuentes citadas en ' + path)
+      assert(html.includes(`Se hizo público el <time datetime="${fecha}"`), 'Fecha del caso en ' + path)
       assert(html.includes(`<time datetime="${revision}"`), 'Fecha de revisión en ' + path)
     }
     if (listas.has(path)) {
@@ -352,7 +390,8 @@ if (host) {
         )
       assert.equal(page.mainEntity.itemListElement.length, listas.get(path), path)
     }
-    const etiquetas = contar(html, /class="etiquetas"/g)
+    // Las de los casos sin verificar, que van debajo de las listas, dependen de lo que se haya recogido.
+    const etiquetas = contar(html.split('id="no-verificadas"')[0], /class="etiquetas"/g)
     const conEtiquetas = (b) => etiquetadas.has(b.empresa) || b.revisar
     const [, tipo, empresa] = path.match(/^\/(brecha|empresa)\/([a-z0-9]+)/) ?? []
     if (tipo)
@@ -367,19 +406,11 @@ if (host) {
       for (const dato of leerDatos(caso.expuestos))
         assert(html.includes(`href="${datosConGuia[dato].ruta}"`), 'Guía en ' + path)
     } else if (tipo === 'empresa') {
-      // La empresa lleva las suyas en la cabecera y cada caso abierto, la de alcance por confirmar.
+      // La entidad lleva las suyas en la cabecera y cada caso abierto, la de alcance por confirmar.
       const abiertos = historial.get(empresa).filter((b) => b.revisar).length
       assert.equal(etiquetas, Number(etiquetadas.has(empresa)) + abiertos, path)
     } else if (path === '/empresas/') assert.equal(etiquetas, etiquetadas.size, path)
     else if (path === '/brechas/') assert.equal(etiquetas, brechas.filter(conEtiquetas).length, path)
-    if (path === '/estadisticas/') assert(page.mainEntity.license, path)
-    // Cada fila enlaza su ficha una sola vez.
-    const filas = {
-      '/sanciones/': sanciones.length,
-      '/proveedores/': brechas.filter((b) => b.origen || b.proveedor_anonimo).length,
-    }[path]
-    if (filas) assert.equal(contar(html, /href="\/brecha\//g), filas, path)
-    if (path === '/manifiesto/') assert.equal(contar(html.split('<footer')[0], /<li\b/g), 8)
   }
 
   for (let i = 0; i < paginas.length; i += 4)
@@ -394,11 +425,12 @@ if (host) {
   )
 
   // Cada combinación de filtros tiene una sola URL.
-  const combinada = ruta('brechas', { anio: '2026', riesgo: 'Alto', q: 'dni' })
+  const combinada = ruta('brechas', { anio: '2026', riesgo: 'Alto', q: 'dpi' })
   for (const [origen, destino] of [
-    ['/brechas/?anio=2026&riesgo=alto&q=dni', combinada],
-    ['/brechas/riesgo-alto/2026/?q=dni', combinada],
+    ['/brechas/?anio=2026&riesgo=alto&q=dpi', combinada],
+    ['/brechas/riesgo-alto/2026/?q=dpi', combinada],
     ['/empresas/?anio=&riesgo=&reiteradas=1&q=', ruta('empresas', { reiteradas: true })],
+    ['/brechas/?anio=2026&tipo=publicas', ruta('brechas', { anio: '2026', tipo: 'publicas' })],
     ['/brechas/?anio=&riesgo=&sector=salud&q=', ruta('brechas', { sector: 'salud' })],
   ]) {
     const res = await pedir(origen)
@@ -408,9 +440,9 @@ if (host) {
   const busqueda = await (await pedir(combinada)).text()
   assert(busqueda.includes('noindex') && contar(busqueda, /href="\/brecha\//g) > 0)
   // Una búsqueda sin resultados propone nombres parecidos y cómo avisar.
-  for (const path of ['/brechas/?q=iberdola', '/empresas/?q=iberdola']) {
+  for (const path of ['/brechas/?q=cemako', '/empresas/?q=cemako']) {
     const [, vacia] = (await (await pedir(path)).text()).split('id="empty"')
-    assert(vacia.includes('href="/empresa/iberdrola/"') && vacia.includes('href="/avisar/"'), path)
+    assert(vacia.includes('href="/empresa/cemaco/"') && vacia.includes('href="/avisar/"'), path)
   }
   for (const path of [
     '/brechas/sector-nada/',
@@ -447,8 +479,8 @@ if (host) {
   assert.equal(aviso.whatHappened, ultima.hechos)
   assert.equal(aviso.scopePending, !!ultima.revisar)
   assert.deepEqual(
-    aviso.sources.map((fuente) => fuente.url),
-    fuentes.filter((fuente) => slug(fuente) === slug(ultima)).map((fuente) => fuente.url || null),
+    aviso.sources.map((fuente) => fuente.citation),
+    fuentes.filter((f) => slug(f) === slug(ultima)).map((f) => enTexto(f, ultima.revision)),
   )
   const altas = brechas.filter((b) => b.riesgo === 'Alto')
   const { structuredContent: segunda } = await buscar({ risk: 'high', limit: 3, offset: 3 })

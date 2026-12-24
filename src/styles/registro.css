@@ -26,6 +26,15 @@
   z-index: 20;
   background: white;
 }
+/* Al volver atrás con el teclado, la barra no tapa la fila enfocada. */
+#resultados :is(a, button) {
+  scroll-margin-top: 80px;
+}
+@media (max-width: 760px) {
+  #resultados :is(a, button) {
+    scroll-margin-top: 120px;
+  }
+}
 .cajon-cabecera,
 .cajon-listo,
 .cajon-velo,
@@ -76,6 +85,16 @@
 .toolbar a:hover {
   color: var(--ink);
   border-color: currentColor;
+}
+@media (forced-colors: active) {
+  /* El borde transparente se vería, y las dos pestañas parecerían la elegida. */
+  .toolbar a:not([aria-current='true']) {
+    border-color: Canvas;
+  }
+  /* El punto rojo que avisa de que hay filtros puestos. */
+  #filtrar.active::after {
+    forced-color-adjust: none;
+  }
 }
 .toolbar a span {
   font-size: 12px;
@@ -134,7 +153,6 @@
 .search input::-webkit-search-cancel-button {
   display: none;
 }
-.search kbd,
 #borrar {
   display: grid;
   place-items: center;
@@ -143,17 +161,7 @@
   border-radius: 5px;
   flex-shrink: 0;
 }
-.search kbd {
-  font: 13px var(--sans);
-  border: 1px solid #e0dfdd;
-  color: #717171;
-  background: #f8f8f7;
-}
-.search:has(input:not(:placeholder-shown)) kbd,
 .search:has(input:placeholder-shown) #borrar {
-  display: none;
-}
-.search:focus-within kbd {
   visibility: hidden;
 }
 #borrar::after {
@@ -227,6 +235,7 @@
 }
 .selects {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 .selects label {
@@ -264,6 +273,9 @@
 }
 .selects #sector {
   width: 208px;
+}
+.selects #tipo {
+  width: 200px;
 }
 .selects select:hover {
   border-color: #aba9a6;
@@ -375,6 +387,25 @@ input[type='checkbox'] {
   width: fit-content;
   text-decoration: none;
 }
+.agrupar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.agrupar a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--muted);
+}
+.agrupar a[aria-current='true'] {
+  color: var(--ink);
+  font-weight: 560;
+  text-decoration: none;
+}
 .orden.activo {
   color: var(--ink);
 }
@@ -406,8 +437,8 @@ input[type='checkbox'] {
 .ayuda:hover {
   border-color: currentColor;
 }
-/* Sin anclaje de CSS, el navegador lo muestra centrado en la pantalla. */
-#ayuda-riesgo {
+/* Lo que abre ese botón. Sin anclaje de CSS, el navegador lo muestra centrado en la pantalla. */
+.cuadro {
   width: 330px;
   max-width: calc(100vw - 28px);
   padding: 18px 20px;
@@ -424,22 +455,26 @@ input[type='checkbox'] {
     overlay 0.15s allow-discrete,
     display 0.15s allow-discrete;
 }
-#ayuda-riesgo:popover-open {
+.cuadro:popover-open {
   opacity: 1;
 }
 @starting-style {
-  #ayuda-riesgo:popover-open {
+  .cuadro:popover-open {
     opacity: 0;
   }
 }
 @supports (position-area: bottom span-left) {
-  #ayuda-riesgo {
+  .cuadro {
     position-area: bottom span-left;
     position-try-fallbacks: flip-block;
     margin: 10px 0;
   }
 }
-#ayuda-riesgo .niveles {
+.cuadro p + :is(p, a) {
+  display: block;
+  margin-top: 9px;
+}
+.cuadro .niveles {
   display: grid;
   gap: 8px;
   margin: 12px 0 14px;
@@ -711,6 +746,12 @@ input[type='checkbox'] {
   .chip:focus-visible {
     outline-offset: -2px;
   }
+  @media (forced-colors: active) {
+    .chip[aria-pressed='true'] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
   /* Con el script, la opción elegida la marca una pieza que se desliza entre opciones. */
   .chips {
     position: relative;
@@ -760,6 +801,13 @@ input[type='checkbox'] {
     bottom: calc(100% + 10px);
     left: 4px;
   }
+  /* Las siguientes van debajo de la primera, sin repetir el título. */
+  #filtros .opcion + .opcion {
+    margin-top: 8px;
+  }
+  #filtros .opcion + .opcion::before {
+    content: none;
+  }
   #filtros .opcion input {
     order: 1;
     appearance: none;
@@ -769,6 +817,8 @@ input[type='checkbox'] {
     margin: 0;
     border-radius: 11px;
     background: #d9d8d6;
+    /* Sin borde, el interruptor apagado apenas se distingue del fondo. */
+    box-shadow: inset 0 0 0 1px #87878a;
     cursor: pointer;
     transition: background 0.2s var(--ease-out);
   }
@@ -785,6 +835,7 @@ input[type='checkbox'] {
   }
   #filtros .opcion input:checked {
     background: var(--ink);
+    box-shadow: none;
   }
   #filtros .opcion input:checked::after {
     translate: 14px 0;
@@ -792,6 +843,15 @@ input[type='checkbox'] {
   #filtros .opcion input:focus-visible {
     outline: 2px solid var(--red);
     outline-offset: 2px;
+  }
+  /* Los fondos que dibujan el interruptor desaparecen con los colores forzados: vuelve a ser una casilla. */
+  @media (forced-colors: active) {
+    #filtros .opcion input {
+      appearance: auto;
+    }
+    #filtros .opcion input::after {
+      content: none;
+    }
   }
   .cajon-pie {
     display: flex;
@@ -828,6 +888,8 @@ input[type='checkbox'] {
     color: white;
   }
   .toolbar {
+    /* El buscador se ve encima de las pestañas, y el tabulador lo sigue. */
+    reading-flow: flex-visual;
     flex-direction: column-reverse;
     align-items: stretch;
     gap: 0;
@@ -850,16 +912,16 @@ input[type='checkbox'] {
     gap: 12px;
   }
   /* Sin columnas, la cabecera solo sirve para ordenar. */
-  #brechas .head {
+  :is(#brechas, .casos) .head {
     display: flex;
     gap: 20px;
     min-height: 48px;
     padding: 0;
   }
-  #brechas .head::before {
+  :is(#brechas, .casos) .head::before {
     content: 'Ordenar por';
   }
-  #brechas .head > span:not(.col-riesgo) {
+  :is(#brechas, .casos) .head > span:not(.col-riesgo) {
     display: none;
   }
   .orden {
@@ -867,32 +929,32 @@ input[type='checkbox'] {
   }
   /* Centrada en el botón, sin pegarse a los bordes de la pantalla. */
   @supports (position-area: bottom span-all) {
-    #ayuda-riesgo {
+    .cuadro {
       position-area: bottom span-all;
       margin-inline: 14px;
     }
   }
-  #brechas .row {
+  :is(#brechas, .casos) .row {
     grid-template-columns: 1fr auto 16px;
     grid-template-rows: auto auto auto;
     gap: 4px 9px;
     padding: 18px 0;
   }
-  #brechas .row strong {
+  :is(#brechas, .casos) .row strong {
     grid-area: 1/1;
   }
-  #brechas .row time {
+  :is(#brechas, .casos) .row time {
     grid-area: 1/2;
     font-size: 12px;
   }
-  #brechas .data {
+  :is(#brechas, .casos) .data {
     grid-area: 2/1/3/3;
     padding: 0 0 0 36px;
   }
-  #brechas .row::after {
+  :is(#brechas, .casos) .row::after {
     grid-area: 1/3/4;
   }
-  #brechas .row {
+  :is(#brechas, .casos) .row {
     contain-intrinsic-size: auto 76px;
   }
   #empresas .row {
@@ -906,7 +968,7 @@ input[type='checkbox'] {
     height: 26px;
   }
   #empresas .grid {
-    grid-template-columns: 1fr 18% 29% 15px;
+    grid-template-columns: minmax(0, 1fr) 18% 29% 15px;
     column-gap: 0;
     padding: 0;
   }
@@ -939,9 +1001,6 @@ input[type='checkbox'] {
   }
   .selects label {
     min-width: 0;
-  }
-  .selects label:last-child {
-    grid-column: 1 / -1;
   }
   .selects #year,
   .selects #sector,
@@ -997,6 +1056,13 @@ input[type='checkbox'] {
   }
 }
 @media (max-width: 355px) {
+  /* Sin la flecha, «Constitucionalidad» cabe entera y no empuja la fecha. */
+  #empresas .grid {
+    grid-template-columns: minmax(0, 1fr) 50px 76px;
+  }
+  #empresas .row::after {
+    display: none;
+  }
   .selects svg:first-child {
     display: none;
   }

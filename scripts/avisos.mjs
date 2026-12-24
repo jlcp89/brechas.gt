@@ -1,6 +1,6 @@
 import { cfAsincrono, lanzarCf } from './cf.mjs'
 import { config } from './config.mjs'
-import { agrupar, citar } from './leer-aviso.mjs'
+import { agrupar, citar, esBuscado, limpiar } from './leer-aviso.mjs'
 import { createDecipheriv, privateDecrypt, createPublicKey } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -30,7 +30,7 @@ const conFiltro = existsSync(filtro)
 const { sospechas } = conFiltro ? await import(filtro.href) : { sospechas: () => [] }
 if (!conFiltro) console.warn('Sin filtro.local.mjs: no se aparta ningún aviso')
 
-const key = readFileSync(homedir() + '/.config/brechas.es/avisos.pem')
+const key = readFileSync(homedir() + '/.config/brechas.gt/avisos.pem')
 if (createPublicKey(key).export({ format: 'jwk' }).n !== publicKey.n)
   throw Error('La clave privada no corresponde al buzón')
 const { namespace } = config
@@ -58,7 +58,9 @@ function descifrar(base64) {
 // Caducan a los 30 días: de ahí sale la hora de envío.
 const cola = entries
   .map(({ name, expiration }) => ({ name, enviado: (expiration - 30 * 86400) * 1000 }))
-  .filter(({ name, enviado }) => enviado >= desde && (!opciones.aviso || name === opciones.aviso))
+  .filter(
+    ({ name, enviado }) => enviado >= desde && (!opciones.aviso || esBuscado(name, opciones.aviso)),
+  )
 const avisos = []
 const errores = []
 const pendientes = [...cola]
@@ -83,7 +85,11 @@ avisos.sort((a, b) => a.enviado - b.enviado)
 const grupos = agrupar(avisos).map((aviso) => ({ ...aviso, motivos: sospechas(aviso.texto) }))
 for (const name of errores) console.error(name + ': aviso ilegible')
 
-if (opciones.json) process.stdout.write(JSON.stringify(grupos))
+const limpio = (aviso) => ({ ...aviso, texto: limpiar(aviso.texto) })
+if (opciones.json)
+  process.stdout.write(
+    JSON.stringify(grupos.map((g) => ({ ...limpio(g), repetidos: g.repetidos.map(limpio) }))),
+  )
 else mostrar()
 
 function mostrar() {

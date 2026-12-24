@@ -38,6 +38,8 @@
 }
 .grave strong > span {
   min-width: 0;
+  /* Así los iconos no se quedan solos en la segunda línea. */
+  text-wrap: balance;
 }
 .grave img {
   flex-shrink: 0;
@@ -110,7 +112,8 @@
 @media (max-width: 940px) {
   .tira {
     --margen: 28px;
-    grid-auto-columns: 220px;
+    /* Caben tres y asoma la cuarta: así se ve que la tira se desplaza. */
+    grid-auto-columns: calc((100vw - var(--margen)) / 3.2 - 36px);
     margin-inline: calc(var(--margen) * -1);
     /* El relleno vertical deja sitio al anillo del foco, que si no se recorta. */
     margin-block: -8px;

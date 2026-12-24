@@ -1,9 +1,14 @@
+.accesos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 30px;
+  margin-top: 22px;
+}
 .manifest {
   display: flex;
   align-items: center;
   text-decoration: none;
-  margin: 22px auto 0;
-  width: fit-content;
   font-size: 14px;
   font-weight: 500;
   gap: 7px;
@@ -25,7 +30,7 @@
   display: block;
   margin: auto;
 }
-/* La huella se dibuja una vez al llegar a la portada: primero el rojo exterior, luego el amarillo. */
+/* La huella se dibuja una vez al llegar a la portada: primero el celeste exterior, luego el núcleo. */
 .intro .huella path:nth-child(2) {
   animation-delay: 0.07s;
 }
@@ -75,6 +80,19 @@
   letter-spacing: -0.024em;
   text-wrap: balance;
 }
+/* Va antes que el recuento: sin este aviso, la cifra se lee como si fueran todas las brechas del país. */
+.intro .parcial {
+  max-width: 470px;
+  margin: 20px auto 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.intro .parcial strong {
+  color: var(--ink);
+  font-weight: 600;
+}
 .todas {
   display: flex;
   align-items: center;
@@ -103,7 +121,7 @@
     max-width: 340px;
     margin: 12px auto 0;
   }
-  .manifest {
+  .accesos {
     margin-top: 18px;
   }
 }

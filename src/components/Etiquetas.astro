@@ -3,9 +3,11 @@ import Icon from './Icon.astro'
 import type { Distintivos } from '../data/registro'
 
 interface Props {
-  empresa?: Distintivos & { nombre: string }
+  empresa?: Distintivos
   /** El alcance de la brecha sigue sin aclararse. */
   porConfirmar?: boolean
+  /** Nadie ha comprobado que haya habido un ataque. */
+  noVerificada?: boolean
   /** Enlaza cada etiqueta con los criterios. No sirve dentro de otro enlace. */
   enlaces?: boolean
   /** Muestra solo iconos, con el detalle al pasar el cursor. Para las listas. */
@@ -13,38 +15,31 @@ interface Props {
   /** Usa el sprite SVG de la página en lugar de repetir los trazados. */
   sprite?: boolean
 }
-const { empresa, porConfirmar, enlaces, iconos, sprite } = Astro.props
-const { nombre, ibex35, gran_empresa, publica, participacion_publica } = empresa ?? {}
+const { empresa, porConfirmar, noVerificada, enlaces, iconos, sprite } = Astro.props
+const { publica, participacion_publica } = empresa ?? {}
 const etiquetas = [
   porConfirmar && {
     clase: 'pendiente' as const,
     fija: 'pendiente',
     texto: 'Alcance por confirmar',
-    detalle: 'Alcance por confirmar: aún no se ha aclarado si hubo datos personales afectados o cuáles',
-  },
-  ibex35 && {
-    clase: 'ibex' as const,
-    fija: ibex35 === nombre ? 'ibex-propia' : undefined,
-    texto: (ibex35 === nombre ? '' : ibex35 + ' · ') + 'IBEX 35',
     detalle:
-      ibex35 === nombre
-        ? 'Forma parte del IBEX 35'
-        : `Pertenece al grupo ${ibex35}, que forma parte del IBEX 35`,
+      'Alcance por confirmar: aún no se ha aclarado si hubo datos personales afectados, cuáles, o si los publicados son de la entidad',
+  },
+  noVerificada && {
+    clase: 'pendiente' as const,
+    fija: 'pendiente',
+    texto: 'No verificada',
+    detalle: 'No verificada: nadie ha comprobado que haya habido un ataque',
+    apartado: 'no-verificadas',
   },
   publica && {
     clase: 'publica' as const,
     fija: publica === 'empresa' ? 'publica-empresa' : 'publica-organismo',
-    texto: publica === 'empresa' ? 'Empresa pública' : 'Organismo público',
+    texto: publica === 'empresa' ? 'Empresa pública' : 'Institución pública',
     detalle:
       publica === 'empresa'
         ? 'Empresa pública: más de la mitad de su capital es público'
-        : 'Organismo público: forma parte de una administración pública o depende de ella',
-  },
-  gran_empresa && {
-    clase: 'factura' as const,
-    fija: 'factura',
-    texto: 'Factura +1.000 M€',
-    detalle: 'Factura más de 1.000 millones de euros al año',
+        : 'Institución pública: forma parte del Estado o depende de él',
   },
   participacion_publica && {
     clase: 'participada' as const,
@@ -58,7 +53,7 @@ const Etiqueta = enlaces ? 'a' : 'span'
 
 {etiquetas.length > 0 && (
   <span class="etiquetas">
-    {etiquetas.map(({ clase, fija, texto, detalle }) =>
+    {etiquetas.map(({ clase, fija, texto, detalle, apartado = 'etiquetas' }) =>
       iconos ? (
         <span
           class:list={['icono', fija]}
@@ -72,7 +67,7 @@ const Etiqueta = enlaces ? 'a' : 'span'
         <Etiqueta
           class:list={['etiqueta', clase]}
           title={detalle}
-          href={enlaces ? '/criterios/#etiquetas' : undefined}
+          href={enlaces ? '/criterios/#' + apartado : undefined}
         >
           {texto}
         </Etiqueta>

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro'
 import { entretener, esGuion, permitir } from '../data/abuso'
 import { ArgumentoInvalido, buscar, herramienta } from '../data/mcp'
+import { marca } from '../data/sitio'
 
 export const prerender = false
 
@@ -8,7 +9,7 @@ export const prerender = false
 // declara su versión en `_meta` y la repite en las cabeceras. En las anteriores se acuerda con `initialize`.
 const actual = '2026-07-28'
 const anteriores = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
-const servidor = { name: 'brechas-es', title: 'brechas.es', version: '1.0.0' }
+const servidor = { name: 'brechas-gt', title: marca, version: '1.0.0' }
 const capacidades = { tools: {} }
 const campo = (nombre: string) => 'io.modelcontextprotocol/' + nombre
 const completoActual = { resultType: 'complete', _meta: { [campo('serverInfo')]: servidor } }

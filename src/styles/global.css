@@ -64,7 +64,7 @@
     25% 30%
   );
 }
-/* Iconos geométricos en CSS puro (flechas, gráfico, chevron y cierre). */
+/* Iconos geométricos en CSS puro (flechas, chevron y cierre). */
 .ic {
   display: inline-block;
   width: 18px;
@@ -109,11 +109,21 @@
 .ic-up {
   rotate: -90deg;
 }
-.ic-chart {
-  background:
-    linear-gradient(currentColor, currentColor) left 17% bottom 16% / 10% 34% no-repeat,
-    linear-gradient(currentColor, currentColor) left 50% bottom 16% / 10% 68% no-repeat,
-    linear-gradient(currentColor, currentColor) left 83% bottom 16% / 10% 48% no-repeat;
+/* Con los colores forzados de Windows, un fondo recortado desaparece si no usa los del sistema. */
+@media (forced-colors: active) {
+  .ic,
+  .externo::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  a .ic,
+  a.externo::after,
+  a .externo::after {
+    background: LinkText;
+  }
+  button .ic {
+    background: ButtonText;
+  }
 }
 body {
   margin: 0;
@@ -181,11 +191,15 @@ header {
 header nav {
   gap: 26px;
 }
+header nav a[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
 .update {
   gap: 9px;
   color: var(--muted);
 }
-i {
+.update i {
   display: inline-block;
   width: 7px;
   height: 7px;
@@ -237,6 +251,8 @@ textarea {
   border-radius: 8px;
 }
 .risk {
+  /* Sin esto, el texto oculto «Riesgo» de la tira de la portada ensancharía la página en el móvil. */
+  position: relative;
   font-size: 14px;
   gap: 9px;
 }
@@ -278,6 +294,11 @@ textarea {
   --b3: var(--b2);
   --b4: var(--b2);
 }
+/* Las cuatro barras apagadas: no se sabe el nivel. */
+.sin-estimar {
+  --c: #cfcecc;
+  color: var(--muted);
+}
 .note {
   font-size: 13px;
   color: var(--muted);
@@ -292,8 +313,6 @@ footer {
   background: #f6f6f5;
   color: var(--muted);
   font-size: 14px;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 320px;
 }
 footer > .marca-agua {
   position: absolute;
@@ -317,19 +336,19 @@ footer .frame {
    cuánto crece cada anillo: menos en el logo pequeño de la cabecera y el pie. */
 .huella {
   --respira: 0.018;
-  --amarillo: #f5ae00;
+  --nucleo: #17466f;
   flex: none;
   overflow: visible;
 }
 .marca-agua {
-  --amarillo: #eeedeb;
+  --nucleo: #eeedeb;
 }
 .huella path {
   transform-box: view-box;
   transform-origin: 36px 38px;
 }
-.amarillo {
-  stroke: var(--amarillo, #f5ae00);
+.nucleo {
+  stroke: var(--nucleo, #17466f);
 }
 .huella path:nth-child(1) {
   --anillo: 5;
@@ -492,7 +511,7 @@ footer a:hover {
     padding: 8px 0;
   }
 }
-/* En el móvil no caben los iconos y los tres nombres. */
+/* En el móvil no caben los iconos y los tres nombres. El logo ya lleva a la portada. */
 @media (max-width: 520px) {
   header .action > :is(svg, .ic) {
     display: none;
@@ -503,25 +522,23 @@ footer a:hover {
     white-space: nowrap;
   }
 }
+/* Hasta 400 y no 380: en los teléfonos de 390 y 393, la fecha de la portada tocaba el primer enlace.
+   El menú baja a su propia línea en lugar de encoger la letra. */
+@media (max-width: 400px) {
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 12px 0 2px;
+    font-size: 13px;
+  }
+  header nav {
+    flex: 1 0 100%;
+    gap: 22px;
+  }
+}
 @media (max-width: 380px) {
   .frame {
     width: calc(100% - 28px);
-  }
-  header {
-    font-size: 11px;
-  }
-}
-@media (max-width: 350px) {
-  header nav {
-    gap: 10px;
-  }
-  header .brand {
-    font-size: 18px;
-  }
-}
-@media (max-width: 340px) {
-  header nav :is(svg, .ic) {
-    display: none;
   }
 }
 /* Al cambiar de página, la cabecera se queda quieta y el logo de la fila viaja a la ficha. */
@@ -531,7 +548,7 @@ footer a:hover {
 header.frame {
   view-transition-name: cabecera;
 }
-article .meta img {
+article .meta :is(img, .inicial) {
   view-transition-name: logo;
 }
 ::view-transition-group(*) {
@@ -548,6 +565,23 @@ article .meta img {
 }
 :is(#filtrar, #limpiar, #borrar, .manifest, .back, header nav a):active {
   scale: 0.97;
+}
+/* En papel, solo lo que se lee: fuera menús, buscador, botones y pie. */
+@media print {
+  header nav,
+  footer,
+  .back,
+  #buscador,
+  #arriba,
+  .compartir,
+  .botones,
+  .mia,
+  .citar button {
+    display: none !important;
+  }
+  main {
+    width: 100% !important;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   @view-transition {

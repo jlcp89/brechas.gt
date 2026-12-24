@@ -1,15 +1,14 @@
+import type { Fuente } from './apa.ts'
+import { idioma } from './sitio.ts'
+
 export const riesgos = ['Muy alto', 'Alto', 'Medio', 'Bajo'] as const
 export type Riesgo = (typeof riesgos)[number]
 
 /** Columnas de la empresa que deciden sus etiquetas. */
 export interface Distintivos {
-  /** Sociedad del IBEX 35: la propia empresa o su matriz. */
-  ibex35: string | null
-  /** 1 si factura más de 1.000 millones de euros al año. */
-  gran_empresa: number
-  /** Empresa pública, organismo público o null si es privada. */
+  /** Empresa pública, institución pública o null si es privada. */
   publica: 'empresa' | 'organismo' | null
-  /** Administración con menos de la mitad del capital, como «SEPI, 10 %». */
+  /** Parte del capital que tiene el Estado cuando no llega a la mitad, como «Estado, 20 %». */
   participacion_publica: string | null
 }
 export interface Resumen extends Distintivos {
@@ -28,21 +27,7 @@ export interface Brecha extends Resumen {
   respuesta: string
   consejo: string
   revision: string
-  fuentes: [string, string][]
-}
-export interface Sancion {
-  empresa: string
-  fecha: string
-  autoridad: string
-  /** Una resolución es un procedimiento cuyo resultado no recoge la ficha. */
-  tipo: 'multa' | 'infraccion' | 'apercibimiento' | 'resolucion'
-  /** Multa fijada, en euros, o null si no consta. */
-  importe: number | null
-  /** Lo que se pagó con las reducciones, si consta. */
-  pagado: number | null
-  nota: string | null
-  expediente: string | null
-  url: string | null
+  fuentes: Fuente[]
 }
 export interface Empresa extends Distintivos {
   id: string
@@ -51,15 +36,15 @@ export interface Empresa extends Distintivos {
   ultima: string
 }
 
-/** Casos que destaca la portada: los de mayor riesgo entre los más recientes. */
-export const graves = { riesgos: ['Muy alto', 'Alto'], dias: 30, cantidad: 4 } as const
+/** Casos que destaca la portada: los de mayor riesgo del último año. */
+export const graves = { riesgos: ['Muy alto', 'Alto'], dias: 365, cantidad: 4 } as const
 
 export const slug = (b: Pick<Resumen, 'empresa' | 'fecha'>) => b.empresa + '-' + b.fecha
 export const original = (id: string) => '/logos/' + id + '.png'
 export const miniatura = (id: string) => '/logos/' + id + '.avif'
 // Crear un formateador cuesta más que usarlo, y cada lista escribe cientos de fechas.
 const formato = (month: 'short' | 'long') =>
-  new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', day: 'numeric', month, year: 'numeric' })
+  new Intl.DateTimeFormat(idioma, { timeZone: 'UTC', day: 'numeric', month, year: 'numeric' })
 // PURE los deja fuera del JavaScript del buscador, que no escribe fechas.
 const largo = /* @__PURE__ */ formato('long')
 const corto = /* @__PURE__ */ formato('short')

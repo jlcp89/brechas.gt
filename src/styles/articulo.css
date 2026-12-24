@@ -22,6 +22,46 @@ article li {
 article ul {
   padding-left: 22px;
 }
+/* Las páginas largas de consulta empiezan con los enlaces a sus apartados. */
+article .indice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  font: 400 14px/1.5 var(--sans);
+  letter-spacing: -0.015em;
+}
+article .indice li {
+  margin: 0;
+}
+article .indice a {
+  display: inline-block;
+  padding: 6px 0;
+}
+/* Qué significa cada columna de las descargas. */
+.campos {
+  margin-top: 16px;
+  font: 400 15px/1.55 var(--sans);
+  letter-spacing: -0.015em;
+}
+.campos summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.campos summary:hover {
+  color: var(--red);
+}
+.campos dl {
+  margin: 12px 0 0;
+}
+.campos dt {
+  font-weight: 600;
+}
+.campos dd {
+  margin: 0 0 12px;
+}
 /* Los niveles de riesgo llevan su icono en lugar de la viñeta. */
 article .niveles {
   padding-left: 0;
@@ -29,7 +69,6 @@ article .niveles {
 }
 .meta,
 .rating,
-.sources,
 .history,
 .case .action,
 article .note,
@@ -38,7 +77,7 @@ form {
   letter-spacing: -0.015em;
 }
 .meta,
-.meta a,
+.meta :is(a, .entidad),
 .rating,
 .history {
   display: flex;
@@ -58,10 +97,12 @@ form {
 .meta img {
   border-radius: 5px;
 }
-.meta a {
+.meta :is(a, .entidad) {
   color: var(--ink);
   font-weight: 550;
   font-size: 17px;
+  /* El nombre se parte al lado de su monograma, no debajo. */
+  flex-wrap: nowrap;
 }
 .meta a.sector {
   color: inherit;
@@ -83,6 +124,8 @@ form {
   font-weight: 550;
   text-decoration: none;
   justify-content: space-between;
+  /* En el móvil, la flecha no cae sola a otra línea. */
+  flex-wrap: nowrap;
 }
 .case {
   display: block;
@@ -132,11 +175,6 @@ form {
   white-space: nowrap;
   color: var(--ink);
 }
-.etiqueta.ibex,
-.meta a.etiqueta.ibex {
-  background: var(--ink);
-  color: white;
-}
 .etiqueta.pendiente,
 .meta a.etiqueta.pendiente {
   border-style: dashed;
@@ -160,10 +198,6 @@ form {
   border-color: var(--red);
   color: var(--red);
 }
-.meta a.etiqueta.ibex:hover {
-  background: var(--red);
-  color: white;
-}
 .leyenda {
   list-style: none;
   padding: 0;
@@ -176,94 +210,4 @@ form {
   position: absolute;
   left: 0;
   top: 0.25em;
-}
-/* Carta del manifiesto ciudadano. */
-.letter {
-  font-size: 21px;
-}
-.letterhead {
-  text-align: center;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 40px;
-  margin-bottom: 44px;
-}
-.letterhead h1 {
-  margin: 16px 0 0;
-  font-size: clamp(40px, 6vw, 65px);
-}
-.letter h2 {
-  font-size: 38px;
-}
-.letter ol {
-  margin: 28px 0 45px;
-  padding-left: 1.35em;
-}
-.letter li {
-  margin-bottom: 25px;
-}
-.letter h3,
-.letter li::marker {
-  font-size: 24px;
-  font-weight: 580;
-  margin-bottom: 6px;
-  letter-spacing: -0.03em;
-}
-.letter li::marker {
-  color: var(--red);
-}
-.closing {
-  font-size: 1.3em;
-  letter-spacing: -0.03em;
-  line-height: 1.4;
-  font-weight: 500;
-}
-.firma {
-  margin-top: 42px;
-  padding-top: 28px;
-  border-top: 1px solid var(--line);
-}
-.enlaces {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-  font: 400 15px/1.55 var(--sans);
-  letter-spacing: -0.015em;
-}
-.firma + .history {
-  margin-top: 28px;
-}
-@media (max-width: 760px) {
-  .letter {
-    font-size: 19px;
-  }
-  .letterhead {
-    padding-bottom: 28px;
-    margin-bottom: 30px;
-  }
-}
-/* Ficha del titular en el aviso legal. */
-.titular {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  margin-bottom: 24px;
-}
-.titular img {
-  flex: none;
-  border-radius: 50%;
-}
-.titular ul {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-.titular li {
-  margin-bottom: 4px;
-}
-@media (max-width: 560px) {
-  .titular {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 18px;
-  }
 }

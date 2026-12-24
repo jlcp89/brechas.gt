@@ -3,8 +3,8 @@ import Layout from '../components/Layout.astro'
 import '../styles/articulo.css'
 import '../styles/avisar.css'
 import Icon from '../components/Icon.astro'
-const minimo = 20
-const maximo = 3000
+import { largo } from '../data/aviso'
+import { idioma } from '../data/sitio'
 
 export const prerender = false
 ---
@@ -14,15 +14,28 @@ export const prerender = false
   description="Comunica una posible filtración sin dejar tu nombre ni tu correo. No envíes datos personales ni archivos."
 >
   <article>
+    <a class="back" href="/">
+      <Icon name="back" />
+      Portada
+    </a>
     <h1>Avisar de una brecha</h1>
     <p>
-      ¿Conoces un incidente que aún no se ha hecho público? Cuéntanos qué empresa está implicada, cuándo
-      ocurrió y cómo podemos contrastarlo. También puedes corregir una ficha.
+      ¿Conoces un incidente que no está en el registro? Cuéntanos qué institución o empresa está implicada,
+      cuándo ocurrió y dónde podemos comprobarlo. También puedes corregir una ficha o avisar de un fallo de
+      seguridad de este sitio.
+    </p>
+    <p>
+      ¿Se filtraron tus datos y buscas ayuda? Empieza por <a href="/guias/">las guías</a>: te dicen qué hacer
+      primero según el dato que salió. Por aquí no podemos atender casos personales.
     </p>
     <h2>Sin dar tu nombre ni tu correo</h2>
     <p>
       El navegador cifra el mensaje antes de enviarlo. No incluyas información que te identifique,
-      contraseñas, documentos ni datos de personas afectadas.
+      contraseñas, documentos ni datos de personas afectadas. Si quieres que te respondamos, deja un correo de
+      contacto. Si no, no hace falta.
+    </p>
+    <p id="corrige" hidden>
+      Vas a corregir <a href="/brechas/">esta página</a>. Di qué debe cambiar y dónde se puede comprobar.
     </p>
     <form id="aviso" method="post" autocomplete="off" novalidate>
       <div class="carta" id="redaccion">
@@ -40,7 +53,7 @@ export const prerender = false
               height="52"
               viewBox="0 0 72 76"
               fill="none"
-              stroke="#c9201f"
+              stroke="#4997d0"
               stroke-linecap="round"
               stroke-linejoin="round"
               stroke-width="3.6"
@@ -52,20 +65,20 @@ export const prerender = false
         <textarea
           id="texto"
           required
-          minlength={minimo}
-          maxlength={maximo}
+          minlength={largo.minimo}
+          maxlength={largo.maximo}
           rows="5"
           spellcheck="false"
-          placeholder="Escribe aquí lo que ha ocurrido…"
+          placeholder="Escribe aquí lo que pasó…"
           aria-describedby="ayuda estado"
         ></textarea>
         <div id="comprobacion"></div>
         <div class="acciones">
           <small id="ayuda">
             <span class="cuenta">
-              <span id="usados">0</span> / {maximo.toLocaleString('es-ES', { useGrouping: 'always' })}
+              <span id="usados">0</span> / {largo.maximo.toLocaleString(idioma, { useGrouping: 'always' })}
             </span>
-            <span id="minimo">Mínimo {minimo} caracteres</span>
+            <span id="minimo">Mínimo {largo.minimo} caracteres</span>
           </small>
           <button type="submit" disabled>
             <span>Enviar aviso cifrado</span>
@@ -124,6 +137,9 @@ export const prerender = false
         </svg>
         <h2 id="recibido">Aviso recibido</h2>
         <p id="gracias">Tu mensaje se ha guardado cifrado. Gracias por ayudarnos a investigar.</p>
+        <p>
+          Si vuelves a escribirnos sobre esto, incluye esta referencia: <strong id="referencia"></strong>
+        </p>
         <div class="siguiente">
           <a href="/#registro">
             Volver al registro <Icon name="arrow" size={17} />
@@ -140,20 +156,10 @@ export const prerender = false
       <div role="status" id="estado"></div>
     </form>
     <p class="note">
-      El buzón conserva el aviso cifrado durante 30 días. No podemos responderte por esta vía. Ningún
-      canal garantiza anonimato absoluto. Al enviarlo, Turnstile, de Cloudflare, comprueba que no eres un
-      programa. <a href="/criterios/#privacidad">Más sobre privacidad</a>
-    </p>
-    <h2>Por correo electrónico</h2>
-    <p id="correo">
-      Escribe a <a href="mailto:aviso@brechas.es">aviso@brechas.es</a> si quieres que podamos
-      responderte. El correo revela tu dirección a <a href="/criterios/#responsable">quien gestiona la
-      web</a> y puede incluir otros datos que te identifiquen. La primera revisión está automatizada
-      y los mensajes más sencillos reciben una respuesta automática.
-      <a href="/criterios/#correo">Cómo tratamos esos datos</a>
-    </p>
-    <p id="pendiente" hidden>
-      El buzón de correo todavía no está verificado. Mientras tanto, utiliza el formulario.
+      El buzón conserva el aviso cifrado durante 30 días. Solo publicamos casos que ya son públicos y que se
+      pueden comprobar. Solo podemos responderte si escribes un correo en el aviso. Ningún canal garantiza
+      anonimato absoluto. Al enviarlo, Turnstile, de Cloudflare, comprueba que no eres un programa.{' '}
+      <a href="/criterios/#privacidad">Más sobre privacidad</a>
     </p>
   </article>
   <script src="../aviso.ts"></script>

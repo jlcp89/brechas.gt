@@ -1,14 +1,54 @@
 ---
+interface Props {
+  /** Para la lista de los casos sin verificar, donde lo calcula un programa. */
+  sinVerificar?: boolean
+}
+const { sinVerificar } = Astro.props
+
 // Resume los niveles de /criterios/#riesgo: si cambian allí, actualízalos aquí.
+const enElRegistro = [
+  [
+    'level0',
+    'Muy alto',
+    'Datos de salud, también si un ataque los bloqueó, o de tarjetas si permiten pagos fraudulentos.',
+  ],
+  ['level1', 'Alto', 'Documentos de identidad, datos bancarios, facturas o claves.'],
+  [
+    'level2',
+    'Medio',
+    'Datos de contacto o de perfil. También, de forma provisional, si el ataque está confirmado o documentado ' +
+      'y no se sabe qué datos personales afectó.',
+  ],
+  ['level3', 'Bajo', 'Solo el correo electrónico.'],
+]
+// Los que puede dar la tabla de src/data/datos-casos.ts.
+const calculados = [
+  ['level0', 'Muy alto', 'Datos de salud o tarjetas bancarias.'],
+  [
+    'level1',
+    'Alto',
+    'Documentos de identidad, datos bancarios, facturas, firmas electrónicas o claves.',
+  ],
+  ['level2', 'Medio', 'Cualquier otro dato que nombre la fuente, como los de contacto.'],
+  ['sin-estimar', 'Sin estimar', 'La fuente no dice con claridad qué datos son, o no son de personas.'],
+]
 ---
 
-<div id="ayuda-riesgo" popover role="dialog" aria-label="Qué significa el riesgo">
-  <p>Es nuestra estimación del daño que la brecha puede causar a una persona. No es una valoración oficial.</p>
+<div id="ayuda-riesgo" class="cuadro" popover role="dialog" aria-label="Qué significa el riesgo">
+  {sinVerificar ? (
+    <p>
+      <strong>Es el que tendría la brecha si fuera cierta.</strong> Lo calcula un programa con los datos que
+      nombra la fuente, y nadie los ha comprobado.
+    </p>
+  ) : (
+    <p>
+      Es nuestra estimación del daño que la brecha puede causar a una persona. No es una valoración oficial.
+    </p>
+  )}
   <ul class="niveles">
-    <li class="level0"><strong>Muy alto.</strong> Datos de salud, o de tarjetas si permiten pagos fraudulentos.</li>
-    <li class="level1"><strong>Alto.</strong> Documentos de identidad, datos bancarios, facturas o claves.</li>
-    <li class="level2"><strong>Medio.</strong> Datos de contacto o de perfil.</li>
-    <li class="level3"><strong>Bajo.</strong> Solo el correo electrónico.</li>
+    {(sinVerificar ? calculados : enElRegistro).map(([nivel, nombre, texto]) => (
+      <li class={nivel}><strong>{nombre}.</strong> {texto}</li>
+    ))}
   </ul>
-  <a href="/criterios/#riesgo">Cómo estimamos el riesgo</a>
+  <a href={sinVerificar ? '/criterios/#no-verificadas' : '/criterios/#riesgo'}>Cómo estimamos el riesgo</a>
 </div>

@@ -1,0 +1,20 @@
+---
+import { cuando } from '../data/apa'
+import { direccion, marca } from '../data/sitio'
+
+/** Cómo citar una ficha en formato APA. */
+interface Props {
+  titulo: string
+  ruta: string
+  /** Día en que salió o, si después cambió, el del último cambio. Una revisión sin cambios no cuenta. */
+  publicada: string
+}
+const { titulo, ruta, publicada } = Astro.props
+// «Recuperado el…» lleva el día en que alguien la consulta: lo escribe ficha.ts.
+---
+
+<details class="citar">
+  <summary>Citar esta ficha</summary>
+  <p id="cita">{marca}. ({cuando(publicada)}). <i>{titulo}</i>. Recuperado <span id="hoy"></span>de {direccion + ruta}</p>
+  <button class="boton secundario" type="button" data-copiar="cita" hidden>Copiar la cita</button>
+</details>

@@ -1,20 +1,30 @@
 ---
 import Icon from './Icon.astro'
+import Vistas from './Vistas.astro'
+import { patronPersonal } from '../data/busqueda'
 import { clave, claveSector, ruta, type Filtros, type Vista } from '../data/filtros'
+import { enRegistro, rutaCasos, type FiltrosCasos } from '../data/filtros-casos'
 import type { IconName } from '../data/iconos'
 import { riesgos } from '../data/registro'
 
 interface Props {
-  vista: Vista
+  vista: Vista | 'no-verificadas'
   anios: string[]
-  sectores: string[]
+  /** Los del registro. De los casos sin verificar no se sabe el sector. */
+  sectores?: string[]
   brechas: number
-  empresas: number
-  filtros?: Filtros
+  /** Casos sin verificar que coinciden con la búsqueda. */
+  noVerificadas: number
+  /** Alguna entidad tiene más de una brecha: si no, el filtro que las separa no se ofrece. */
+  reiteradas?: boolean
+  filtros?: Filtros | FiltrosCasos
 }
-const { vista, anios, sectores, brechas, empresas, filtros = {} } = Astro.props
-const { anio, riesgo, sector, reiteradas, q, orden } = filtros
-const activos = !!(anio || riesgo || sector || reiteradas)
+const { vista, anios, sectores = [], reiteradas: hayReiteradas, filtros = {} } = Astro.props
+const { brechas, noVerificadas } = Astro.props
+const verificadas = vista !== 'no-verificadas'
+const { anio, tipo, q, orden } = filtros
+const { riesgo, sector, reiteradas } = enRegistro(filtros)
+const activos = !!(anio || riesgo || sector || tipo || reiteradas)
 
 interface Grupo {
   /** id del desplegable, que también enlaza su fila de fichas. */
@@ -25,6 +35,15 @@ interface Grupo {
   todos: string
   elegido: string
   opciones: { valor: string; texto: string; nivel?: number }[]
+}
+const deSector: Grupo = {
+  id: 'sector',
+  name: 'sector',
+  titulo: 'Sector',
+  icono: 'sector',
+  todos: 'Todos los sectores',
+  elegido: sector ?? '',
+  opciones: sectores.map((s) => ({ valor: claveSector(s), texto: s })),
 }
 // Cada filtro se pinta dos veces: como desplegable (escritorio) y como fila de fichas (móvil).
 const grupos: Grupo[] = [
@@ -46,37 +65,32 @@ const grupos: Grupo[] = [
     elegido: riesgo ? clave(riesgo) : '',
     opciones: riesgos.map((r, i) => ({ valor: clave(r), texto: r, nivel: i })),
   },
+  ...(verificadas ? [deSector] : []),
   {
-    id: 'sector',
-    name: 'sector',
-    titulo: 'Sector',
-    icono: 'sector',
-    todos: 'Todos los sectores',
-    elegido: sector ?? '',
-    opciones: sectores.map((s) => ({ valor: claveSector(s), texto: s })),
+    id: 'tipo',
+    name: 'tipo',
+    titulo: 'Tipo de entidad',
+    icono: 'publica',
+    todos: 'Públicas y privadas',
+    elegido: tipo ?? '',
+    opciones: [
+      { valor: 'publicas', texto: 'Solo públicas' },
+      { valor: 'privadas', texto: 'Solo privadas' },
+      ...(verificadas ? [] : [{ valor: 'sin-clasificar', texto: 'Sin clasificar' }]),
+    ],
   },
 ]
 const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level' + o.nivel
 ---
 
-<form id="buscador" action={ruta(vista)}>
+<form id="buscador" action={vista === 'no-verificadas' ? rutaCasos() : ruta(vista)}>
   {orden && <input type="hidden" name="orden" value={orden} />}
   <div class="toolbar">
-    <nav id="vistas" aria-label="Vista del registro">
-      <a href={ruta('brechas', filtros)} aria-current={vista === 'brechas' ? 'true' : undefined}>
-        Brechas <span>{brechas}</span>
-      </a>
-      <a
-        href={ruta('empresas', { ...filtros, orden: undefined })}
-        aria-current={vista === 'empresas' ? 'true' : undefined}
-      >
-        Empresas <span>{empresas}</span>
-      </a>
-    </nav>
+    <Vistas {verificadas} {filtros} {brechas} {noVerificadas} />
     <div class="tools">
       <div class="search" role="search">
         <label for="buscar">
-          <span class="sr">Buscar empresa o dato</span>
+          <span class="sr">Buscar entidad{verificadas ? '' : ', grupo de atacantes'} o tipo de dato</span>
           <svg
             width="26"
             height="26"
@@ -99,12 +113,11 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
           type="search"
           value={q}
           maxlength="100"
-          placeholder="Buscar empresa o dato…"
-          aria-keyshortcuts="/"
+          placeholder="Entidad o tipo de dato…"
           enterkeyhint="search"
           autocomplete="off"
+          data-personal={patronPersonal}
         />
-        <kbd aria-hidden="true">/</kbd>
         <button type="button" id="borrar" aria-label="Borrar búsqueda">
           <Icon name="close" />
         </button>
@@ -172,10 +185,12 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
           </div>
         </div>
       ))}
-      <label class="opcion">
-        <input id="repite" name="reiteradas" type="checkbox" value="1" checked={reiteradas} /> Con más de
-        una brecha
-      </label>
+      {verificadas && (
+        <label class="opcion" hidden={!hayReiteradas && !reiteradas}>
+          <input id="repite" name="reiteradas" type="checkbox" value="1" checked={reiteradas} /> Con más de una
+          brecha
+        </label>
+      )}
       <div class="cajon-pie">
         <button type="button" class="reset" id="limpiar">
           Limpiar filtros
@@ -186,3 +201,4 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
   </div>
   <div class="cajon-velo" id="velo-filtros"></div>
 </form>
+<script src="../cajon-filtros.ts"></script>

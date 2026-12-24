@@ -4,10 +4,10 @@ import Externo from './Externo.astro'
 import Icon from './Icon.astro'
 import Huella from './Huella.astro'
 import Transiciones from './Transiciones.astro'
-import { autor } from '../data/autor'
 import { iconosLista, icons } from '../data/iconos'
+import { conMarca } from '../data/marca'
 import { fecha } from '../data/registro'
-import { conMarca } from '../data/textos'
+import { idioma, marca, proyectoOriginal, titular } from '../data/sitio'
 import serif from '../fonts/RegistroSerif.woff2?url'
 import sans from '../fonts/RegistroSans.woff2?url'
 
@@ -18,48 +18,45 @@ interface Props {
   article?: { headline: string; company: string; url: string; sources: string[] }
   items?: string[]
   revision?: string
+  /** Día en que se publicó la ficha y día de su última revisión. */
+  published?: string
   modified?: string
   company?: string
   imagePath?: string
-  dataset?: { periodo: string; fuentes: string[]; licencia: string; archivos: [string, string][] }
   /** Incluye el script de transición del logo en listas y portada. */
   transiciones?: boolean
   /** Define el sprite SVG compartido para los iconos repetidos en listas. */
   sprite?: boolean
 }
 
-const { title, description, noindex, article, items, revision, dataset, transiciones, sprite } = Astro.props
-const { company, modified = revision, imagePath } = Astro.props
+const { title, description, noindex, article, items, revision, transiciones, sprite } = Astro.props
+const { company, published, modified = revision, imagePath } = Astro.props
 const origin = Astro.site!.origin
 const home = Astro.url.pathname === '/'
 const absolute = (path: string) => origin + path
 const path = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : Astro.url.pathname + '/'
 const canonical = absolute(path)
+/** Marca el enlace de la página en la que estás. */
+const actual = (href: string) => (path === href ? 'page' : undefined)
 const image = absolute(home ? '/registro.png' : '/og' + (imagePath ?? path).slice(0, -1) + '.png')
 const imageAlt = home
-  ? 'brechas.es · Registro público de brechas de seguridad y exposición de datos personales en España'
+  ? marca + ' · Registro público de brechas de seguridad y exposición de datos personales en Guatemala'
   : article
     ? article.company + ' · ' + article.headline
     : title
 const publisher = {
   '@type': 'Organization',
   '@id': absolute('/#organizacion'),
-  name: 'brechas.es',
+  name: marca,
   url: absolute('/'),
   logo: absolute('/icon.svg'),
-  founder: {
-    '@type': 'Person',
-    name: autor.nombre,
-    alternateName: 'midudev',
-    sameAs: [autor.linkedin, autor.github],
-  },
 }
 const organization = article?.company ?? company
 const guia = path.startsWith('/guias/') && path !== '/guias/'
 const parent = guia
   ? { name: 'Guías', item: absolute('/guias/') }
   : article || company || path.startsWith('/empresas/')
-      ? { name: 'Empresas', item: absolute('/empresas/') }
+      ? { name: 'Entidades', item: absolute('/empresas/') }
       : { name: 'Brechas', item: absolute('/brechas/') }
 const nested =
   guia ||
@@ -70,9 +67,9 @@ const nested =
 const site = {
   '@type': 'WebSite',
   '@id': absolute('/#website'),
-  name: 'brechas.es',
+  name: marca,
   url: absolute('/'),
-  inLanguage: 'es-ES',
+  inLanguage: idioma,
   publisher: { '@id': publisher['@id'] },
 }
 const page = {
@@ -80,9 +77,10 @@ const page = {
   name: title,
   description,
   url: canonical,
-  inLanguage: 'es-ES',
+  inLanguage: idioma,
   isPartOf: { '@id': site['@id'] },
   publisher: { '@id': publisher['@id'] },
+  ...(published && { datePublished: published }),
   ...(modified && { dateModified: modified }),
   ...(organization && { about: { '@type': 'Organization', name: organization } }),
   ...(!home && !article && { breadcrumb: { '@id': canonical + '#breadcrumb' } }),
@@ -106,27 +104,6 @@ const page = {
         '@type': 'ListItem',
         position: i + 1,
         url: absolute(url),
-      })),
-    },
-  }),
-  ...(dataset && {
-    mainEntity: {
-      '@type': 'Dataset',
-      '@id': canonical + '#dataset',
-      url: canonical,
-      name: title,
-      description,
-      inLanguage: 'es-ES',
-      isAccessibleForFree: true,
-      license: dataset.licencia,
-      creator: { '@type': 'Organization', name: 'Agencia Española de Protección de Datos' },
-      spatialCoverage: 'España',
-      temporalCoverage: dataset.periodo,
-      isBasedOn: dataset.fuentes,
-      distribution: dataset.archivos.map(([encodingFormat, url]) => ({
-        '@type': 'DataDownload',
-        encodingFormat,
-        contentUrl: absolute(url),
       })),
     },
   }),
@@ -170,34 +147,27 @@ const pie: [string, [string, string][]][] = [
     'Registro',
     [
       ['Brechas', '/brechas/'],
-      ['Empresas', '/empresas/'],
-      ['Proveedores', '/proveedores/'],
-      ['Sanciones', '/sanciones/'],
-      ['Plazos', '/plazos/'],
-      ['Estadísticas', '/estadisticas/'],
+      ['Entidades', '/empresas/'],
+      ['No verificadas', '/no-verificadas/'],
+      ['Ciberataques confirmados', '/ataques/'],
+      ['Canal RSS', '/rss.xml'],
+      ['Descargar los datos', '/criterios/#usar'],
     ],
   ],
   [
     'Para ti',
     [
       ['Guías', '/guias/'],
-      ['Mis empresas', '/mis-empresas/'],
-      ['Canal RSS', '/rss.xml'],
+      ['Mis entidades', '/mis-empresas/'],
+      ['Avisar de una brecha', '/avisar/'],
     ],
   ],
   [
     'Proyecto',
     [
-      ['Manifiesto', '/manifiesto/'],
+      ['Estándares internacionales', '/estandares/'],
       ['Criterios y privacidad', '/criterios/'],
       ['Aviso legal', '/aviso-legal/'],
-    ],
-  ],
-  [
-    'Colabora',
-    [
-      ['Avisar de una brecha', '/avisar/'],
-      ['Código fuente', 'https://github.com/midudev/brechas.es'],
     ],
   ],
 ]
@@ -224,14 +194,12 @@ const pie: [string, [string, string][]][] = [
       <>
         <link rel="canonical" href={canonical} />
         <meta name="robots" content="max-image-preview:large" />
-        <link rel="alternate" type="application/rss+xml" title="Últimas brechas · brechas.es" href={absolute('/rss.xml')} />
-        {dataset?.archivos.map(([type, url]) => (
-          <link rel="alternate" type={type} href={absolute(url)} />
-        ))}
+        <link rel="alternate" type="application/rss+xml" title={'Últimas brechas · ' + marca} href={absolute('/rss.xml')} />
+        {article && published && <meta property="article:published_time" content={published} />}
         {article && modified && <meta property="article:modified_time" content={modified} />}
         <meta property="og:url" content={canonical} />
         <meta property="og:site_name" content={site.name} />
-        <meta property="og:locale" content="es_ES" />
+        <meta property="og:locale" content={idioma.replace('-', '_')} />
         <meta property="og:type" content={article ? 'article' : 'website'} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
@@ -279,40 +247,27 @@ const pie: [string, [string, string][]][] = [
       ) : (
         <a href="/" class="brand">
           <Huella id="huella-g" width={30} height={32} />
-          brechas.es
+          {marca}
         </a>
       )}
       <nav aria-label="Principal">
-        {path === '/mis-empresas/' ? (
-          <a href="/" class="action">
-            <Icon name="back" /> Portada
-          </a>
-        ) : (
-          <a href="/mis-empresas/" class="action">
-            <Icon name="marcador" /> Mis empresas
-          </a>
-        )}
-        {path === '/estadisticas/' ? (
-          <a href="/" class="action">
-            <Icon name="back" /> Portada
-          </a>
-        ) : (
-          <a href="/estadisticas/" class="action">
-            <Icon name="chart" /> Estadísticas
-          </a>
-        )}
-        {path === '/avisar/' ? (
-          <a href="/" class="action">
-            <Icon name="back" /> Portada
-          </a>
-        ) : (
-          <a href="/avisar/" class="action" aria-label="Avisar de una brecha">
-            <Icon name="mail" />
-            <span>
-              Avisar<span class="resto"> de una brecha</span>
-            </span>
-          </a>
-        )}
+        <a href="/mis-empresas/" class="action" aria-current={actual('/mis-empresas/')}>
+          <Icon name="marcador" /> Mis entidades
+        </a>
+        <a href="/estandares/" class="action" aria-current={actual('/estandares/')}>
+          <Icon name="mundo" /> Estándares
+        </a>
+        <a
+          href="/avisar/"
+          class="action"
+          aria-label="Avisar de una brecha"
+          aria-current={actual('/avisar/')}
+        >
+          <Icon name="mail" />
+          <span>
+            Avisar<span class="resto"> de una brecha</span>
+          </span>
+        </a>
       </nav>
     </header>
     <main class="frame" id="contenido">
@@ -341,16 +296,16 @@ const pie: [string, [string, string][]][] = [
               viewBox="0 0 72 76"
               aria-hidden="true"
               fill="none"
-              stroke="#c9201f"
+              stroke="#4997d0"
               stroke-linecap="round"
               stroke-linejoin="round"
               stroke-width="3.6"
             >
               <use href="#huella-g" />
             </svg>
-            brechas.es
+            {marca}
           </a>
-          <p>Registro público de brechas de seguridad y&nbsp;exposición de datos personales en España</p>
+          <p>Registro público de brechas de seguridad y&nbsp;exposición de datos personales en Guatemala</p>
         </div>
         <nav aria-label="Pie de página">
           {pie.map(([titulo, enlaces]) => (
@@ -360,7 +315,7 @@ const pie: [string, [string, string][]][] = [
                 {enlaces.map(([texto, href]) => (
                   <li>
                     {href.startsWith('/') ? (
-                      <a href={href} aria-current={path === href ? 'page' : undefined}>
+                      <a href={href} aria-current={actual(href)}>
                         {texto}
                       </a>
                     ) : (
@@ -375,8 +330,10 @@ const pie: [string, [string, string][]][] = [
           ))}
         </nav>
         <p class="credito">
-          Creado por <a href="/criterios/#responsable">midudev</a>, sin patrocinadores. Esta web no usa
-          cookies, salvo <a href="/criterios/#cookies">la de seguridad del formulario de avisos</a>.
+          Una iniciativa independiente de <Externo href={titular.url}>{titular.nombre}</Externo>, hecha con
+          el código abierto de <Externo href={proyectoOriginal.url}>{proyectoOriginal.nombre}</Externo>, de
+          midudev. Este sitio no usa cookies, salvo
+          {' '}<a href="/criterios/#cookies">la de seguridad del formulario de avisos</a>.
         </p>
       </div>
     </footer>

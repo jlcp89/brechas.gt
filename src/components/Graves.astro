@@ -3,7 +3,7 @@ import '../styles/graves.css'
 import Etiquetas from './Etiquetas.astro'
 import Logo from './Logo.astro'
 import Riesgo from './Riesgo.astro'
-import { fecha, graves, slug, type Resumen } from '../data/registro'
+import { fecha, slug, type Resumen } from '../data/registro'
 
 interface Props {
   brechas: Resumen[]
@@ -13,7 +13,7 @@ const { brechas } = Astro.props
 
 {brechas.length > 0 && (
   <section class="graves" aria-labelledby="graves">
-    <h2 id="graves">Las más graves de los últimos {graves.dias} días</h2>
+    <h2 id="graves">Las más graves del último año</h2>
     <div class="tira">
       {brechas.map((b) => (
         <a class="grave" href={'/brecha/' + slug(b) + '/'}>

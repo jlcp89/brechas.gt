@@ -2,7 +2,7 @@
 export const origenTurnstile = 'https://challenges.cloudflare.com'
 
 // Las claves de prueba de Cloudflare siempre dan por buena la comprobación. En producción no sirven: la
-// web solo responde en brechas.es, así que nadie puede llegar con el nombre «localhost».
+// web solo responde en su propio dominio, así que nadie puede llegar con el nombre «localhost».
 export const esLocal = (hostname: string) => hostname === 'localhost' || hostname === '127.0.0.1'
 export const claveDePrueba = '1x00000000000000000000AA'
 const secretoDePrueba = '1x0000000000000000000000000000000AA'
@@ -17,5 +17,7 @@ export async function esPersona(codigo: string, hostname: string, secreto?: stri
     body: JSON.stringify({ secret, response: codigo }),
     signal: AbortSignal.timeout(5000),
   })
-  return ((await res.json()) as { success?: boolean }).success === true
+  const datos = (await res.json()) as { success?: boolean; hostname?: string }
+  // El widget también vale para el dominio propio: un código obtenido en otra web no sirve en esta.
+  return datos.success === true && (esLocal(hostname) || datos.hostname === hostname)
 }

@@ -14,8 +14,9 @@
     box-shadow 0.2s;
 }
 #aviso .carta:has(textarea:focus) {
-  border-color: #787570;
-  box-shadow: 0 0 0 3px #19191b0a;
+  /* En rojo parecería un error. */
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 #aviso label,
 #aviso .acciones,
@@ -36,7 +37,7 @@
 }
 #aviso .sello {
   transform: rotate(6deg);
-  color: #d9382d;
+  color: #2f7ab3;
   pointer-events: none;
 }
 #aviso .sello .ondas {
@@ -47,9 +48,9 @@
   z-index: 1;
 }
 #aviso .sello .sello-huella {
-  background: #fff0eb;
-  border: 1px dashed #d9382d;
-  outline: 1px solid #ea8177;
+  background: #eef6fc;
+  border: 1px dashed #2f7ab3;
+  outline: 1px solid #8dbfe3;
   outline-offset: -5px;
   padding: 9px 7px;
 }
