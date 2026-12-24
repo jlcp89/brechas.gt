@@ -11,15 +11,14 @@ import {
   textosCasos,
   type FiltrosCasos,
 } from './data/filtros-casos'
+import { clave } from './data/filtros'
 import { conMarca } from './data/marca'
 import { avisoPersonal, sinCasos } from './data/sin-resultados'
 import { aplicarSeo, buscador, campo, fijarOrden, leerCasos, mudar } from './lista'
 import { cargarDatos, filtrarDatos } from './registro-datos'
 
 const lista = document.getElementById('casos')
-/** Del más reciente al más antiguo, como los da el servidor si no se le pide otra cosa. */
 const casos = leerCasos(lista)
-if (new URLSearchParams(location.search).get('orden') === 'antiguas') casos.reverse()
 
 let peticion = 0
 let actual = location.pathname + location.search
@@ -79,7 +78,7 @@ export async function actualizar(
   document.title = conMarca(pagina)
   if (!escribiendo) aplicarSeo(descripcion, filtrada, location.origin + rutaCasos())
   fijarOrden(filtros.orden)
-  campo('filtrar').classList.toggle('active', !!(filtros.anio || filtros.tipo))
+  campo('filtrar').classList.toggle('active', !!(filtros.anio || filtros.riesgo || filtros.tipo))
   if (actual === url) return
   actual = url
   if (!historial) history[escribiendo ? 'replaceState' : 'pushState'](null, '', url)
@@ -96,6 +95,7 @@ export function alVolver() {
   const filtros = leerFiltrosCasos(new URLSearchParams(location.search))
   campo<HTMLInputElement>('buscar').value = filtros.q ?? ''
   campo<HTMLSelectElement>('year').value = filtros.anio ?? ''
+  campo<HTMLSelectElement>('risk').value = filtros.riesgo ? clave(filtros.riesgo) : ''
   campo<HTMLSelectElement>('tipo').value = filtros.tipo ?? ''
   void actualizar(false, true, filtros)
 }

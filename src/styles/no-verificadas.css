@@ -62,17 +62,17 @@
 .tono7 {
   background: #24687a;
 }
-/* Donde el registro pone el riesgo, que aquí nadie ha valorado: sin barras de nivel. */
-.risk.estado {
-  gap: 7px;
+/* Quién lo dice, debajo de los datos: la fuente se ve sin abrir el caso. */
+.row .data small {
+  display: block;
+  margin-top: 2px;
   color: var(--muted);
-  white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-wrap: pretty;
 }
-.risk.estado::before {
-  content: none;
-}
-.estado svg {
-  flex-shrink: 0;
+.row .sin-detallar {
+  color: var(--muted);
 }
 /* Ocupa el sitio de «Ver por caso o por entidad». */
 .advertencia {
@@ -112,12 +112,6 @@
 .origenes .sources li {
   margin-bottom: 12px;
 }
-@media (max-width: 940px) {
-  /* La columna es más estrecha y el texto ya lo dice todo. */
-  .row .estado svg {
-    display: none;
-  }
-}
 @media (max-width: 760px) {
   #no-verificadas {
     margin-top: 44px;
@@ -125,16 +119,7 @@
   .row .inicial {
     --lado: 26px;
   }
-  .row .estado {
-    gap: 5px;
-  }
-  .row .estado svg {
-    display: block;
-    width: 14px;
-    height: 14px;
-  }
-  /* «Ordenar por» solo se refiere a la fecha. */
-  .casos .col-riesgo {
-    margin-left: auto;
+  .row .data small {
+    font-size: 12px;
   }
 }

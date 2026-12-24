@@ -115,8 +115,16 @@ describe('anuncios de los grupos de atacantes', () => {
         titulo: 'Ferretería La Tuerca',
         grupo: 'Grupoinventado',
         dominio: 'latuerca.gt',
+        datos: '',
       },
     ])
+  })
+  test('de su mensaje solo guarda qué clases de datos enumera', () => {
+    const description = 'Vendemos tornillos.\nLeaked data:\n- passports\n- medical\n- secretos de Juan'
+    const [{ datos, ...resto }] = leerUno({ description })
+    expect(datos).toBe('salud,pasaportes')
+    expect(JSON.stringify(resto)).not.toMatch(/tornillos|passports|Juan/)
+    expect(leerUno({ description: null })[0].datos).toBe('')
   })
   test('nunca guarda el mensaje del grupo ni su dirección', () => {
     const guardado = JSON.stringify(leerUno({}))

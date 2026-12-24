@@ -27,9 +27,7 @@ describe('verificadas y no verificadas se ven igual', () => {
   test('las dos páginas tienen las mismas piezas en el mismo orden', async () => {
     const verificadas = piezas(await delServidor('/brechas/'))
     const sinVerificar = piezas(await delServidor('/no-verificadas/'))
-    // La última columna del registro se puede ordenar; de lo no verificado no se sabe el riesgo.
-    const sinOrden = (partes: string[]) => partes.map((p) => p.replace('a.orden.activo', 'a.orden'))
-    expect(sinOrden(sinVerificar.partes)).toEqual(sinOrden(verificadas.partes))
+    expect(sinVerificar.partes).toEqual(verificadas.partes)
     expect(sinVerificar.columnas).toEqual(['time.', 'strong.', 'span.data', 'span.risk'])
     expect(sinVerificar.columnas).toEqual(verificadas.columnas)
   })
@@ -48,7 +46,7 @@ describe('verificadas y no verificadas se ven igual', () => {
             selector,
             ...(
               ['display', 'gridTemplateColumns', 'gridArea', 'padding', 'gap', 'minHeight'] as const
-            ).map((p) => (selector === '.row .risk' && p === 'gap' ? '' : s[p])),
+            ).map((p) => s[p]),
             ...(['fontSize', 'fontWeight', 'borderBottom'] as const).map((p) => s[p]),
           ]
         },
@@ -73,10 +71,16 @@ describe('los casos sin verificar, debajo del registro', () => {
     expect($('#no-verificadas a[href="https://www.ransomware.live/"]', pagina)).not.toBeNull()
   })
   test('con un filtro que no se les puede aplicar no se muestran', async () => {
-    const pagina = await delServidor('/brechas/riesgo-alto/?q=zapateria+inventada')
+    const pagina = await delServidor('/brechas/sector-salud/?q=zapateria+inventada')
     expect(aLaVista(pagina)).toEqual([])
     expect($('#no-verificadas', pagina).hidden).toBe(true)
     expect(texto($('#empty', pagina))).not.toContain('sin verificar')
+  })
+  test('el riesgo también los filtra', async () => {
+    const con = async (riesgo: string) =>
+      aLaVista(await delServidor(`/brechas/riesgo-${riesgo}/?q=zapateria+inventada`))
+    expect(await con('muy-alto')).toEqual([`/no-verificadas/${zapateria}/`])
+    expect(await con('alto')).toEqual([])
   })
   test('el buscador del navegador muestra los mismos que el servidor', async () => {
     for (const [q, cuantos] of [

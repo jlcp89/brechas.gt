@@ -10,7 +10,7 @@ import { riesgos } from '../data/registro'
 interface Props {
   vista: Vista | 'no-verificadas'
   anios: string[]
-  /** Los del registro. De los casos sin verificar no se sabe el sector ni el riesgo. */
+  /** Los del registro. De los casos sin verificar no se sabe el sector. */
   sectores?: string[]
   brechas: number
   /** Casos sin verificar que coinciden con la búsqueda. */
@@ -36,26 +36,15 @@ interface Grupo {
   elegido: string
   opciones: { valor: string; texto: string; nivel?: number }[]
 }
-const soloVerificadas: Grupo[] = [
-  {
-    id: 'risk',
-    name: 'riesgo',
-    titulo: 'Riesgo',
-    icono: 'risk',
-    todos: 'Todos los riesgos',
-    elegido: riesgo ? clave(riesgo) : '',
-    opciones: riesgos.map((r, i) => ({ valor: clave(r), texto: r, nivel: i })),
-  },
-  {
-    id: 'sector',
-    name: 'sector',
-    titulo: 'Sector',
-    icono: 'sector',
-    todos: 'Todos los sectores',
-    elegido: sector ?? '',
-    opciones: sectores.map((s) => ({ valor: claveSector(s), texto: s })),
-  },
-]
+const deSector: Grupo = {
+  id: 'sector',
+  name: 'sector',
+  titulo: 'Sector',
+  icono: 'sector',
+  todos: 'Todos los sectores',
+  elegido: sector ?? '',
+  opciones: sectores.map((s) => ({ valor: claveSector(s), texto: s })),
+}
 // Cada filtro se pinta dos veces: como desplegable (escritorio) y como fila de fichas (móvil).
 const grupos: Grupo[] = [
   {
@@ -67,7 +56,16 @@ const grupos: Grupo[] = [
     elegido: anio ?? '',
     opciones: anios.map((a) => ({ valor: a, texto: a })),
   },
-  ...(verificadas ? soloVerificadas : []),
+  {
+    id: 'risk',
+    name: 'riesgo',
+    titulo: 'Riesgo',
+    icono: 'risk',
+    todos: 'Todos los riesgos',
+    elegido: riesgo ? clave(riesgo) : '',
+    opciones: riesgos.map((r, i) => ({ valor: clave(r), texto: r, nivel: i })),
+  },
+  ...(verificadas ? [deSector] : []),
   {
     id: 'tipo',
     name: 'tipo',
@@ -92,7 +90,7 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
     <div class="tools">
       <div class="search" role="search">
         <label for="buscar">
-          <span class="sr">Buscar entidad o {verificadas ? 'tipo de dato' : 'grupo de atacantes'}</span>
+          <span class="sr">Buscar entidad{verificadas ? '' : ', grupo de atacantes'} o tipo de dato</span>
           <svg
             width="26"
             height="26"
@@ -115,7 +113,7 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
           type="search"
           value={q}
           maxlength="100"
-          placeholder={verificadas ? 'Entidad o tipo de dato…' : 'Nombre de la entidad…'}
+          placeholder="Entidad o tipo de dato…"
           enterkeyhint="search"
           autocomplete="off"
           data-personal={patronPersonal}

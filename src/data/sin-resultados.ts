@@ -83,9 +83,9 @@ export const sinLista =
 
 /** Lo mismo en las no verificadas. `verificadas` son las brechas del registro que sí coinciden. */
 export function sinCasos(filtros: FiltrosCasos, verificadas: number) {
-  const { q, anio, tipo } = filtros
+  const { q, anio, riesgo, tipo } = filtros
   const titular = q
-    ? `No hay ninguna brecha sin verificar con «${esc(q)}»${anio || tipo ? ' y estos filtros' : ''}`
+    ? `No hay ninguna brecha sin verificar con «${esc(q)}»${anio || riesgo || tipo ? ' y estos filtros' : ''}`
     : 'No hay ninguna brecha sin verificar con estos filtros'
   const cuantas = verificadas === 1 ? '1 brecha verificada' : `${verificadas} brechas verificadas`
   return (

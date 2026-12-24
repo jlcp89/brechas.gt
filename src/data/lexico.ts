@@ -82,7 +82,7 @@ export interface Titular {
 }
 
 /** Sin su tilde, «hackeó» se confundiría con «un hackeo». En plural dice lo mismo y no se confunde. */
-const enPlural = (titulo: string) =>
+export const enPlural = (titulo: string) =>
   titulo.replace(/(hacke|jaque|filtr|rob|vulner)ó(?!\p{L})/giu, '$1aron')
 const limpiar = (titulo: string) =>
   enPlural(titulo)

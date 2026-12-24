@@ -36,7 +36,7 @@ export const claveSector = (sector: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 const esSector = (valor?: string | null) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(valor ?? '')
-const riesgoDe = (valor?: string | null) => riesgos.find((r) => clave(r) === valor)
+export const riesgoDe = (valor?: string | null) => riesgos.find((r) => clave(r) === valor)
 const esAnio = (valor?: string | null) => /^20\d\d$/.test(valor ?? '')
 
 /** El formulario envía los filtros como parámetros; la página los redirige a su camino. */
@@ -92,36 +92,27 @@ export const esCanonica = (url: URL, vista: Vista, filtros: Filtros) => {
   )
 }
 
-/** Recibe la lista de la más reciente a la más antigua: con el mismo riesgo se conserva ese orden. */
-export function ordenar<T extends { fecha: string; riesgo: Riesgo }>(brechas: T[], orden?: Orden): T[] {
-  if (!orden) return brechas
-  if (orden === 'antiguas') return [...brechas].reverse()
+/**
+ * Recibe la lista de la más reciente a la más antigua: con el mismo riesgo se conserva ese orden. Los casos sin
+ * riesgo conocido van siempre al final.
+ */
+export function ordenar<T extends { riesgo?: Riesgo }>(lista: T[], orden?: Orden): T[] {
+  if (!orden) return lista
+  if (orden === 'antiguas') return [...lista].reverse()
   const sentido = orden === 'mayor-riesgo' ? 1 : -1
-  return [...brechas].sort((a, b) => sentido * (riesgos.indexOf(a.riesgo) - riesgos.indexOf(b.riesgo)))
+  const puesto = ({ riesgo }: T) => (riesgo ? sentido * riesgos.indexOf(riesgo) : riesgos.length)
+  return [...lista].sort((a, b) => puesto(a) - puesto(b))
 }
 
-/** El título de una columna que ordena la lista. `clases` dice si ya la ordena y en qué sentido. */
-export const enlaceOrden = (texto: string, clases: string, href: string, etiqueta: string) =>
-  `<a class="orden${clases}" href="${href.replaceAll('&', '&amp;')}" aria-label="${etiqueta}">${texto} <span class="ic ic-down ic-14" aria-hidden="true"></span></a>`
-
 /**
- * La cabecera de las dos listas, verificadas y no verificadas. El botón abre el cuadro de ese id, que queda
- * fuera de la lista porque el buscador la reescribe.
+ * La cabecera de las dos listas, verificadas y no verificadas, en las páginas y en el buscador del navegador.
+ * `irA` da la dirección de la misma lista con otro orden. El botón abre AyudaRiesgo.astro, que queda fuera de la
+ * lista porque el buscador la reescribe.
  */
-export const filaCabecera = (
-  fecha: string,
-  columna: string,
-  ultima: string,
-  ayuda: { id: string; etiqueta: string },
-) =>
-  `<div class="head grid">${fecha}<span>Entidad</span><span class="data">${columna}</span><span class="col-riesgo">${ultima}<button type="button" class="ayuda" popovertarget="${ayuda.id}" aria-label="${ayuda.etiqueta}">?</button></span></div>`
-
-/** Cabecera de la lista de brechas, la misma en las páginas y en el buscador del navegador. */
-export function cabecera(filtros: Filtros) {
-  const { orden } = filtros
+export function cabeceraLista(orden: Orden | undefined, irA: (orden?: Orden) => string) {
   const porRiesgo = orden === 'mayor-riesgo' || orden === 'menor-riesgo'
   const enlace = (texto: string, clases: string, siguiente: Orden | undefined, etiqueta: string) =>
-    enlaceOrden(texto, clases, ruta('brechas', { ...filtros, orden: siguiente }), etiqueta)
+    `<a class="orden${clases}" href="${irA(siguiente).replaceAll('&', '&amp;')}" aria-label="${etiqueta}">${texto} <span class="ic ic-down ic-14" aria-hidden="true"></span></a>`
   const fecha = porRiesgo
     ? enlace('Fecha', '', undefined, 'Ordenar por fecha, más recientes primero')
     : orden
@@ -132,11 +123,10 @@ export function cabecera(filtros: Filtros) {
     : orden === 'menor-riesgo'
       ? enlace('Riesgo', ' activo asc', 'mayor-riesgo', 'Riesgo, de menor a mayor. Cambiar orden')
       : enlace('Riesgo', ' activo', 'menor-riesgo', 'Riesgo, de mayor a menor. Cambiar orden')
-  return filaCabecera(fecha, 'Datos afectados', riesgo, {
-    id: 'ayuda-riesgo',
-    etiqueta: 'Qué significa el riesgo',
-  })
+  return `<div class="head grid">${fecha}<span>Entidad</span><span class="data">Datos afectados</span><span class="col-riesgo">${riesgo}<button type="button" class="ayuda" popovertarget="ayuda-riesgo" aria-label="Qué significa el riesgo">?</button></span></div>`
 }
+export const cabecera = (filtros: Filtros) =>
+  cabeceraLista(filtros.orden, (orden) => ruta('brechas', { ...filtros, orden }))
 
 export const atributos = (href: string, actual: boolean) =>
   `href="${href.replaceAll('&', '&amp;')}"${actual ? ' aria-current="true"' : ''}`

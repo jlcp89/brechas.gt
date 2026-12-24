@@ -31,6 +31,7 @@ export function inventarCasos() {
     titulo: 'Zapatería Inventada',
     grupo: 'Grupoinventado',
     entidades: '',
+    datos: 'salud,personales,contacto,clientes,contratos',
   })
   insertar({
     ...comun,

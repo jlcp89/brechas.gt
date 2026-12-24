@@ -1,5 +1,5 @@
 ---
-import AyudaEstado from '../components/AyudaEstado.astro'
+import AyudaRiesgo from '../components/AyudaRiesgo.astro'
 import Buscador from '../components/Buscador.astro'
 import FilasCasos from '../components/FilasCasos.astro'
 import Icon from '../components/Icon.astro'
@@ -59,7 +59,8 @@ else Astro.response.status = 503
     />
     <p class="advertencia">
       <strong>Estar aquí no prueba que haya habido un ataque.</strong> Lo dicen los atacantes o la prensa y nadie lo
-      ha comprobado. <a href="/criterios/#no-verificadas">Cómo se hace esta lista</a>
+      ha comprobado. El riesgo es el que tendría cada brecha si fuera cierta.{' '}
+      <a href="/criterios/#no-verificadas">Cómo se hace esta lista</a>
     </p>
     <div class="casos" id="casos" hidden={!aLaVista.size}>
       <ul class="leyenda-lista" aria-hidden="true" hidden={!casos.some(({ tipo }) => tipo === 'publicas')}>
@@ -73,7 +74,7 @@ else Astro.response.status = 503
     </div>
     <div id="sin-casos" set:html={aviso} />
     <Fragment slot="debajo">
-      <AyudaEstado />
+      <AyudaRiesgo sinVerificar />
       <p class="note">
         La fecha es la de la primera publicación. Cuando comprobamos un caso, pasa al{' '}
         <a href="/brechas/">registro</a> y sale de aquí. Si es tu entidad o ves un error,{' '}

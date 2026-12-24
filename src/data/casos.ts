@@ -1,11 +1,14 @@
 import type { Fuente } from './apa.ts'
 import { normalizar } from './busqueda.ts'
-import type { TipoCaso } from './filtros-casos.ts'
+import { datosGuardados, enOrden, nombrarDatos, riesgoPor, type DatoCaso } from './datos-casos.ts'
+import { datosEnTitular } from './datos-nombrados.ts'
+import { ordenarCasos, type TipoCaso } from './filtros-casos.ts'
 import { claveSector } from './filtros.ts'
 import { esPublica, instituciones, nombreDe } from './instituciones.ts'
 import { diaLocal } from './lectores.ts'
-import { aEntidad } from './nombres.ts'
+import { aEntidad, enumerar } from './nombres.ts'
 import { origenDe } from './origenes.ts'
+import type { Riesgo } from './registro.ts'
 import { respuestaEn, type Respuesta } from './respuestas.ts'
 import { cuentaUnoNuevo, hablaDeSi } from './titulares.ts'
 
@@ -21,6 +24,8 @@ export interface Fila {
   dominio: string | null
   /** Las que da `afectadas`, separadas por comas. */
   entidades: string
+  /** Los que da `datosEnAnuncio`, separados por comas. Las noticias no los tienen. */
+  datos: string | null
   visto: string
 }
 
@@ -40,6 +45,12 @@ export interface Caso {
   medios: string[]
   /** Lo que se dice en contra: que la entidad lo niega, que no hubo daños… */
   respuesta: string | null
+  /** Los datos que se habrían llevado, si los nombra alguna fuente. */
+  datos: DatoCaso[]
+  /** Los que nombra cada una: «el grupo Krybit», «el titular de La Hora». */
+  segun: { quien: string; datos: DatoCaso[] }[]
+  /** El que tendría si fuera cierto. Falta si no se sabe qué datos son. */
+  riesgo?: Riesgo
   /** Por lo que se encuentra en el buscador, ya normalizado. */
   texto: string
   fuentes: Fuente[]
@@ -137,6 +148,22 @@ function partir(dichos: Dicho[]) {
   return partes
 }
 
+const medioDe = (origen: string) => origenDe(origen)?.corto ?? origenDe(origen)?.nombre ?? origen
+/** Los datos que cada fuente dice que se llevaron. Lo que solo recuerda el caso no cuenta. */
+function quienNombraDatos(clave: string, dichos: Dicho[]): Caso['segun'] {
+  const porFuente = new Map<string, DatoCaso[]>()
+  for (const { fila, abre } of dichos) {
+    const datos = fila.grupo
+      ? datosGuardados(fila.datos)
+      : abre
+        ? datosEnTitular(fila.titulo, clave)
+        : []
+    const quien = fila.grupo ? 'el grupo ' + fila.grupo : 'el titular de ' + medioDe(fila.origen)
+    if (datos.length) porFuente.set(quien, enOrden([...(porFuente.get(quien) ?? []), ...datos]))
+  }
+  return [...porFuente].map(([quien, datos]) => ({ quien, datos }))
+}
+
 const unicos = (valores: string[]) => [...new Set(valores)]
 function formar(clave: string, { desde, dichos }: Parte): Caso {
   const filas = dichos.map(({ fila }) => fila).toSorted((a, b) => a.dia.localeCompare(b.dia))
@@ -146,10 +173,10 @@ function formar(clave: string, { desde, dichos }: Parte): Caso {
   const grupos = unicos(filas.flatMap(({ grupo }) => grupo ?? []))
   // Quien solo publica el desmentido está entre las fuentes, pero no es quien lo cuenta.
   const medios = unicos(
-    dichos
-      .filter(({ abre, fila }) => abre && !fila.grupo)
-      .map(({ fila: { origen } }) => origenDe(origen)?.corto ?? origenDe(origen)?.nombre ?? origen),
+    dichos.filter(({ abre, fila }) => abre && !fila.grupo).map(({ fila }) => medioDe(fila.origen)),
   )
+  const segun = quienNombraDatos(clave, dichos)
+  const datos = enOrden(segun.flatMap((fuente) => fuente.datos))
   return {
     id: `${clave}-${desde}`,
     entidad: clave,
@@ -159,7 +186,10 @@ function formar(clave: string, { desde, dichos }: Parte): Caso {
     grupos,
     medios,
     respuesta: respuestaA(clave, dichos),
-    texto: normalizar([nombre, clave, ...grupos].join(' ')),
+    datos,
+    segun,
+    riesgo: riesgoPor(datos),
+    texto: normalizar([nombre, clave, ...grupos, nombrarDatos(datos)].join(' ')),
     fuentes: filas.map(citar),
   }
 }
@@ -206,22 +236,17 @@ export function agruparCasos(filas: Fila[], comprobados: Comprobado[]): Caso[] {
         dias(hasta, c.fecha) <= margen,
     )
   }
-  return [...porEntidad]
-    .flatMap(([entidad, suyos]) =>
-      partir(suyos)
-        .filter((parte) => !comprobado(entidad, parte))
-        .map((parte) => formar(entidad, parte)),
-    )
-    .sort((a, b) => b.dia.localeCompare(a.dia) || a.nombre.localeCompare(b.nombre))
+  const casos = [...porEntidad].flatMap(([entidad, suyos]) =>
+    partir(suyos)
+      .filter((parte) => !comprobado(entidad, parte))
+      .map((parte) => formar(entidad, parte)),
+  )
+  return ordenarCasos(casos, {})
 }
 
-const enumerar = (nombres: string[]) =>
-  nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}` : nombres[0]
-
-/** «Lo anunció el grupo de atacantes Krybit, según Ransomware.live. También lo publicó La Hora». */
+/** «Lo anunció el grupo Krybit, según Ransomware.live. También lo publicó La Hora». */
 export function quienLoDice({ grupos, medios }: Pick<Caso, 'grupos' | 'medios'>) {
-  const anuncio =
-    grupos.length > 1 ? 'Lo anunciaron los grupos de atacantes' : 'Lo anunció el grupo de atacantes'
+  const anuncio = grupos.length > 1 ? 'Lo anunciaron los grupos' : 'Lo anunció el grupo'
   const noticia = `${grupos.length ? 'También lo' : 'Lo'} ${medios.length > 1 ? 'publicaron' : 'publicó'}`
   return [
     grupos.length && `${anuncio} ${enumerar(grupos)}, según ${origenDe('ransomware')!.nombre}`,

@@ -294,6 +294,11 @@ textarea {
   --b3: var(--b2);
   --b4: var(--b2);
 }
+/* Las cuatro barras apagadas: no se sabe el nivel. */
+.sin-estimar {
+  --c: #cfcecc;
+  color: var(--muted);
+}
 .note {
   font-size: 13px;
   color: var(--muted);

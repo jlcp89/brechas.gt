@@ -1,5 +1,6 @@
 ---
 import '../../styles/articulo.css'
+import '../../styles/ayuda.css'
 import '../../styles/no-verificadas.css'
 import Etiquetas from '../../components/Etiquetas.astro'
 import Externo from '../../components/Externo.astro'
@@ -7,8 +8,11 @@ import Icon from '../../components/Icon.astro'
 import Layout from '../../components/Layout.astro'
 import Monograma from '../../components/Monograma.astro'
 import Referencias from '../../components/Referencias.astro'
+import Riesgo from '../../components/Riesgo.astro'
 import { casoDe, entidadDe, quienLoDice, rutaCaso, tituloCaso } from '../../data/casos'
 import { empresas } from '../../data/consultas'
+import { guiasDe, nombrarDatos } from '../../data/datos-casos'
+import { datosConGuia } from '../../data/guias'
 import { deEntidad } from '../../data/nombres'
 import { leerRecogido } from '../../data/no-verificadas'
 import { fecha } from '../../data/registro'
@@ -26,7 +30,8 @@ if (!caso) {
   return registrada ? Astro.redirect(`/empresa/${registrada.id}/`) : new Response(null, { status: 404 })
 }
 if (caso.id !== id) return Astro.redirect(rutaCaso(caso.id))
-const { nombre, entidad, registrada, dia, grupos, respuesta, fuentes, tipo } = caso
+const { nombre, entidad, registrada, dia, grupos, medios, respuesta, fuentes, tipo, segun, riesgo } = caso
+const guias = guiasDe(caso.datos)
 const titulo = tituloCaso(caso)
 const historial = registrada ? `/empresa/${entidad}/` : undefined
 const Entidad = historial ? 'a' : 'span'
@@ -59,15 +64,28 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300')
     </div>
     <h1>{titulo}</h1>
     <div class="rating">
-      Nadie lo ha comprobado <a href="/criterios/#no-verificadas">¿Qué quiere decir?</a>
+      {riesgo ? 'Riesgo si fuera cierta' : 'Riesgo'} <Riesgo nivel={riesgo} etiqueta={false} />{' '}
+      <a href="/criterios/#no-verificadas">¿Cómo lo valoramos?</a>
     </div>
     <h2>Qué se ha publicado</h2>
     <p>{quienLoDice(caso)}.</p>
     <p>
       Eso no prueba que haya habido un ataque.{' '}
       {grupos.length > 0
-        ? 'Los atacantes a veces mienten para cobrar un rescate. No enlazamos a sus páginas ni contamos qué dicen tener.'
-        : 'Un programa eligió la noticia por su titular, y puede haberse equivocado.'}
+        ? 'Nadie lo ha comprobado, y los atacantes a veces mienten para cobrar un rescate. No enlazamos a sus páginas.'
+        : 'Nadie lo ha comprobado. Un programa eligió la noticia por su titular, y puede haberse equivocado.'}
+    </p>
+    <h2>Qué datos pudieron quedar expuestos</h2>
+    {segun.map(({ quien, datos }) => (
+      <p>
+        Según {quien}: {nombrarDatos(datos)}.
+      </p>
+    ))}
+    <p>
+      {segun.length > 0
+        ? 'Nadie ha comprobado que esos datos hayan salido, ni que sean de la entidad.'
+        : `No lo sabemos: ${medios.length ? 'el titular' : 'el anuncio'} no lo dice con claridad.`}
+      {medios.length > 0 && ' El programa solo lee el titular, y la noticia puede contar más: está en las fuentes.'}
     </p>
     {respuesta && (
       <>
@@ -79,8 +97,18 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300')
     <p>
       Si tienes datos en esta entidad, no hace falta que esperes a que alguien lo compruebe. Desconfía de quien te
       escriba o te llame en su nombre para pedirte claves, códigos o pagos, y mira{' '}
-      <a href="/guias/">qué hacer según el dato</a>.
+      <a href="/guias/">qué hacer según el dato</a>
+      {guias.length > 0 ? ':' : '.'}
     </p>
+    {guias.length > 0 && (
+      <ul class="guias-ficha">
+        {guias.map((d) => (
+          <li>
+            <a href={datosConGuia[d].ruta}>{datosConGuia[d].nombre}</a>
+          </li>
+        ))}
+      </ul>
+    )}
     <h2 id="fuentes">Fuentes</h2>
     <Referencias {fuentes} />
     {historial && (

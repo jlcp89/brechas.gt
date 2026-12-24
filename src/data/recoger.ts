@@ -70,12 +70,12 @@ async function completar(db: Base, pedir: Pedir, hallazgos: Hallazgo[]) {
 
 // Todas las filas van en un solo parámetro: el plan gratuito limita las consultas de cada turno.
 const guardar =
-  'INSERT INTO hallazgos (url, origen, dia, titulo, autor, grupo, dominio, entidades, reglas, visto) ' +
+  'INSERT INTO hallazgos (url, origen, dia, titulo, autor, grupo, dominio, datos, entidades, reglas, visto) ' +
   "SELECT value ->> 'url', ?2, value ->> 'dia', value ->> 'titulo', value ->> 'autor', value ->> 'grupo', " +
-  "value ->> 'dominio', value ->> 'entidades', ?3, ?4 FROM json_each(?1) WHERE true " +
+  "value ->> 'dominio', value ->> 'datos', value ->> 'entidades', ?3, ?4 FROM json_each(?1) WHERE true " +
   'ON CONFLICT (url) DO UPDATE SET dia = excluded.dia, ' +
   'titulo = excluded.titulo, autor = excluded.autor, grupo = excluded.grupo, dominio = excluded.dominio, ' +
-  'entidades = excluded.entidades, reglas = excluded.reglas, visto = excluded.visto'
+  'datos = excluded.datos, entidades = excluded.entidades, reglas = excluded.reglas, visto = excluded.visto'
 // Un anuncio que desaparece de su origen se retira, porque a veces los quitan por falsos. Si faltan la mitad de
 // golpe, es más probable un fallo del origen. Las noticias se quedan: los canales solo dan las últimas.
 const retirar =

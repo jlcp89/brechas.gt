@@ -1,9 +1,10 @@
 ---
 import '../styles/no-verificadas.css'
 import Etiquetas from './Etiquetas.astro'
-import Icon from './Icon.astro'
 import Monograma from './Monograma.astro'
+import Riesgo from './Riesgo.astro'
 import { quienLoDice, rutaCaso } from '../data/casos'
+import { textoDatos } from '../data/datos-casos'
 import type { CasoRecogido } from '../data/no-verificadas'
 import { fecha } from '../data/registro'
 
@@ -24,6 +25,7 @@ const { casos, aLaVista } = Astro.props
     data-dia={caso.dia}
     data-texto={caso.texto}
     data-tipo={caso.tipo}
+    data-riesgo={caso.riesgo}
     hidden={!aLaVista.has(caso)}
   >
     <time datetime={caso.dia}>{fecha(caso.dia, true)}</time>
@@ -42,13 +44,13 @@ const { casos, aLaVista } = Astro.props
         )}
       </span>
     </strong>
-    <span class="data">
-      {quienLoDice(caso)}
-      {caso.respuesta && '. ' + caso.respuesta}
+    <span class:list={['data', { 'sin-detallar': !caso.datos.length }]}>
+      {textoDatos(caso.datos)}{' '}
+      <small>
+        {quienLoDice(caso)}
+        {caso.respuesta && '. ' + caso.respuesta}
+      </small>
     </span>
-    <span class="risk estado">
-      <Icon name="pendiente" size={16} sprite />
-      No verificada
-    </span>
+    <Riesgo nivel={caso.riesgo} />
   </a>
 ))}

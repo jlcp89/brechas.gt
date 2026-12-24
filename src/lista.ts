@@ -1,18 +1,21 @@
 // Lo que comparten los motores de las dos listas, verificadas y no verificadas.
 import type { Orden } from './data/filtros'
 import type { TipoCaso } from './data/filtros-casos'
+import type { Riesgo } from './data/registro'
 
 export const buscador = document.querySelector<HTMLFormElement>('#buscador')!
 export const campo = <T extends HTMLElement>(id: string) => buscador.querySelector<T>('#' + id)!
 const panel = campo('filtros')
 
-/** Los casos sin verificar que hay en la página, con lo que hace falta para filtrarlos. */
+/** Los casos sin verificar que hay en la página, con lo que hace falta para filtrarlos y ordenarlos. */
 export const leerCasos = (raiz: ParentNode | null) =>
   [...(raiz?.querySelectorAll<HTMLElement>('.row') ?? [])].map((fila) => ({
     fila,
+    nombre: fila.querySelector('.nombre')!.textContent.trim(),
     dia: fila.dataset.dia!,
     texto: fila.dataset.texto!,
     tipo: fila.dataset.tipo as TipoCaso,
+    riesgo: fila.dataset.riesgo as Riesgo | undefined,
   }))
 
 /** El orden no tiene campo a la vista: va en uno oculto, para que lo lleve también el envío sin script. */

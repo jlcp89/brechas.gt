@@ -14,6 +14,10 @@ export const deEntidad = (nombre: string) => ('de ' + conArticulo(nombre)).repla
 /** «al Ministerio de Trabajo», «a la Universidad de San Carlos» o «a Cemaco». */
 export const aEntidad = (nombre: string) => ('a ' + conArticulo(nombre)).replace(/^a el /, 'al ')
 
+/** «Uno, dos y tres». */
+export const enumerar = (nombres: string[]) =>
+  nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}` : (nombres[0] ?? '')
+
 const menores = new Set(['de', 'del', 'el', 'la', 'las', 'los', 'y', 'contra', 'para'])
 
 /**

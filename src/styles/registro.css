@@ -235,6 +235,7 @@
 }
 .selects {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 .selects label {
@@ -272,6 +273,9 @@
 }
 .selects #sector {
   width: 208px;
+}
+.selects #tipo {
+  width: 200px;
 }
 .selects select:hover {
   border-color: #aba9a6;

@@ -36,6 +36,7 @@ bun run verificar https://brechasgt.d3sarrollo.dev    # media hora después
 ```
 
 - `publicar` despliega antes de publicar los datos. Las fichas son páginas estáticas de la compilación y las listas leen la base de datos: así ninguna lista enlaza a una ficha que aún no existe.
+- Si una migración añade una columna que el código nuevo necesita, aplícala antes con `bun run datos --remoto` y publica después: el código anterior no la usa y sigue funcionando.
 - La primera vez, con la base de datos vacía, hazlo al revés: `bun run datos --remoto`, `bun run build:ci` y `bunx cf deploy --prebuilt --secrets-file <archivo>`, con una línea `TURNSTILE=…` en ese archivo, que no puede estar en el proyecto.
 - `bunx cf deploy --prebuilt --dry-run` ensaya el despliegue sin subir nada.
 - El Worker necesita el secreto `TURNSTILE`. Sin él, el formulario de avisos falla. El dominio también tiene que figurar en el widget de Turnstile.
@@ -134,9 +135,11 @@ Los textos de `/estandares/` y de «Qué te protege hoy en Guatemala» están en
 - `lectores.ts`: convierte un canal RSS, un mapa del sitio o la lista de Ransomware.live en hallazgos.
 - `instituciones.ts`: las entidades que se reconocen y los nombres que les da la prensa.
 - `titulares.ts`: decide, por las palabras del titular, [a quién atacaron](#cómo-se-lee-un-titular).
+- `datos-nombrados.ts`: saca del titular o del anuncio [qué datos se llevaron](#de-dónde-salen-los-datos-afectados-y-el-riesgo).
+- `datos-casos.ts`: la tabla de esos datos, con el riesgo que da cada uno, su guía y cómo lo escriben la prensa y los grupos.
 - `recoger.ts`: un turno de la tarea. Si un origen falla, lo anota, conserva lo que había y sigue con otro.
 - `casos.ts`: agrupa los hallazgos por entidad y fecha, quita los ya comprobados y los que solo cuentan un desmentido, y escribe el título y la dirección de cada uno.
-- `filtros-casos.ts`: los filtros y los textos de la lista: nombre, año, orden y si la entidad es pública, privada o sin clasificar.
+- `filtros-casos.ts`: los filtros y los textos de la lista: nombre, año, riesgo, orden y si la entidad es pública, privada o sin clasificar.
 - `no-verificadas.ts`: los lee para sus páginas, la portada y las listas.
 
 Las dos pestañas, «Verificadas» y «No verificadas», tienen que verse igual: `MarcoLista.astro`, `Buscador.astro` y `src/styles/registro.css` son los mismos en las dos y `e2e/dos-listas.test.ts` lo comprueba. Si cambias las filas de una (`Filas.astro`), cambia las de la otra (`FilasCasos.astro`). Cada caso tiene su página en `/no-verificadas/<id>/`, que no se indexa. Si cambia de fecha, su dirección anterior lleva a la nueva; si pasa al registro, a la página de la entidad.
@@ -166,6 +169,16 @@ Nadie revisa lo que se publica aquí, así que un titular solo abre un caso si e
 5. `titulares.ts` busca a la entidad atacada. Devuelve `sat` si el titular cuenta el ataque y `(sat)` si lo niega o lo recuerda de paso: ese se añade a las fuentes de un caso, pero no abre uno.
 
 Las reglas se escriben con los nombres de las clases, como `patron('(robo|fuga) de datos')`. Para reconocer una palabra nueva, añádela a su clase en `clases.ts`. Para admitir una forma nueva, añade también a los ejemplos los titulares parecidos que no deben entrar.
+
+### De dónde salen los datos afectados y el riesgo
+
+La lista tiene las mismas columnas que la del registro, pero nadie revisa lo que pone. Por eso solo dice lo que nombra la fuente y, ante la duda, «Sin detallar» y «Sin estimar».
+
+- **En una noticia** se leen del titular al mostrar el caso, y solo de los que abren uno. La frase tiene que decir que se los llevaron («roban», «filtran», «habría expuesto»…) y de quién eran: «roban datos personales de la SAT». No cuenta lo que se niega, se teme o se aconseja, ni un servicio que se interrumpe.
+- **En un anuncio** se leen al recogerlo, de la lista que da el grupo detrás de una frase como `Leaked data:`. En la columna `datos` de `hallazgos` solo se guardan sus claves (`salud,contacto`), nunca el mensaje. Lo que Ransomware.live escribe con una IA no se lee.
+- **El riesgo** es el del dato más delicado, con los niveles de `/criterios/#riesgo`. Lo que no son datos de personas no da ninguno: un registro sanitario es el permiso de un producto.
+
+Para reconocer otro dato o corregir uno, cambia la tabla de `datos-casos.ts` y escribe el ejemplo en `e2e/datos-casos.test.ts`, también con los parecidos que no deben entrar. Los de las noticias cambian al publicar. Los de los anuncios, en la siguiente lectura de Ransomware.live.
 
 ## Avisos privados
 

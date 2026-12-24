@@ -100,6 +100,15 @@ describe('un turno', () => {
       { titulo: 'Uno', entidades: 'sat' },
     ])
   })
+  test('de un anuncio guarda qué clases de datos enumera, y las cambia si cambia el anuncio', async () => {
+    const con = (description: string) => pagina(JSON.stringify([{ ...anuncio('Uno'), description }]))
+    const guardado = () => sqlite.query('SELECT datos FROM hallazgos').all()
+    await recoger(db, con('Leaked data: passports, contacts'), inicio)
+    expect(guardado()).toEqual([{ datos: 'pasaportes,contacto' }])
+    sqlite.exec('DELETE FROM lecturas')
+    await recoger(db, con('Vende pasaportes'), tras(7))
+    expect(guardado()).toEqual([{ datos: '' }])
+  })
   test('el intento se anota antes de pedir nada, por si el Worker se queda sin tiempo', async () => {
     let anotado: Lectura[] = []
     const pedir: Pedir = async () => {
@@ -201,7 +210,8 @@ describe('un turno', () => {
   test('con todo al día, vuelve a clasificar lo que se guardó con otras reglas', async () => {
     soloFalta('ninguna')
     const guardar = sqlite.query(
-      "INSERT INTO hallazgos VALUES (?, 'lahora', '2026-03-03', ?, NULL, NULL, NULL, 'usac', ?, '')",
+      'INSERT INTO hallazgos (url, origen, dia, titulo, entidades, reglas, visto) ' +
+        "VALUES (?, 'lahora', '2026-03-03', ?, 'usac', ?, '')",
     )
     guardar.run('https://lahora.gt/a/', 'Hackeo a la SAT', versionReglas - 1)
     guardar.run('https://lahora.gt/b/', 'Hackeo al Renap', versionReglas)

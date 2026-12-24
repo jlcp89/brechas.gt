@@ -18,6 +18,7 @@ import {
   ordenarCasos,
   rutaCasos,
 } from '../src/data/filtros-casos'
+import type { Orden } from '../src/data/filtros'
 import { instituciones } from '../src/data/instituciones'
 
 // Todo inventado: ni las noticias ni los anuncios existen.
@@ -31,6 +32,7 @@ const noticia = (dia: string, titulo: string, entidades = 'sat', origen = 'lahor
   grupo: null,
   dominio: null,
   entidades,
+  datos: null,
   visto: '2026-03-10T03:00:00.000Z',
 })
 const anuncio = (dia: string, nombre: string, entidades = '', grupo = 'Inventado'): Fila => ({
@@ -171,7 +173,7 @@ describe('quién lo dice', () => {
   const frase = (...filas: Fila[]) => quienLoDice(agruparCasos(filas, [])[0])
   test('un grupo', () => {
     expect(frase(anuncio('2026-01-05', 'La Tuerca'))).toBe(
-      'Lo anunció el grupo de atacantes Inventado, según Ransomware.live',
+      'Lo anunció el grupo Inventado, según Ransomware.live',
     )
   })
   test('la prensa', () => {
@@ -192,7 +194,7 @@ describe('quién lo dice', () => {
         noticia('2026-01-06', 'Hackeo a la SAT'),
       ),
     ).toBe(
-      'Lo anunciaron los grupos de atacantes Inventado y Otro, según Ransomware.live. También lo publicó La Hora',
+      'Lo anunciaron los grupos Inventado y Otro, según Ransomware.live. También lo publicó La Hora',
     )
   })
 })
@@ -267,25 +269,111 @@ describe('las fuentes', () => {
   })
 })
 
+describe('los datos afectados y el riesgo', () => {
+  const caso = (...filas: Fila[]) => agruparCasos(filas, [])[0]
+  const roban = 'Hackers roban datos personales de la SAT'
+
+  test('son los que nombra la fuente, y se dice cuál los nombra', () => {
+    expect(caso({ ...anuncio('2026-01-05', 'La Tuerca'), datos: 'salud,contacto' })).toMatchObject({
+      datos: ['salud', 'contacto'],
+      segun: [{ quien: 'el grupo Inventado', datos: ['salud', 'contacto'] }],
+      riesgo: 'Muy alto',
+    })
+    expect(caso(noticia('2026-01-05', roban))).toMatchObject({
+      datos: ['personales'],
+      segun: [{ quien: 'el titular de La Hora', datos: ['personales'] }],
+      riesgo: 'Medio',
+    })
+  })
+  test('si ninguna los nombra, no se supone nada', () => {
+    for (const fila of [
+      noticia('2026-01-05', 'Hackeo a la SAT'),
+      anuncio('2026-01-05', 'La Tuerca'),
+      { ...anuncio('2026-01-05', 'La Tuerca'), datos: '' },
+    ]) {
+      const { datos, segun, riesgo } = caso(fila)
+      expect({ datos, segun, riesgo }).toEqual({ datos: [], segun: [], riesgo: undefined })
+    }
+  })
+  test('si nombra datos que no son de personas, los dice sin estimar un riesgo', () => {
+    const { datos, riesgo } = caso(noticia('2026-01-05', 'Hackers roban registros sanitarios de la SAT'))
+    expect({ datos, riesgo }).toEqual({ datos: ['sanitarios'], riesgo: undefined })
+  })
+  test('cada entidad de un titular lleva solo los suyos', () => {
+    const titular = 'Hackeo en registros vehiculares de la SAT e información de identidad en el Renap'
+    const casos = agruparCasos([noticia('2026-01-05', titular, 'sat,renap')], [])
+    expect(casos.map(({ entidad, datos, riesgo }) => [entidad, ...datos, riesgo])).toEqual([
+      ['renap', 'identidad', 'Alto'],
+      ['sat', 'vehiculos', 'Medio'],
+    ])
+  })
+  test('se suman los de todas las fuentes, sin repetir la misma', () => {
+    const { datos, segun } = caso(
+      { ...anuncio('2026-01-03', 'SAT', 'sat'), datos: 'contratos' },
+      noticia('2026-01-05', roban),
+      noticia('2026-01-06', 'Hackers roban contraseñas de la SAT'),
+      noticia('2026-01-07', 'Filtran datos personales de la SAT', 'sat', 'prensalibre'),
+    )
+    expect(datos).toEqual(['contrasenas', 'personales', 'contratos'])
+    expect(segun.map(({ quien, datos }) => [quien, ...datos])).toEqual([
+      ['el grupo Inventado', 'contratos'],
+      ['el titular de La Hora', 'contrasenas', 'personales'],
+      ['el titular de Prensa Libre', 'personales'],
+    ])
+  })
+  test('un titular que solo recuerda el caso o lo niega no añade datos', () => {
+    const { datos, fuentes } = caso(
+      noticia('2026-01-05', 'Hackeo a la SAT'),
+      noticia('2026-01-06', roban, '(sat)'),
+    )
+    expect([datos.length, fuentes.length]).toEqual([0, 2])
+  })
+  test('el caso se encuentra por el tipo de dato, sin tildes', () => {
+    const casos = agruparCasos([noticia('2026-01-05', 'Roban contraseñas de la SAT')], [])
+    expect(buscarCasos(casos, { q: 'CONTRASEÑAS' })).toHaveLength(1)
+    expect(buscarCasos(casos, { q: 'contrasenas sat' })).toHaveLength(1)
+    expect(buscarCasos(casos, { q: 'pasaportes' })).toEqual([])
+  })
+})
+
 describe('debajo de la lista del registro', () => {
+  const niveles = [
+    'Medio',
+    undefined,
+    'Muy alto',
+    'Medio',
+    undefined,
+    'Alto',
+    undefined,
+    'Medio',
+  ] as const
   const casos = Array.from({ length: 8 }, (_, i) => ({
-    dia: i < 6 ? '2026-01-0' + (i + 1) : '2025-01-01',
+    dia: i < 6 ? '2026-01-0' + (6 - i) : '2025-01-01',
+    nombre: i % 2 ? 'Renap' : 'SAT',
     texto: i % 2 ? 'renap grupo uno' : 'sat grupo dos',
     tipo: i % 2 ? ('publicas' as const) : ('sin-clasificar' as const),
-  }))
+    riesgo: niveles[i],
+  })).toSorted((a, b) => b.dia.localeCompare(a.dia) || a.nombre.localeCompare(b.nombre))
   test('se separan por tipo de entidad, y las que no se sabe no salen en ninguno de los dos', () => {
     expect(casosALaVista(casos, { tipo: 'publicas' })).toHaveLength(4)
     expect(casosALaVista(casos, { tipo: 'privadas' })).toEqual([])
     expect(buscarCasos(casos, { tipo: 'sin-clasificar', anio: '2026' })).toHaveLength(3)
   })
   test('cada filtro de la página tiene su dirección, y lo que no existe se ignora', () => {
-    const url = rutaCasos({ q: 'la tuerca', anio: '2026', tipo: 'sin-clasificar' })
-    expect(url).toBe('/no-verificadas/?q=la+tuerca&anio=2026&tipo=sin-clasificar')
+    const url = rutaCasos({
+      q: 'la tuerca',
+      anio: '2026',
+      riesgo: 'Muy alto',
+      tipo: 'sin-clasificar',
+      orden: 'mayor-riesgo',
+    })
+    expect(url).toBe(
+      '/no-verificadas/?q=la+tuerca&anio=2026&riesgo=muy-alto&tipo=sin-clasificar&orden=mayor-riesgo',
+    )
     const query = new URLSearchParams(url.split('?')[1])
     expect(rutaCasos(leerFiltrosCasos(query))).toBe(url)
-    expect(rutaCasos(leerFiltrosCasos(new URLSearchParams('q=&anio=99&tipo=otras')))).toBe(
-      '/no-verificadas/',
-    )
+    const otra = new URLSearchParams('q=&anio=99&riesgo=enorme&tipo=otras&orden=raro')
+    expect(rutaCasos(leerFiltrosCasos(otra))).toBe('/no-verificadas/')
   })
   test('se pueden ver primero los más antiguos, y la cabecera ofrece volver', () => {
     const antiguas = leerFiltrosCasos(new URLSearchParams('orden=antiguas&tipo=publicas'))
@@ -294,20 +382,37 @@ describe('debajo de la lista del registro', () => {
     expect(ordenarCasos(casos, {})).toEqual(casos)
     expect(cabeceraCasos(antiguas)).toContain('href="/no-verificadas/?tipo=publicas"')
     expect(cabeceraCasos({})).toContain('href="/no-verificadas/?orden=antiguas"')
-    // No se sabe su riesgo: por él no se puede ordenar.
-    expect(leerFiltrosCasos(new URLSearchParams('orden=mayor-riesgo')).orden).toBeUndefined()
+  })
+  test('por riesgo, los que no se pueden estimar van siempre al final, y dentro de cada nivel, por fecha', () => {
+    const orden = (orden: Orden) =>
+      ordenarCasos(casos, { orden }).map(({ dia, riesgo }) => `${riesgo ?? 'sin estimar'} ${dia}`)
+    const sinEstimar = ['sin estimar 2026-01-05', 'sin estimar 2026-01-02', 'sin estimar 2025-01-01']
+    const medios = ['Medio 2026-01-06', 'Medio 2026-01-03', 'Medio 2025-01-01']
+    const [muyAlto, alto] = ['Muy alto 2026-01-04', 'Alto 2026-01-01']
+    expect(orden('mayor-riesgo')).toEqual([muyAlto, alto, ...medios, ...sinEstimar])
+    expect(orden('menor-riesgo')).toEqual([...medios, alto, muyAlto, ...sinEstimar])
+    expect(cabeceraCasos({ riesgo: 'Alto' })).toContain(
+      'href="/no-verificadas/?riesgo=alto&amp;orden=mayor-riesgo"',
+    )
+  })
+  test('el orden de partida no importa: el navegador recibe la lista ya ordenada de otra forma', () => {
+    for (const orden of ['antiguas', 'mayor-riesgo', 'menor-riesgo'] as const)
+      expect(ordenarCasos(ordenarCasos(casos, { orden }), {})).toEqual(casos)
   })
   test('sin buscar nada se ven los cinco últimos', () => {
     expect(casosALaVista(casos, {})).toEqual(casos.slice(0, 5))
     expect(casosALaVista(casos, { orden: 'antiguas' })).toHaveLength(5)
   })
-  test('al buscar o elegir un año, todos los que coinciden', () => {
+  test('al buscar o elegir un año o un riesgo, todos los que coinciden', () => {
     expect(casosALaVista(casos, { anio: '2026' })).toHaveLength(6)
+    expect(casosALaVista(casos, { riesgo: 'Medio' })).toHaveLength(3)
+    expect(casosALaVista(casos, { riesgo: 'Medio', anio: '2025' })).toHaveLength(1)
+    expect(casosALaVista(casos, { riesgo: 'Bajo' })).toEqual([])
     expect(casosALaVista(casos, { q: 'RENAP' })).toHaveLength(4)
     expect(casosALaVista(casos, { q: 'grupo dos', anio: '2025' })).toHaveLength(1)
   })
   test('con un filtro que no se les puede aplicar no se ve ninguno, pero se cuentan los que coinciden', () => {
-    for (const filtro of [{ riesgo: 'Alto' }, { sector: 'salud' }, { reiteradas: true }] as const)
+    for (const filtro of [{ sector: 'salud' }, { reiteradas: true }])
       expect(casosALaVista(casos, { ...filtro, q: 'renap' })).toEqual([])
     expect(buscarCasos(casos, { q: 'renap' })).toHaveLength(4)
   })

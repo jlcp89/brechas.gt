@@ -1,3 +1,4 @@
+import { datosEnAnuncio } from './datos-nombrados.ts'
 import { soloDominio } from './instituciones.ts'
 import { pareceIncidente } from './marcas.ts'
 
@@ -15,6 +16,8 @@ export interface Hallazgo {
   grupo?: string
   /** El dominio de la entidad que nombra el grupo. */
   dominio?: string
+  /** Las clases de datos que el grupo dice tener, separadas por comas. */
+  datos?: string
   /** El título sale de la dirección: para tener el de verdad hay que abrir la noticia. */
   provisional?: true
 }
@@ -129,7 +132,10 @@ export function leerNota(html: string): Pick<Hallazgo, 'titulo' | 'dia'> | undef
 
 /** Lo que se usa de cada anuncio. Cualquier campo puede faltar. */
 type Reclamo = Partial<
-  Record<'post_title' | 'group_name' | 'discovered' | 'country' | 'website', string | null>
+  Record<
+    'post_title' | 'group_name' | 'discovered' | 'country' | 'website' | 'description',
+    string | null
+  >
 >
 // Terminaciones de país que también usan empresas de cualquier sitio, como «.co» o «.tv».
 const deOtroPais =
@@ -149,7 +155,7 @@ function nombrada({ post_title }: Reclamo) {
 
 /**
  * Lo que anuncian los grupos de atacantes, según Ransomware.live. De sus datos solo se usa a quién nombran,
- * quién lo dice y cuándo: nunca el mensaje del grupo ni su dirección.
+ * quién lo dice, cuándo y qué clases de datos enumera: nunca el mensaje del grupo ni su dirección.
  */
 const leerReclamos = (texto: string) =>
   (JSON.parse(texto) as Reclamo[]).flatMap((r): Hallazgo[] => {
@@ -167,6 +173,7 @@ const leerReclamos = (texto: string) =>
         titulo,
         grupo: grupo[0].toUpperCase() + grupo.slice(1),
         dominio: dominio || undefined,
+        datos: datosEnAnuncio(r.description ?? '').join(','),
       },
     ]
   })

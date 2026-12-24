@@ -1,14 +1,18 @@
 import { contiene, palabras } from './busqueda.ts'
 import {
   atributos,
-  enlaceOrden,
-  filaCabecera,
+  cabeceraLista,
+  clave,
+  ordenar,
+  ordenDe,
+  riesgoDe,
   ruta,
   tipoDe,
   type Filtros,
   type Orden,
   type Tipo,
 } from './filtros.ts'
+import type { Riesgo } from './registro.ts'
 
 /** De muchas entidades que nombran los atacantes solo se sabe el nombre: antes que suponer, se dice. */
 export type TipoCaso = Tipo | 'sin-clasificar'
@@ -18,27 +22,31 @@ export const nombresTipo: Record<TipoCaso, string> = {
   'sin-clasificar': 'Sin clasificar',
 }
 
-/** Los filtros de los casos sin verificar. De ellos no se sabe el riesgo ni el sector. */
+/** Los filtros de los casos sin verificar. De ellos no se sabe el sector. */
 export interface FiltrosCasos {
   q?: string
   anio?: string
+  riesgo?: Riesgo
   tipo?: TipoCaso
-  /** Sin riesgo por el que ordenar, solo vale «antiguas». */
   orden?: Orden
 }
 interface Buscable {
   dia: string
+  nombre: string
   /** Por lo que se encuentra, ya normalizado. */
   texto: string
   tipo: TipoCaso
+  /** El que tendría si fuera cierto. Falta si la fuente no dice qué datos se llevaron. */
+  riesgo?: Riesgo
 }
 
-export function rutaCasos({ q, anio, tipo, orden }: FiltrosCasos = {}) {
+export function rutaCasos({ q, anio, riesgo, tipo, orden }: FiltrosCasos = {}) {
   const query = new URLSearchParams()
   if (q) query.set('q', q)
   if (anio) query.set('anio', anio)
+  if (riesgo) query.set('riesgo', clave(riesgo))
   if (tipo) query.set('tipo', tipo)
-  if (orden === 'antiguas') query.set('orden', orden)
+  if (orden) query.set('orden', orden)
   return '/no-verificadas/' + (query.size ? '?' + query : '')
 }
 
@@ -48,8 +56,9 @@ export function leerFiltrosCasos(query: URLSearchParams): FiltrosCasos {
   return {
     q: query.get('q')?.trim().slice(0, 100) || undefined,
     anio: /^20\d\d$/.test(anio) ? anio : undefined,
+    riesgo: riesgoDe(query.get('riesgo')),
     tipo: tipo === 'sin-clasificar' ? tipo : tipoDe(tipo),
-    orden: query.get('orden') === 'antiguas' ? 'antiguas' : undefined,
+    orden: ordenDe(query.get('orden')),
   }
 }
 
@@ -59,12 +68,13 @@ export const enRegistro = (filtros: Filtros | FiltrosCasos): Filtros => ({
   tipo: tipoDe(filtros.tipo),
 })
 
-/** Los casos sin verificar de un año, de un tipo de entidad y con esas palabras. */
+/** Los casos sin verificar de un año, de un riesgo, de un tipo de entidad y con esas palabras. */
 export function buscarCasos<T extends Buscable>(casos: T[], filtros: FiltrosCasos) {
   const buscadas = palabras(filtros.q)
   return casos.filter(
-    ({ dia, texto, tipo }) =>
+    ({ dia, texto, tipo, riesgo }) =>
       (!filtros.anio || dia.startsWith(filtros.anio)) &&
+      (!filtros.riesgo || riesgo === filtros.riesgo) &&
       (!filtros.tipo || tipo === filtros.tipo) &&
       contiene(texto, buscadas),
   )
@@ -72,12 +82,15 @@ export function buscarCasos<T extends Buscable>(casos: T[], filtros: FiltrosCaso
 /** Los que se ven debajo de la lista: los cinco últimos o, al buscar, todos los que coinciden. */
 export function casosALaVista<T extends Buscable>(casos: T[], filtros: Filtros) {
   const { q, anio, riesgo, sector, tipo, reiteradas } = filtros
-  if (riesgo || sector || reiteradas) return []
-  return q || anio || tipo ? buscarCasos(casos, filtros) : casos.slice(0, 5)
+  if (sector || reiteradas) return []
+  return q || anio || riesgo || tipo ? buscarCasos(casos, filtros) : casos.slice(0, 5)
 }
-/** Los recibe del más reciente al más antiguo. */
-export const ordenarCasos = <T>(casos: T[], { orden }: FiltrosCasos) =>
-  orden === 'antiguas' ? casos.toReversed() : casos
+/** Del más reciente al más antiguo si no se pide otro orden. */
+export const ordenarCasos = <T extends Buscable>(casos: T[], { orden }: FiltrosCasos) =>
+  ordenar(
+    casos.toSorted((a, b) => b.dia.localeCompare(a.dia) || a.nombre.localeCompare(b.nombre, 'es')),
+    orden,
+  )
 
 /** Las dos pestañas del registro, las mismas en las páginas y en el buscador del navegador. */
 export const pestanas = (
@@ -88,20 +101,8 @@ export const pestanas = (
   `<a ${atributos(ruta('brechas', enRegistro(filtros)), verificadas)}>Verificadas <span>${total.brechas}</span></a> ` +
   `<a ${atributos(rutaCasos(filtros), !verificadas)}>No verificadas <span>${total.noVerificadas}</span></a>`
 
-/** La cabecera de la lista, con las mismas columnas que la del registro. */
-export function cabeceraCasos(filtros: FiltrosCasos) {
-  const antiguas = filtros.orden === 'antiguas'
-  const fecha = enlaceOrden(
-    'Fecha',
-    antiguas ? ' activo asc' : ' activo',
-    rutaCasos({ ...filtros, orden: antiguas ? undefined : 'antiguas' }),
-    `Fecha, más ${antiguas ? 'antiguas' : 'recientes'} primero. Cambiar orden`,
-  )
-  return filaCabecera(fecha, 'Quién lo dice', 'Estado', {
-    id: 'ayuda-estado',
-    etiqueta: 'Qué significa que no esté verificada',
-  })
-}
+export const cabeceraCasos = (filtros: FiltrosCasos) =>
+  cabeceraLista(filtros.orden, (orden) => rutaCasos({ ...filtros, orden }))
 
 const deTipo: Record<TipoCaso, string> = {
   publicas: 'en instituciones públicas',
@@ -109,8 +110,13 @@ const deTipo: Record<TipoCaso, string> = {
   'sin-clasificar': 'en entidades sin clasificar',
 }
 /** Los textos de la lista, los mismos en la página y en el buscador del navegador. */
-export function textosCasos({ q, anio, tipo }: FiltrosCasos, cuantos: number) {
-  const detalle = [anio && 'de ' + anio, tipo && deTipo[tipo], q && `con «${q}»`].filter(Boolean)
+export function textosCasos({ q, anio, riesgo, tipo }: FiltrosCasos, cuantos: number) {
+  const detalle = [
+    riesgo && 'de riesgo ' + riesgo.toLowerCase(),
+    anio && (riesgo ? 'en ' : 'de ') + anio,
+    tipo && deTipo[tipo],
+    q && `con «${q}»`,
+  ].filter(Boolean)
   const filtrada = detalle.length > 0
   const titulo = ['Brechas no verificadas', ...detalle].join(' ')
   return {

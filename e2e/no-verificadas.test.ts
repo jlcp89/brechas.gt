@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { clases, riesgoPor, type DatoCaso } from '../src/data/datos-casos'
 import { origenes, type Lectura } from '../src/data/origenes'
+import { riesgos } from '../src/data/registro'
 import { versionReglas } from '../src/data/titulares'
 import { conap, enlaceZapateria, inventarCasos, marca, zapateria } from './casos-inventados'
 import { $, abrir, delServidor, escribir, hasta } from './navegador'
@@ -18,15 +20,35 @@ describe('la lista', () => {
     pagina = await delServidor('/no-verificadas/')
   })
 
-  test('cada fila dice que no está verificada, quién lo cuenta y cuándo, y lleva a su página', () => {
+  test('cada fila dice qué datos serían, su riesgo, quién lo cuenta y cuándo, y lleva a su página', () => {
     const fila = $('#' + zapateria, pagina)
     expect($('.nombre', fila).textContent!.trim()).toBe('Zapatería Inventada')
-    expect(texto($('.risk', fila))).toBe('No verificada')
+    expect(texto($('.risk', fila))).toBe('Riesgo Muy alto')
     expect($('time', fila).getAttribute('datetime')).toBe('2026-12-20')
     expect(texto($('.data', fila))).toBe(
-      'Lo anunció el grupo de atacantes Grupoinventado, según Ransomware.live',
+      'Datos de salud, personales y otros ' +
+        'Lo anunció el grupo Grupoinventado, según Ransomware.live',
     )
     expect(fila.getAttribute('href')).toBe(`/no-verificadas/${zapateria}/`)
+  })
+  test('si nadie dice qué datos son, la fila lo dice y no pone un riesgo', () => {
+    const fila = $('#' + conap, pagina)
+    expect(texto($('.data', fila))).toBe('Sin detallar Lo publicó la AGN. La entidad lo niega')
+    expect(texto($('.risk', fila))).toBe('Riesgo Sin estimar')
+    expect($('.risk', fila).className).toBe('risk sin-estimar')
+    expect(fila.dataset.riesgo).toBeUndefined()
+  })
+  test('el cuadro del riesgo explica que es el que tendría si fuera cierta', () => {
+    const boton = $('#casos .ayuda', pagina)
+    const cuadro = $('#' + boton.getAttribute('popovertarget'), pagina)
+    expect(texto(cuadro)).toStartWith('Es el que tendría la brecha si fuera cierta.')
+    expect($('a', cuadro).getAttribute('href')).toBe('/criterios/#no-verificadas')
+    // Solo los niveles que puede dar el programa.
+    const datos = Object.keys(clases) as DatoCaso[]
+    const posibles = riesgos.filter((nivel) => datos.some((dato) => riesgoPor([dato]) === nivel))
+    expect([...cuadro.querySelectorAll('li strong')].map(texto)).toEqual(
+      [...posibles, 'Sin estimar'].map((nivel) => nivel + '.'),
+    )
   })
   test('avisa antes de la lista de que estar en ella no prueba nada', () => {
     const aviso = $('.advertencia', pagina)
@@ -71,12 +93,40 @@ describe('la lista', () => {
     expect(await ids('?tipo=sin-clasificar&anio=2026')).toContain(zapateria)
     expect(await ids('?tipo=publicas')).not.toContain(zapateria)
   })
-  test('al pasar de una pestaña a la otra se conservan la búsqueda y el tipo', async () => {
+  test('se filtra por el riesgo y por el tipo de dato', async () => {
+    const ids = async (query: string) => aLaVista(await delServidor('/no-verificadas/' + query))
+    expect(await ids('?q=zapateria&riesgo=muy-alto')).toEqual([zapateria])
+    expect(await ids('?q=zapateria&riesgo=alto')).toEqual([])
+    expect(await ids('?q=salud+contratos')).toContain(zapateria)
+    expect(await ids('?q=conap&riesgo=medio')).toEqual([])
+    const elegido = await delServidor('/no-verificadas/?riesgo=muy-alto')
+    expect($<HTMLOptionElement>('#risk option[selected]', elegido).value).toBe('muy-alto')
+    expect(texto($('#titulo', elegido))).toBe('Brechas no verificadas de riesgo muy alto')
+  })
+  test('se ordenan por riesgo, con las que no se pueden estimar al final', async () => {
+    const niveles = async (orden: string) => {
+      const ordenada = await delServidor('/no-verificadas/?orden=' + orden)
+      return [...ordenada.querySelectorAll('#casos .row .risk')].map((e) => {
+        const nivel = e.className.match(/level(\d)/)
+        return nivel ? Number(nivel[1]) : undefined
+      })
+    }
+    for (const [orden, sentido] of [
+      ['mayor-riesgo', 1],
+      ['menor-riesgo', -1],
+    ] as const) {
+      const todos = await niveles(orden)
+      const conocidos = todos.filter((nivel) => nivel !== undefined)
+      expect(todos.slice(0, conocidos.length)).toEqual(conocidos.toSorted((a, b) => sentido * (a - b)))
+      expect(todos.length).toBeGreaterThan(conocidos.length)
+    }
+  })
+  test('al pasar de una pestaña a la otra se conservan la búsqueda, los filtros y el orden', async () => {
     const enlaces = async (ruta: string) =>
       [...(await delServidor(ruta)).querySelectorAll('#vistas a')].map((a) => a.getAttribute('href'))
     const esperados = [
-      '/brechas/instituciones-publicas/?q=conap',
-      '/no-verificadas/?q=conap&tipo=publicas',
+      '/brechas/riesgo-alto/instituciones-publicas/?q=conap&orden=mayor-riesgo',
+      '/no-verificadas/?q=conap&riesgo=alto&tipo=publicas&orden=mayor-riesgo',
     ]
     expect(await enlaces(esperados[0])).toEqual(esperados)
     expect(await enlaces(esperados[1])).toEqual(esperados)
@@ -104,10 +154,38 @@ describe('la página de un caso', () => {
       'El grupo Grupoinventado dice haber atacado a Zapatería Inventada',
     )
     expect(texto($('.meta', pagina))).toContain('No verificada')
-    expect(texto($('.rating', pagina))).toStartWith('Nadie lo ha comprobado')
-    expect(texto($('article', pagina))).toContain('Eso no prueba que haya habido un ataque.')
+    expect(texto($('article', pagina))).toContain(
+      'Eso no prueba que haya habido un ataque. Nadie lo ha comprobado',
+    )
     expect($('meta[name="robots"]', pagina).getAttribute('content')).toBe('noindex')
     expect(texto($('article', pagina))).not.toContain('lo niega')
+  })
+  const apartado = (pagina: Document, titulo: RegExp) =>
+    [...pagina.querySelectorAll('h2')].find((h) => titulo.test(h.textContent!))!
+
+  test('dice qué datos serían, según quién, el riesgo si fuera cierta y qué hacer con cada uno', async () => {
+    const pagina = await leer(zapateria)
+    expect(texto($('.rating', pagina))).toBe('Riesgo si fuera cierta Muy alto ¿Cómo lo valoramos?')
+    const datos = apartado(pagina, /Qué datos/).nextElementSibling!
+    expect(texto(datos)).toBe(
+      'Según el grupo Grupoinventado: datos de salud, personales, de contacto, de clientes y contratos.',
+    )
+    expect(texto(datos.nextElementSibling!)).toStartWith(
+      'Nadie ha comprobado que esos datos hayan salido',
+    )
+    expect([...pagina.querySelectorAll('.guias-ficha a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/guias/salud/',
+      '/guias/telefono/',
+    ])
+  })
+  test('si nadie dice qué datos son, no los supone', async () => {
+    const pagina = await leer(conap)
+    expect(texto($('.rating', pagina))).toBe('Riesgo Sin estimar ¿Cómo lo valoramos?')
+    expect(texto(apartado(pagina, /Qué datos/).nextElementSibling!)).toBe(
+      'No lo sabemos: el titular no lo dice con claridad. El programa solo lee el titular, y la noticia puede ' +
+        'contar más: está en las fuentes.',
+    )
+    expect(pagina.querySelector('.guias-ficha')).toBeNull()
   })
   test('cita la fuente en formato APA, con el día en que se leyó', async () => {
     const cita = $('.sources li', await leer(zapateria))
@@ -123,8 +201,7 @@ describe('la página de un caso', () => {
       'La AGN informa de un posible ataque al Consejo Nacional de Áreas Protegidas',
     )
     expect(texto($('article', pagina))).toContain('Lo publicó la AGN.')
-    const enContra = [...pagina.querySelectorAll('h2')].find((h) => /en contra/.test(h.textContent!))!
-    expect(enContra.nextElementSibling!.textContent).toBe('La entidad lo niega.')
+    expect(apartado(pagina, /en contra/).nextElementSibling!.textContent).toBe('La entidad lo niega.')
     expect(pagina.querySelectorAll('.sources li')).toHaveLength(2)
   })
   test('lo que escriben otros no puede meter etiquetas en la página', async () => {
@@ -169,6 +246,11 @@ describe('en el navegador', () => {
       [() => elegir('tipo', 'privadas'), '?q=conap&tipo=privadas'],
       [() => elegir('tipo', ''), '?q=conap'],
       [() => $('#borrar').click(), ''],
+      [() => elegir('risk', 'muy-alto'), '?riesgo=muy-alto'],
+      [() => elegir('risk', ''), ''],
+      [() => $('#casos .col-riesgo .orden').click(), '?orden=mayor-riesgo'],
+      [() => $('#casos .col-riesgo .orden').click(), '?orden=menor-riesgo'],
+      [() => $('#casos .orden').click(), ''],
       [() => elegir('year', '2026'), '?anio=2026'],
       [() => $('#casos .orden').click(), '?anio=2026&orden=antiguas'],
     ] as const) {
