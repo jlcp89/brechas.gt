@@ -132,7 +132,8 @@ Los textos de `/estandares/` y de «Qué te protege hoy en Guatemala» están en
 
 - `origenes.ts`: qué direcciones se leen y cada cuánto.
 - `lectores.ts`: convierte un canal RSS, un mapa del sitio o la lista de Ransomware.live en hallazgos.
-- `titulares.ts` e `instituciones.ts`: deciden, por las palabras del titular, si habla de un ataque y a quién.
+- `instituciones.ts`: las entidades que se reconocen y los nombres que les da la prensa.
+- `titulares.ts`: decide, por las palabras del titular, [a quién atacaron](#cómo-se-lee-un-titular).
 - `recoger.ts`: un turno de la tarea. Si un origen falla, lo anota, conserva lo que había y sigue con otro.
 - `casos.ts`: agrupa los hallazgos por entidad y fecha, y quita los ya comprobados y los que solo cuentan un desmentido.
 - `filtros-casos.ts`: los filtros de la página: nombre, año y si la entidad es pública, privada o sin clasificar.
@@ -144,13 +145,25 @@ Para probarlo en local, ejecuta `bun run preview` y pide `http://localhost:4321/
 bunx cf d1 query <baseDatos> --sql="SELECT url, leida, error FROM lecturas ORDER BY intento DESC"
 ```
 
-- **Cambiar las reglas o añadir una entidad.** Escribe en `e2e/titulares.test.ts` el titular que fallaba, cambia `titulares.ts` o `instituciones.ts` y sube `versionReglas`: el recolector vuelve a clasificar lo que ya tenía. Ante la duda, una regla deja fuera el titular. En `instituciones.ts`, cada entidad va en la lista de las públicas o en la de las privadas: la página lo dice, así que compruébalo.
+- **Cambiar las reglas o añadir una entidad.** Escribe en `e2e/titulares-ejemplos.ts` el titular que fallaba, cambia [las reglas](#cómo-se-lee-un-titular) o `instituciones.ts` y sube `versionReglas`: el recolector vuelve a clasificar lo que ya tenía. En `instituciones.ts`, cada entidad va en la lista de las públicas o en la de las privadas: la página lo dice, así que compruébalo.
 - **Verificar un caso.** [Añade su ficha](#añadir-un-incidente) y saldrá solo de la lista. Se reconoce si la fecha de la ficha está a menos de 60 días de lo publicado. La prensa sigue contando un ataque durante meses: para sus noticias son 180.
 - **Retirar un caso.** Si es falso o no se refiere a esa entidad, añádelo a `retirados` en `casos.ts`, con su fecha y el motivo, y publica.
 - **Añadir un origen.** Solo sirven los que ofrecen un canal o un mapa del sitio y lo permiten en su `robots.txt` y en sus condiciones. Google Noticias, por ejemplo, no lo permite.
 - **Un origen que no responde.** Si lleva más de tres días así, la página lo dice y `bun run verificar <dirección>` avisa.
 - **Ransomware.live** es gratuito para proyectos no comerciales. Pide un enlace en cada página que use sus datos y no consultarlo más de una vez cada 30 minutos. No permite volver a distribuirlos en un archivo, un canal o una API: por eso estos casos no están en las descargas, el RSS ni el MCP.
-- **El plan gratuito** da diez milisegundos de procesador por turno. Por eso cada uno lee una sola dirección y guarda todas las filas con una consulta.
+- **El plan gratuito** da diez milisegundos de procesador por turno. Por eso cada uno lee una sola dirección, guarda todas las filas con una consulta y no vuelve a clasificar más de cien.
+
+### Cómo se lee un titular
+
+Nadie revisa lo que se publica aquí, así que un titular solo abre un caso si está escrito de una de las pocas formas que dicen sin duda a quién atacaron. Una palabra inesperada entre el ataque y el nombre basta para dejarlo fuera. Es mejor perder un caso que acusar a quien no es.
+
+1. `lexico.ts` cambia cada palabra por su clase, según la tabla de `clases.ts`: «Hackeo a la página de la SAT» es `hackeo a el pagina de el entidad`. Las que no conoce son `otra`.
+2. `marcas.ts` cambia por una señal lo que habla de un ataque: `ataque`, `ataques`, `atacan` o `atacado`. Si no hay ninguna, la noticia no se guarda.
+3. `respuestas.ts` mira si el titular lo niega, dice que no causó daños o que no pasó de un intento.
+4. `descartes.ts` quita las estafas, los rumores, los otros países y los ataques antiguos.
+5. `titulares.ts` busca a la entidad atacada. Devuelve `sat` si el titular cuenta el ataque y `(sat)` si lo niega o lo recuerda de paso: ese se añade a las fuentes de un caso, pero no abre uno.
+
+Las reglas se escriben con los nombres de las clases, como `patron('(robo|fuga) de datos')`. Para reconocer una palabra nueva, añádela a su clase en `clases.ts`. Para admitir una forma nueva, añade también a los ejemplos los titulares parecidos que no deben entrar.
 
 ## Avisos privados
 

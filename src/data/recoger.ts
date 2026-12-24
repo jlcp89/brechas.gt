@@ -33,14 +33,9 @@ async function descargar(pedir: Pedir, url: string) {
 // «/opinion/» se comenta lo que ya pasó o lo que podría pasar.
 const seccionAjena = /\/(?:inter\w*|mundo|deportes|espectaculos|farandula|opinion|columnas?|blogs?)\//
 /** Las entidades de un hallazgo. A un grupo de atacantes solo se le cree el dominio que nombra. */
-const clasificar = ({
-  url,
-  titulo,
-  grupo,
-  dominio,
-}: Pick<Hallazgo, 'url' | 'titulo' | 'grupo' | 'dominio'>) => {
+const clasificar = ({ url, dia, titulo, grupo, dominio }: Omit<Hallazgo, 'autor' | 'provisional'>) => {
   if (grupo) return porDominio(dominio ?? titulo) ?? ''
-  return seccionAjena.test(url) ? '' : afectadas(titulo).join(',')
+  return seccionAjena.test(url) ? '' : afectadas(titulo, dia).join(',')
 }
 
 const esDe = ({ dominio }: Origen, { url }: Hallazgo) => {
@@ -106,9 +101,9 @@ async function leerTarea(db: Base, pedir: Pedir, { origen, url }: Tarea, momento
 /** Vuelve a clasificar lo guardado con unas reglas anteriores, por tandas. */
 async function reclasificar(db: Base) {
   const { results } = await db
-    .prepare('SELECT url, titulo, grupo, dominio FROM hallazgos WHERE reglas < ? LIMIT 200')
+    .prepare('SELECT url, dia, titulo, grupo, dominio FROM hallazgos WHERE reglas < ? LIMIT 100')
     .bind(versionReglas)
-    .all<{ url: string; titulo: string; grupo?: string; dominio?: string }>()
+    .all<Hallazgo>()
   if (!results.length) return
   const filas = results.map((fila) => ({ url: fila.url, entidades: clasificar(fila) }))
   const cambiar =

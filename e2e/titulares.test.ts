@@ -1,118 +1,83 @@
 import { Database } from 'bun:sqlite'
 import { describe, expect, test } from 'bun:test'
 import { instituciones } from '../src/data/instituciones'
-import { afectadas, pareceIncidente } from '../src/data/titulares'
+import { pareceIncidente } from '../src/data/marcas'
+import { respuestaEn } from '../src/data/respuestas'
+import { afectadas, cuentaUnoNuevo, hablaDeSi } from '../src/data/titulares'
 import { baseLocal } from './base-local'
+import { ajenas, aludidas, atacadas } from './titulares-ejemplos'
 
-// Titulares inventados con las formas que usa la prensa.
-const atacadas: [titular: string, ids: string[]][] = [
-  ['Hackean al Ministerio de Energía y Minas', ['mem']],
-  ['Hackean página web de la Municipalidad de Guatemala', ['muniguate']],
-  ['Alertan de posible hackeo a los registros de la SAT y a los pasaportes del Minex', ['minex', 'sat']],
-  ['Detectan posible hackeo a la PGN y a la SIT', ['pgn', 'sit']],
-  ['Ransomware en el IGSS: qué se sabe del ataque', ['igss']],
-  ['Roban datos de cuentahabientes de Banrural', ['banrural']],
-  ['“Hackeo” al Inguat: tres claves', ['inguat']],
-  ['Filtración de datos en la Universidad Galileo', ['galileo']],
-  ['Hackers vulneran los servidores del Banco de Guatemala', ['banguat']],
-  ['Hacker habría vulnerado firmas electrónicas del TSE', ['tse']],
-  ['Renap descarta hackeo a sus sistemas tras alerta', ['renap']],
-  ['SAT y Renap aclaran que no sufrieron ningún hackeo', ['renap', 'sat']],
-  ['Usac confirma ataque cibernético y revisa sus servidores', ['usac']],
-  ['Sistema informático del Minex habría sido hackeado, según una embajada', ['minex']],
-  ['Inde, tras ciberataque, trabaja para recuperar el servicio', ['inde']],
-  ['Salud confirma un ataque cibernético en el Laboratorio Nacional', ['lns']],
-  ['Salud investiga un ciberataque', ['mspas']],
-  ['MP denuncia hackeo a su página web', ['mp']],
-  ['Hackeo al Ejército', ['defensa']],
-  ['Hackeo a Digecam ocurre en plena creación del comando estratégico del Ejército', ['digecam']],
-  ['Confirman hackeo a Claro', ['claro']],
-  ['Hackeo a la Embajada de México en Guatemala', ['embajadamexico']],
-  ['MP sufre ciberataque y suspende servicios', ['mp']],
-  ['Contraloría es víctima de ciberataque', ['cgc']],
-  ['Hackean sitio web del Congreso de Guatemala', ['congreso']],
-  ['Ataque de hackers al Mineduc', ['mineduc']],
-  ['Hackers se adjudican ataque al Renap', ['renap']],
-  ['Fuga de datos en el IGSS', ['igss']],
-  ['Brecha de datos en Tigo', ['tigo']],
-  ['Secuestro de datos en la Municipalidad de Mixco', ['mixco']],
-  ['Jaquean el sitio del Congreso', ['congreso']],
-  ['Hackers publican datos del Renap', ['renap']],
-  ['Ataque DDoS tumba el portal del TSE', ['tse']],
-  ['Hackers rusos atacan al MP', ['mp']],
-  ['Minex fue hackeado por grupos de espionaje de China', ['minex']],
-  ['Hackeo a la Usac podría afectar a miles de estudiantes', ['usac']],
-]
-
-const ajenas = [
-  // Habla del ataque a otros.
-  'Contraloría refuerza sus plataformas tras alertas de hackeos en instituciones públicas',
-  'SAT descarta incidentes en sus sistemas tras ciberataques en otras instituciones',
-  'Renap, tras hackeos a varias entidades, pide usar contraseñas seguras',
-  'SIB confirma investigación por filtración de datos de un banco',
-  'MP captura a un hombre por el robo de datos personales',
-  'PNC alerta sobre hackeos de cuentas de WhatsApp',
-  // Avisa de estafas.
-  'SAT alerta sobre correos falsos para el robo de datos',
-  'Renap advierte de un sitio web falso que roba datos',
-  'Alertan por robo de datos en una página falsa del IGSS',
-  'SAT alerta sobre correos falsos que suplantan su portal y roban datos',
-  'Banco Industrial advierte de estafas que roban datos de sus cuentas',
-  'Renap alerta: roban datos con una copia de su página',
-  'Banrural alerta: páginas falsas roban datos de sus cuentas',
-  'BAC alerta a clientes por robo de datos en sus plataformas falsas',
-  // Recuerda un ataque antiguo o imagina uno.
-  'A cuatro años del hackeo al Minex, Guatemala sigue sin ley de datos',
-  'Columna: lo que el hackeo al Minex nos enseñó',
-  '¿Y si el próximo ciberataque es al IGSS?',
-  'Así sería un ciberataque al TSE, según expertos',
-  'Ejercicio nacional simula ataque cibernético al Banguat',
-  // Prevención, leyes y congresos.
-  'Simulacro de ciberataque en el Banco de Guatemala',
-  'Firman convenio para evitar hackeos a la SAT',
-  'Diputados discuten la ley contra ciberataques en el Congreso',
-  'Expertos hablarán de ciberataques en congreso internacional',
-  // Se llaman igual, pero son de otro país.
-  'Hackeo al SAT de México expone a contribuyentes',
-  'Ciberataque al Ministerio de Salud de Costa Rica',
-  'El INE español sufre un ciberataque',
-  'Ciberataque al Ministerio de Salud de Francia',
-  'Ciberataque al Ministerio de Salud de Kenia',
-  'Ransomware golpea al Ministerio de Trabajo de Estados Unidos',
-  'Hackers atacan al Ejército ruso',
-  'Hackean al Ejército de Israel',
-  'Ciberataque al Tribunal Supremo Electoral de Belice',
-  // Informa del ataque a otro.
-  'PNC fue alertada de un hackeo',
-  'Renap fue consultado sobre un ciberataque',
-  'Mineduc presenta portal para reducir la brecha digital',
-  // No hay ataque informático.
-  'Robo de motos baja, según datos de la PNC',
-  'Robo de cables afecta los sistemas de la EEGSA',
-  'Incidente armado en el Hospital Roosevelt: autoridades dan información',
-  'PDH reporta vulneración de derechos en el sistema penitenciario',
-  // Dice lo contrario.
-  'El hackeo a un proveedor no afectó a la SAT',
-  'Hackeo: es claro que falta una ley',
-  // Los números de Seguro Social son de Estados Unidos.
-  'Filtración de datos expone números de seguro social de millones de personas',
-]
+const elegidas = (titular: string) => afectadas(titular, '2026-05-04').sort().join()
 
 describe('qué entidad presenta un titular como atacada', () => {
   test.each(atacadas)('%s', (titular, ids) => {
-    expect(afectadas(titular).sort()).toEqual(ids)
+    expect(elegidas(titular)).toBe(ids)
+  })
+  test.each(aludidas)('no abre un caso: %s', (titular, ids) => {
+    expect(elegidas(titular)).toBe(ids)
+  })
+  test.each(ajenas)('ninguna, porque %s: %s', (_, titular) => {
+    expect(elegidas(titular)).toBe('')
   })
 
-  test.each(ajenas)('ninguna: %s', (titular) => {
-    expect(afectadas(titular)).toEqual([])
+  test('un titular con el año en que se publica habla de ahora', () => {
+    expect(afectadas('Hackeo a la SAT en 2026', '2026-05-04')).toEqual(['sat'])
+    expect(afectadas('Hackeo a la SAT en 2026', '2027-01-04')).toEqual(['(sat)'])
   })
-
   test('se guarda todo lo que habla de un ataque, aunque no nombre a nadie conocido', () => {
     expect(pareceIncidente('Hackean a una ferretería de Jalapa')).toBe(true)
     expect(pareceIncidente('Una base de datos de clientes quedó expuesta')).toBe(true)
     expect(pareceIncidente('Inauguran una exposición de fotografía')).toBe(false)
     expect(pareceIncidente('Capturan a tres por robo de vehículos')).toBe(false)
   })
+  // Con otra forma de escribir las reglas, uno así las ocupaba un minuto. El Worker tiene 10 ms.
+  test('ningún titular las entretiene', () => {
+    const inicio = performance.now()
+    for (const trozo of [
+      'de datos ',
+      'de datos base de datos ',
+      'un de grupos ',
+      'de gestion de datos ',
+    ])
+      for (const comienzo of ['SAT confirma ', 'Hackeo ', 'La SAT '])
+        afectadas(comienzo + trozo.repeat(40), '2026-05-04')
+    expect(performance.now() - inicio).toBeLessThan(500)
+  })
+})
+
+describe('qué dice un titular en contra del ataque', () => {
+  test.each([
+    ['SAT niega hackeo a sus sistemas', 'niega'],
+    ['SAT descarta un ciberataque', 'niega'],
+    ['Renap asegura que no fue hackeado', 'niega'],
+    ['SAT dice que su base de datos se encuentra íntegra tras hackeo', 'niega'],
+    ['Es falso el supuesto hackeo a la SAT, aclara la institución', 'niega'],
+    ['Hackeo a la SAT: el superintendente lo descarta', 'niega'],
+    ['Caída del portal de la SAT no fue por un ciberataque', 'niega'],
+    ['Mindef afirma no tener evidencia de hackeo', 'niega'],
+    ['SAT opera con normalidad y sin hackeos', 'niega'],
+    ['INE confirma intentos de ciberataque pero no hay afectación en los sistemas', 'ileso'],
+    ['Frustran ciberataque a la SAT', 'intento'],
+    ['INE sufre ciberataque sin afectación a sus usuarios', undefined],
+    ['Circulan correos con virus tras el ciberataque a la SAT', undefined],
+    ['SAT confirma hackeo', undefined],
+    ['Renap confirma hackeo, pero descarta robo de datos', undefined],
+    ['SAT niega haber pagado por el hackeo', undefined],
+    ['SAT descarta pagar tras el ciberataque', undefined],
+    ['MP no investiga el hackeo a la SAT', undefined],
+  ])('«%s»: %p', (titular, respuesta) => {
+    expect(respuestaEn(titular)).toBe(respuesta as ReturnType<typeof respuestaEn>)
+  })
+  test('se sabe si lo dice la propia entidad', () => {
+    expect(hablaDeSi('SAT y Renap niegan un hackeo', 'renap')).toBe(true)
+    expect(hablaDeSi('Gobierno niega el hackeo a la SAT', 'sat')).toBe(false)
+  })
+})
+
+test('«el hackeo a la SAT» puede ser uno que ya se conoce; «hackean la SAT», no', () => {
+  expect(cuentaUnoNuevo('Hackeo a la SAT: qué se sabe')).toBe(false)
+  for (const titular of ['Hackean la SAT', 'Nuevo hackeo a la SAT', 'SAT confirma un hackeo'])
+    expect(cuentaUnoNuevo(titular)).toBe(true)
 })
 
 describe('las instituciones que se reconocen', () => {

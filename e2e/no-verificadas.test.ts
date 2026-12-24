@@ -32,16 +32,16 @@ insertar({
   url: 'https://lahora.gt/nacionales' + marca,
   origen: 'lahora',
   dia: '2019-03-03',
-  titulo: 'Conap niega hackeo <img src=x onerror=alert(1)> inventado',
+  titulo: 'Conap niega hackeo: <img src=x onerror=alert(1)> (inventado)',
   autor: 'Pérez, A.',
-  entidades: 'conap',
+  entidades: '(conap)',
 })
 insertar({
   ...comun,
   url: 'https://agn.gt/alerta' + marca,
   origen: 'agn',
   dia: '2019-03-03',
-  titulo: 'Alertan de hackeo inventado al Conap',
+  titulo: 'Alertan de hackeo al Conap (inventado)',
   entidades: 'conap',
 })
 afterAll(() => {
@@ -79,11 +79,10 @@ describe('la página', () => {
     )
     expect($('a', cita).getAttribute('href')).toBe(enlace)
   })
-  test('avisa si la entidad lo niega', () => {
+  test('avisa si la entidad lo niega, y no dice que lo contó quien publicó el desmentido', () => {
     const conap = $('#conap-2019-03-03', pagina)
-    expect(texto(conap)).toMatch(
-      /Lo publicaron (?:La Hora y la AGN|la AGN y La Hora)\. La entidad lo niega\./,
-    )
+    expect(texto(conap)).toContain('Lo publicó la AGN. La entidad lo niega.')
+    expect(conap.querySelectorAll('.sources li')).toHaveLength(2)
     expect(texto($('#' + ancla, pagina))).not.toContain('lo niega')
   })
   test('lo que escriben otros no puede meter etiquetas en la página', () => {
@@ -224,7 +223,7 @@ test('la tarea programada se ejecuta en el Worker y vuelve a clasificar lo antig
         .all('%' + marca),
     ).toEqual([
       { entidades: 'conap', reglas: versionReglas },
-      { entidades: 'conap', reglas: versionReglas },
+      { entidades: '(conap)', reglas: versionReglas },
       { entidades: '', reglas: versionReglas },
     ])
   } finally {

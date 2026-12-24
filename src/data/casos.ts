@@ -5,6 +5,8 @@ import { claveSector } from './filtros.ts'
 import { esPublica, instituciones, nombreDe } from './instituciones.ts'
 import { diaLocal } from './lectores.ts'
 import { origenDe } from './origenes.ts'
+import { respuestaEn, type Respuesta } from './respuestas.ts'
+import { cuentaUnoNuevo, hablaDeSi } from './titulares.ts'
 
 /** Una fila de la tabla `hallazgos`, sin lo que solo usa el recolector. */
 export interface Fila {
@@ -16,6 +18,7 @@ export interface Fila {
   grupo: string | null
   /** El de la entidad, si lo da el grupo. */
   dominio: string | null
+  /** Las que da `afectadas`, separadas por comas. */
   entidades: string
   visto: string
 }
@@ -32,7 +35,7 @@ export interface Caso {
   grupos: string[]
   /** Los medios que lo publicaron. */
   medios: string[]
-  /** Lo que responde la entidad, si algún titular lo dice. */
+  /** Lo que se dice en contra: que la entidad lo niega, que no hubo daños… */
   respuesta: string | null
   /** Por lo que se encuentra en el buscador, ya normalizado. */
   texto: string
@@ -66,27 +69,26 @@ export const idDe = (nombre: string) =>
 const dias = (desde: string, hasta: string) => (Date.parse(hasta) - Date.parse(desde)) / 86_400_000
 /** Lo publicado con menos de estos días de diferencia sobre una entidad se toma por el mismo caso. */
 const margen = 60
-/** La prensa sigue hablando durante meses de un ataque ya comprobado. Los grupos anuncian ataques nuevos. */
+/**
+ * La prensa sigue hablando durante meses de un ataque ya comprobado, y «el hackeo a la SAT» es siempre ese
+ * mientras no diga que hay otro. Los grupos anuncian ataques nuevos.
+ */
 const margenPrensa = 180
 
-const negacion =
-  /\b(?:niegan?|descartan?|desmienten?) (?:(?:un|el|la|algun|ningun|posibles?|supuest[oa]s?|haber (?:sido|sufrido)) )*(?:hacke|jaque|ciber|ataque|intrusion|filtracion|incidente|vulner)|\bno (?:sufrio|sufrieron|(?:fue|fueron|ha sido|han sido) (?:vulnerad|atacad|hackead))|\bbase de datos (?:se encuentra|esta) integra\b|^falso:|\bes falso (?:el |la |que )?(?:(?:supuest[oa]|presunt[oa]|posible) )?(?:hacke|jaque|ciber|ataque|filtracion|vulner)|\b(?:hacke|jaque|ciber|ataque|filtracion)[^.,:;?]{0,30} es falso\b/
-// «Sin afectación a sus clientes» no dice nada de los sistemas.
-const ileso = /\b(?:no (?:hay|hubo)|sin) afectacion(?:es)?\b(?! (?:a|para) )/
-
-/** Lo que responde la entidad en un titular. */
-function respuestaEn(titular: string) {
-  const limpio = normalizar(titular).replace(/["'“”«»]/g, '')
-  if (negacion.test(limpio)) return 'La entidad lo niega'
-  return ileso.test(limpio) ? 'Según el titular, no hubo afectación' : null
+const respuestas: Record<Respuesta, string> = {
+  niega: 'Según un titular, no hubo ataque',
+  ileso: 'Según un titular, no hubo afectación',
+  intento: 'Según un titular, fue un intento',
 }
-/** Si un titular la niega y otro no, se dice que la niega. */
-function respuestaDe(titulos: string[]) {
-  const respuestas = titulos.map(respuestaEn)
-  return respuestas.find((r) => r?.includes('niega')) ?? respuestas.find(Boolean) ?? null
+/** Lo que se dice en contra. Si lo dice la propia entidad, eso es lo que se cuenta. */
+function respuestaA(clave: string, dichos: Dicho[]) {
+  if (dichos.some(({ fila, respuesta }) => respuesta === 'niega' && hablaDeSi(fila.titulo, clave)))
+    return 'La entidad lo niega'
+  const dada = (['niega', 'ileso', 'intento'] as const).find((r) =>
+    dichos.some((d) => d.respuesta === r),
+  )
+  return dada ? respuestas[dada] : null
 }
-/** ¿Alguien dice que hubo un ataque? Si solo se ha publicado que no lo hubo, no hay caso que contar. */
-const alguienLoDice = (filas: Fila[]) => filas.some(({ grupo, titulo }) => grupo || !respuestaEn(titulo))
 
 const citar = ({ url, origen, dia, titulo, autor, grupo, visto }: Fila): Fuente => {
   const medio = origenDe(origen)?.nombre ?? new URL(url).hostname
@@ -96,70 +98,114 @@ const citar = ({ url, origen, dia, titulo, autor, grupo, visto }: Fila): Fuente 
     : { autor, publicada: dia, titulo, medio, url, recuperada }
 }
 
-/** Filas de una misma entidad, de la más antigua a la más reciente, partidas en casos. */
-function partir(filas: Fila[]) {
-  const partes: Fila[][] = []
-  for (const fila of filas) {
+/** Una fila y lo que dice de una entidad. */
+interface Dicho {
+  fila: Fila
+  /** Cuenta un ataque. Si no, lo niega o lo recuerda de paso: solo acompaña a otra. */
+  abre: boolean
+  respuesta?: Respuesta
+}
+/** Lo que se dice de una entidad en unas mismas semanas. */
+interface Parte {
+  /** Los días de la primera y la última fila que cuentan un ataque. */
+  desde: string
+  hasta: string
+  dichos: Dicho[]
+}
+
+/** Lo que se ha dicho de una entidad, de lo más antiguo a lo más reciente, partido en casos. */
+function partir(dichos: Dicho[]) {
+  const partes: Parte[] = []
+  for (const dicho of dichos.filter(({ abre }) => abre)) {
+    const { dia } = dicho.fila
     const ultima = partes.at(-1)
-    if (ultima && dias(ultima.at(-1)!.dia, fila.dia) <= margen) ultima.push(fila)
-    else partes.push([fila])
+    if (!ultima || dias(ultima.hasta, dia) > margen)
+      partes.push({ desde: dia, hasta: dia, dichos: [dicho] })
+    else {
+      ultima.hasta = dia
+      ultima.dichos.push(dicho)
+    }
+  }
+  for (const dicho of dichos.filter(({ abre }) => !abre)) {
+    const { dia } = dicho.fila
+    const cerca = ({ desde, hasta }: Parte) => dias(dia, desde) <= margen && dias(hasta, dia) <= margen
+    partes.findLast(cerca)?.dichos.push(dicho)
   }
   return partes
 }
 
 const unicos = (valores: string[]) => [...new Set(valores)]
-function formar(clave: string, filas: Fila[]): Caso {
+function formar(clave: string, { desde, dichos }: Parte): Caso {
+  const filas = dichos.map(({ fila }) => fila).toSorted((a, b) => a.dia.localeCompare(b.dia))
   const nombre = nombreDe(clave) ?? filas[0].titulo
   const dominio = filas.find((fila) => fila.dominio)?.dominio ?? null
   const publica = esPublica(clave, dominio)
   const grupos = unicos(filas.flatMap(({ grupo }) => grupo ?? []))
-  const noticias = filas.filter(({ grupo }) => !grupo)
+  // Quien solo publica el desmentido está entre las fuentes, pero no es quien lo cuenta.
   const medios = unicos(
-    noticias.map(({ origen }) => origenDe(origen)?.corto ?? origenDe(origen)?.nombre ?? origen),
+    dichos
+      .filter(({ abre, fila }) => abre && !fila.grupo)
+      .map(({ fila: { origen } }) => origenDe(origen)?.corto ?? origenDe(origen)?.nombre ?? origen),
   )
   return {
-    id: `${clave}-${filas[0].dia}`,
+    id: `${clave}-${desde}`,
     nombre,
     tipo: publica === undefined ? 'sin-clasificar' : publica ? 'publicas' : 'privadas',
-    dia: filas[0].dia,
+    dia: desde,
     grupos,
     medios,
-    respuesta: respuestaDe(noticias.map(({ titulo }) => titulo)),
+    respuesta: respuestaA(clave, dichos),
     texto: normalizar([nombre, clave, ...grupos].join(' ')),
     fuentes: filas.map(citar),
   }
 }
 
+/** Las entidades de una fila y si cuenta un ataque a cada una. */
+function dichosDe(fila: Fila): [entidad: string, dicho: Dicho][] {
+  // De un grupo se publica el nombre que da, aunque no sea de una entidad conocida.
+  if (fila.grupo) return [[claveDe(fila.entidades || fila.titulo), { fila, abre: true }]]
+  if (!fila.entidades) return []
+  const respuesta = respuestaEn(fila.titulo)
+  return fila.entidades.split(',').map((entidad) => {
+    const abre = !entidad.startsWith('(') && !respuesta
+    return [entidad.replace(/[()]/g, ''), { fila, abre, respuesta }]
+  })
+}
+
 /**
  * Junta por entidad y fecha lo recogido, del caso más reciente al más antiguo. Deja fuera los comprobados:
- * cuando un caso entra en el registro, sale solo de aquí. También los que solo cuentan un desmentido.
+ * cuando un caso entra en el registro, sale solo de aquí. Tampoco hay caso si nadie cuenta un ataque: lo que lo
+ * niega o lo recuerda solo acompaña a lo que sí.
  */
 export function agruparCasos(filas: Fila[], comprobados: Comprobado[]): Caso[] {
-  const porEntidad = new Map<string, Fila[]>()
+  const porEntidad = new Map<string, Dicho[]>()
   for (const fila of filas.toSorted((a, b) => a.dia.localeCompare(b.dia))) {
-    // De un grupo se publica el nombre que da, aunque no sea de una entidad conocida.
-    const entidades = fila.entidades ? fila.entidades.split(',') : fila.grupo ? [fila.titulo] : []
-    for (const entidad of entidades.map(claveDe)) {
-      const suyas = porEntidad.get(entidad) ?? []
+    for (const [entidad, dicho] of dichosDe(fila)) {
+      const suyos = porEntidad.get(entidad) ?? []
       // Algunos medios publican la misma noticia en dos direcciones.
-      if (suyas.some((f) => f.origen === fila.origen && f.titulo === fila.titulo && f.dia === fila.dia))
-        continue
-      porEntidad.set(entidad, [...suyas, fila])
+      const repetida = ({ fila: f }: Dicho) =>
+        f.origen === fila.origen && f.titulo === fila.titulo && f.dia === fila.dia
+      if (!suyos.some(repetida)) porEntidad.set(entidad, [...suyos, dicho])
     }
   }
-  const comprobado = (entidad: string, parte: Fila[]) => {
-    const despues = parte.some(({ grupo }) => grupo) ? margen : margenPrensa
+  const comprobado = (entidad: string, { desde, hasta, dichos }: Parte) => {
+    const cuentan = dichos.filter(({ abre }) => abre).map(({ fila }) => fila)
+    const despues = cuentan.some(({ grupo }) => grupo)
+      ? margen
+      : cuentan.some(({ titulo }) => cuentaUnoNuevo(titulo))
+        ? margenPrensa
+        : Infinity
     return comprobados.some(
       (c) =>
         claveDe(c.entidad) === entidad &&
-        dias(c.fecha, parte[0].dia) <= despues &&
-        dias(parte.at(-1)!.dia, c.fecha) <= margen,
+        dias(c.fecha, desde) <= despues &&
+        dias(hasta, c.fecha) <= margen,
     )
   }
   return [...porEntidad]
-    .flatMap(([entidad, suyas]) =>
-      partir(suyas)
-        .filter((parte) => alguienLoDice(parte) && !comprobado(entidad, parte))
+    .flatMap(([entidad, suyos]) =>
+      partir(suyos)
+        .filter((parte) => !comprobado(entidad, parte))
         .map((parte) => formar(entidad, parte)),
     )
     .sort((a, b) => b.dia.localeCompare(a.dia) || a.nombre.localeCompare(b.nombre))

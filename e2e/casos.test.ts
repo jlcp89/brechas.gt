@@ -78,7 +78,14 @@ describe('los ya comprobados no salen', () => {
   test('ni lo que se dijo antes ni lo que cuenta después la prensa', () => {
     expect(quedan(noticia('2026-01-05', 'Hackeo a la SAT'))).toBe(0)
     expect(quedan(noticia('2026-06-01', 'SAT investiga hackeo'))).toBe(0)
-    expect(quedan(noticia('2026-08-01', 'SAT investiga hackeo'))).toBe(1)
+    expect(quedan(noticia('2026-08-01', 'SAT confirma hackeo'))).toBe(1)
+  })
+  test('«el hackeo a la SAT» es siempre ese, aunque pasen años', () => {
+    expect(quedan(noticia('2027-08-01', 'Hackeo a la SAT: qué se sabe'))).toBe(0)
+    expect(quedan(noticia('2027-08-01', 'Investigan el hackeo a la SAT'))).toBe(0)
+    expect(
+      quedan(noticia('2027-08-01', 'Hackeo a la SAT'), noticia('2027-08-02', 'Hackean la SAT')),
+    ).toBe(1)
   })
   test('un anuncio de un grupo meses después es otro caso', () => {
     expect(quedan(anuncio('2026-02-01', 'sat.gob.gt', 'sat'))).toBe(0)
@@ -103,12 +110,36 @@ describe('los ya comprobados no salen', () => {
 
 describe('ante la duda, no se acusa a nadie', () => {
   test('lo que solo se ha publicado para desmentirlo no es un caso', () => {
-    const niega = noticia('2026-01-05', 'SAT descarta hackeo a sus sistemas')
-    const ileso = noticia('2026-01-06', 'SAT detecta ciberataque, sin afectación')
+    const niega = noticia('2026-01-05', 'SAT descarta hackeo a sus sistemas', '(sat)')
+    const ileso = noticia('2026-01-06', 'SAT detecta ciberataque, sin afectación', '(sat)')
     expect(agruparCasos([niega, ileso], [])).toEqual([])
     const [caso] = agruparCasos([niega, noticia('2026-01-04', 'Alertan de hackeo a la SAT')], [])
     expect([caso.fuentes.length, caso.respuesta]).toEqual([2, 'La entidad lo niega'])
     expect(agruparCasos([niega, anuncio('2026-01-04', 'sat.gob.gt', 'sat')], [])).toHaveLength(1)
+  })
+  test('lo que lo recuerda de paso acompaña a lo que sí lo cuenta, pero no cambia su fecha', () => {
+    const recuerda = (dia: string) => noticia(dia, 'Tras el hackeo a la SAT, piden cambios', '(sat)')
+    expect(agruparCasos([recuerda('2026-01-05')], [])).toEqual([])
+    const filas = [
+      recuerda('2026-01-05'),
+      noticia('2026-01-20', 'Hackean la SAT'),
+      recuerda('2026-06-01'),
+    ]
+    const [caso, ...otros] = agruparCasos(filas, [])
+    expect([caso.id, caso.dia, caso.fuentes.length, otros]).toEqual([
+      'sat-2026-01-20',
+      '2026-01-20',
+      2,
+      [],
+    ])
+  })
+  test('solo se nombra como fuente del ataque a quien lo cuenta', () => {
+    const niega = noticia('2026-01-06', 'SAT niega hackeo', '(sat)', 'agn')
+    const [caso] = agruparCasos([noticia('2026-01-05', 'Hackean la SAT'), niega], [])
+    expect([caso.medios, caso.fuentes.length]).toEqual([['La Hora'], 2])
+  })
+  test('lo guardado con las reglas de antes tampoco abre un caso si el titular lo niega', () => {
+    expect(agruparCasos([noticia('2026-01-05', 'SAT descarta hackeo a sus sistemas')], [])).toEqual([])
   })
   test('de una entidad desconocida solo un dominio del Estado dice de qué tipo es', () => {
     const tipo = (fila: Fila) => agruparCasos([fila], [])[0].tipo
@@ -132,8 +163,8 @@ describe('quién lo dice', () => {
     expect(
       frase(
         noticia('2026-01-05', 'Hackeo a la SAT'),
-        noticia('2026-01-06', 'SAT niega hackeo', 'sat', 'agn'),
-        noticia('2026-01-07', 'SAT, sin hackeo', 'sat', 'prensalibre'),
+        noticia('2026-01-06', 'Hackean la SAT', 'sat', 'agn'),
+        noticia('2026-01-07', 'SAT confirma hackeo', 'sat', 'prensalibre'),
       ),
     ).toBe('Lo publicaron La Hora, la AGN y Prensa Libre')
   })
@@ -150,31 +181,26 @@ describe('quién lo dice', () => {
   })
 })
 
-test.each([
-  ['SAT niega hackeo a sus sistemas', true],
-  ['SAT descarta un ciberataque', true],
-  ['Renap asegura que no fue hackeado', true],
-  ['SAT dice que su base de datos se encuentra íntegra tras hackeo', true],
-  ['Es falso el supuesto hackeo a la SAT, aclara la institución', true],
-  ['Circulan correos falsos tras el ciberataque a la SAT', false],
-  ['SAT confirma hackeo', false],
-  ['SAT niega haber pagado por el hackeo', false],
-  ['SAT descarta pagar tras el ciberataque', false],
-])('«%s»: ¿la entidad lo niega? %p', (titulo, negado) => {
-  const alerta = noticia('2026-01-04', 'Alertan de hackeo')
-  expect(agruparCasos([alerta, noticia('2026-01-05', titulo)], [])[0].respuesta).toBe(
-    negado ? 'La entidad lo niega' : null,
-  )
-})
-
-test('si la entidad reconoce el intento pero no daños, también se dice', () => {
-  const alerta = noticia('2026-01-04', 'Alertan de hackeo')
-  const respuesta = (titulo: string) =>
-    agruparCasos([alerta, noticia('2026-01-05', titulo)], [])[0].respuesta
-  expect(respuesta('INE confirma intentos de ciberataque pero no hay afectación en los sistemas')).toBe(
-    'Según el titular, no hubo afectación',
-  )
-  expect(respuesta('INE sufre ciberataque sin afectación a sus usuarios')).toBeNull()
+describe('lo que se dice en contra', () => {
+  const alerta = noticia('2026-01-04', 'Alertan de hackeo a la SAT')
+  const respuesta = (...titulos: string[]) =>
+    agruparCasos([alerta, ...titulos.map((t) => noticia('2026-01-05', t, '(sat)'))], [])[0].respuesta
+  test('si lo niega la entidad, se dice que es ella', () => {
+    expect(respuesta('SAT niega hackeo a sus sistemas')).toBe('La entidad lo niega')
+    expect(respuesta('Gobierno descarta hackeo a la SAT')).toBe('Según un titular, no hubo ataque')
+    expect(respuesta('Gobierno descarta hackeo a la SAT', 'SAT niega un hackeo')).toBe(
+      'La entidad lo niega',
+    )
+  })
+  test('si no hubo daños o fue un intento, también', () => {
+    expect(
+      respuesta('SAT confirma intentos de ciberataque pero no hay afectación en los sistemas'),
+    ).toBe('Según un titular, no hubo afectación')
+    expect(respuesta('Frustran ciberataque a la SAT')).toBe('Según un titular, fue un intento')
+  })
+  test('lo demás no responde nada', () => {
+    expect(respuesta('Circulan correos con virus tras el ciberataque a la SAT')).toBeNull()
+  })
 })
 
 describe('las fuentes', () => {

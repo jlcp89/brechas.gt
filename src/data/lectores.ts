@@ -1,5 +1,5 @@
 import { soloDominio } from './instituciones.ts'
-import { pareceIncidente } from './titulares.ts'
+import { pareceIncidente } from './marcas.ts'
 
 // Convierten lo que publica cada origen en una lista con la misma forma. Todo es texto de otros: se limpia
 // aquí y Astro lo escapa al mostrarlo.
