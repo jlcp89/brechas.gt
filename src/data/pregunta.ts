@@ -68,5 +68,12 @@ const extranjeras: Record<
 }
 export const leyExtranjera = (id?: string) => (id ? extranjeras[id] : undefined)
 
+/** Entidades que dejan ver en línea lo que guardan de cada persona: es más rápido que escribirles. */
+const descargas: Record<string, string> = {
+  facebook: 'https://www.facebook.com/help/212802592074644',
+}
+/** La página en la que la entidad explica cómo descargarlo, si la tiene. */
+export const descargaPropia = (id?: string) => (id ? descargas[id] : undefined)
+
 export const correo = (destino: string, texto: string, tema = asunto) =>
   `mailto:${destino}?subject=${encodeURIComponent(tema)}&body=${encodeURIComponent(texto.replaceAll('\n', '\r\n'))}`

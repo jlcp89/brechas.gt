@@ -207,6 +207,27 @@ describe('un turno', () => {
     expect(pedidas).toEqual([mapa, ...[2, 6, 7, 8].map(direccion)])
   })
 
+  test('un artículo de Vector Crítico entra con su título y su día, no con los del mapa', async () => {
+    const [suMapa] = origenes.find(({ id }) => id === 'vectorcritico')!.urls
+    soloFalta(suMapa)
+    const pedir: Pedir = async (url) =>
+      new Response(
+        url === suMapa
+          ? '<urlset xmlns="x"><url><loc>https://vectorcritico.com/roban-bases-de-datos-a-la-digecam/</loc>' +
+              '<lastmod>2026-04-20T21:54:03.000Z</lastmod></url></urlset>'
+          : '<h1 class="is-title">Roban bases de datos a la DIGECAM</h1><time datetime="2026-04-10">',
+      )
+    await recoger(db, pedir, inicio)
+    expect(sqlite.query('SELECT origen, dia, titulo, entidades FROM hallazgos').all()).toEqual([
+      {
+        origen: 'vectorcritico',
+        dia: '2026-04-10',
+        titulo: 'Roban bases de datos a la DIGECAM',
+        entidades: 'digecam',
+      },
+    ])
+  })
+
   test('con todo al día, vuelve a clasificar lo que se guardó con otras reglas', async () => {
     soloFalta('ninguna')
     const guardar = sqlite.query(

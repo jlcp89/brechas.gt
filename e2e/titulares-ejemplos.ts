@@ -43,6 +43,7 @@ export const atacadas: [titular: string, ids: string][] = [
   ['Hackeo al Ejército', 'defensa'],
   ['Hackeo a Digecam ocurre en plena creación del comando estratégico del Ejército', 'digecam'],
   ['Hackeo a Digecam, del Ejército, deja sin servicio a los usuarios', 'digecam'],
+  ['Vulnerabilidad en el RGAE expone datos sensibles de proveedores del Estado', 'minfin'],
   ['Confirman hackeo a Claro', 'claro'],
   ['Hackeo a la Embajada de México en Guatemala', 'embajadamexico'],
   ['MP sufre ciberataque y suspende servicios', 'mp'],

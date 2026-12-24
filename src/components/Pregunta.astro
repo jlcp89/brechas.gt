@@ -6,7 +6,13 @@ import type { Cita } from '../data/apa'
 import { citadas } from '../data/citadas'
 import { leyAcceso, revisionEstandares } from '../data/estandares'
 import { aEntidad } from '../data/nombres'
-import { correo, leyExtranjera, solicitudPrivada, solicitudPublica } from '../data/pregunta'
+import {
+  correo,
+  descargaPropia,
+  leyExtranjera,
+  solicitudPrivada,
+  solicitudPublica,
+} from '../data/pregunta'
 
 interface Props {
   id?: string
@@ -22,6 +28,7 @@ interface Props {
 }
 const { id: entidad, nombre, publica = false, privacidad, aviso, sinFuentes } = Astro.props
 const extranjera = leyExtranjera(entidad)
+const descarga = descargaPropia(entidad)
 // En una ficha se muestra la solicitud que le toca a esa entidad. En las guías, las dos.
 const solicitudes = [
   {
@@ -44,7 +51,9 @@ const citas: Cita[] = extranjera
     ]
   : !nombre || publica
     ? [['Derecho a ver y corregir tus datos', leyAcceso]]
-    : []
+    : descarga
+      ? [['Cómo descargar tu información', descarga]]
+      : []
 ---
 
 <section class="pregunta" id="preguntar" aria-labelledby="preguntar-titulo">
@@ -55,6 +64,13 @@ const citas: Cita[] = extranjera
       <Externo href={extranjera.texto}>{extranjera.ley}</Externo> te da derecho a ver los datos que la
       institución guarda sobre ti y a pedir que los corrija o los cancele. Tiene {extranjera.plazo} para
       responderte. Escribe a la <Externo href={extranjera.pagina}>{extranjera.oficina}</Externo>.
+    </p>
+  )}
+  {descarga && (
+    <p>
+      Para ver lo que guarda de tu cuenta no hace falta escribirle: {nombre} explica{' '}
+      <Externo href={descarga}>cómo descargar una copia</Externo>. Si quieres saber algo más, usa el texto de
+      abajo.
     </p>
   )}
   {solicitudes.map(({ id, titulo, texto }) => (

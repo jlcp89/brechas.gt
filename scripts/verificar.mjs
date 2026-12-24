@@ -82,6 +82,9 @@ for (const [fuente, recuperada] of [
   assert(publicada <= recuperada, 'Publicada después de la revisión: ' + url)
 }
 for (const { url, aporta } of fuentes) assert(aporta || !url, 'Falta decir qué aporta ' + url)
+// Lo que ya está en una ficha no se escribe dos veces: `citadas.ts` lo toma de ella.
+const enFichas = new Set(fuentes.map(({ url }) => url))
+for (const { url } of bibliografia) assert(!enFichas.has(url), 'Sobra en bibliografia.ts: ' + url)
 
 // Las fuentes de src/fonts solo tienen estos caracteres: los demás saldrían con otra letra.
 const sinLetra = /[^\n -~\u00a0¡ª«·º»¿À-ÏÑ-Üß-ïñ-öø-üŒœ–—‘’“”…€]/u

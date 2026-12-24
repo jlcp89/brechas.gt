@@ -93,7 +93,7 @@ export const ataques: Ataque[] = [
     entidad: 'Dirección General de Control de Armas y Municiones (Digecam)',
     efecto: 'Datos extraídos de su portal',
     texto:
-      'El ataque duró unas 13 horas, saturó el portal y extrajo datos de unos 18,000 usuarios. La institución lo denunció, ofreció reponer las licencias sin costo y dijo que su red interna no se vio afectada.',
+      'El ataque duró unas 13 horas, saturó el portal y extrajo datos. Según la Digecam, habría expuesto los de unos 18,000 usuarios. La institución lo denunció, ofreció reponer las licencias sin costo y dijo que su red interna no se vio afectada.',
     fuentes: [
       ['Confirmación y denuncia', agn + 'mindef-interpone-denuncia-por-ciberataque-a-digecam/'],
       [
@@ -177,11 +177,11 @@ export const ataques: Ataque[] = [
     ficha: 'minfin-2023-11-27',
   },
   {
-    fecha: '2023-10-04',
+    fecha: '2023-10-03',
     entidad: 'Ministerio Público (MP)',
     efecto: 'Página web alterada',
     texto:
-      'El Ministerio Público informó que su página web había sido hackeada. Aparecieron dos publicaciones que no eran suyas y abrió una investigación.',
+      'El Ministerio Público informó el 4 de octubre que su página web había sido hackeada y que abrió una investigación. Mostró dos publicaciones falsas, con fecha del 3 y del 4 de octubre.',
     fuentes: [['Aviso de la institución', 'https://x.com/MPguatemala/status/1709573015216742632']],
   },
   {
@@ -203,7 +203,7 @@ export const ataques: Ataque[] = [
     entidad: 'Superintendencia de Administración Tributaria (SAT)',
     efecto: 'Servicios en línea saturados',
     texto:
-      'Los ataques saturaron su conexión a internet y sus servicios en línea fallaron. La SAT dio un día más para una declaración del IVA y activó un procedimiento alterno en las aduanas. Dijo que la factura electrónica se mantuvo estable.',
+      'Los ataques saturaron su conexión a internet y sus servicios en línea fallaron. La SAT dio un día más para una declaración del IVA y activó un procedimiento alterno en las aduanas. Dijo que el 99 % de la emisión de facturas electrónicas se mantuvo estable.',
     fuentes: [
       ['Denuncia de la SAT', dca + 'sistema-de-la-sat-sufre-ataques/'],
       ['Explicación de la SAT', agn + 'servicios-en-linea-de-la-sat-funcionan-con-normalidad/'],
@@ -214,7 +214,7 @@ export const ataques: Ataque[] = [
     entidad: 'Superintendencia de Administración Tributaria (SAT)',
     efecto: 'Servicios en línea atacados',
     texto:
-      'Sufrió ataques continuos a la conexión de sus páginas y servicios electrónicos. Los denunció el 27 de julio, contrató de urgencia dos servicios de seguridad y dijo que la información de los contribuyentes no estuvo en riesgo.',
+      'Sufrió ataques continuos a la conexión de sus páginas y servicios electrónicos. Los denunció el 27 de julio, autorizó contratar de urgencia dos servicios más de seguridad y dijo que la información de los contribuyentes no estuvo en riesgo.',
     fuentes: [['Denuncia de la SAT', dca + 'sat-amplia-denuncia-por-ataques-ciberneticos/']],
   },
 ]
@@ -253,7 +253,7 @@ export const sinDocumento: Ataque[] = [
     entidad: 'Corte de Constitucionalidad (CC)',
     efecto: 'Página web saturada',
     texto:
-      'Su página web recibió unos 2.6 millones de peticiones por minuto en un primer intento y 6.7 millones en un segundo, enviadas para hacerla colapsar. La Corte lo denunció al día siguiente en el Ministerio Público.',
+      'Su página web recibió unos 2.6 millones de peticiones por minuto en un primer intento y 6.7 millones de peticiones en un segundo intento, enviadas para hacerla colapsar. La Corte lo denunció al día siguiente en el Ministerio Público.',
     fuentes: [
       [
         'Comunicado de la Corte',

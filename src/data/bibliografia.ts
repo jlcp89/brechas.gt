@@ -58,13 +58,6 @@ export const bibliografia: Fuente[] = [
     url: 'https://agn.gt/mindef-interpone-denuncia-por-ciberataque-a-digecam/',
   },
   {
-    autor: 'Mazariegos, X. y León, M.',
-    publicada: '2026-04-10',
-    titulo: 'Digecam anuncia sustitución gratuita de licencias tras incidente informático',
-    medio: 'Diario de Centro América',
-    url: 'https://dca.gob.gt/noticias-guatemala-diario-centro-america/digecam-anuncia-sustitucion-gratuita-de-licencias-tras-incidente-informatico/',
-  },
-  {
     autor: 'García, M.',
     publicada: '2026-04-22',
     titulo: 'Digecam identifica a autor de ciberataque',
@@ -128,13 +121,6 @@ export const bibliografia: Fuente[] = [
     detalle: '[Imagen adjunta] [Publicación]',
     medio: 'X',
     url: 'https://x.com/claroguatemala/status/1753456016283320714',
-  },
-  {
-    autor: 'Contreras, V.',
-    publicada: '2023-12-11',
-    titulo: 'Minfin restablece portales que fiscalizan el gasto',
-    medio: 'Diario de Centro América',
-    url: 'https://dca.gob.gt/noticias-guatemala-diario-centro-america/minfin-restablece-portales-que-fiscalizan-el-gasto-2/',
   },
   {
     autor: 'MP de Guatemala [@MPguatemala]',
@@ -299,6 +285,12 @@ export const bibliografia: Fuente[] = [
     titulo: 'Orientación para solicitudes y gestiones',
     medio: 'Superintendencia de Bancos',
     url: 'https://www.sib.gob.gt/atencion-al-usuario/orientacion-para-solicitudes-y-gestiones/',
+  },
+  {
+    autor: 'Facebook',
+    titulo: 'Cómo exportar una copia de tu información de Facebook',
+    medio: 'Servicio de ayuda de Facebook',
+    url: 'https://www.facebook.com/help/212802592074644',
   },
   {
     autor: 'Ministerio Público',

@@ -75,6 +75,14 @@ export const origenes: Origen[] = [
     urls: ['https://emisorasunidas.com/sitemap/news-sitemap.xml'],
     cada: 12,
   },
+  // Su canal RSS trae los artículos enteros y pesa más de 2 MB. El mapa, menos de 60 kB.
+  {
+    id: 'vectorcritico',
+    nombre: 'Vector Crítico',
+    dominio: 'vectorcritico.com',
+    urls: ['https://vectorcritico.com/sitemap-posts.xml'],
+    cada: 12,
+  },
   {
     id: 'publinews',
     nombre: 'Publinews',

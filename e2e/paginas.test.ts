@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { join } from 'node:path'
-import { $, delServidor, raiz } from './navegador'
+import { $, abrir, conEstilos, delServidor, raiz } from './navegador'
 
 describe('cabecera y apartados', () => {
   test('el menú es el mismo en todas las páginas y marca dónde estás', async () => {
@@ -80,4 +80,15 @@ test('la página de error ayuda a seguir', async () => {
   const pagina = await delServidor('/no-existe/')
   for (const ruta of ['/brechas/', '/empresas/', '/guias/'])
     expect($(`main a[href="${ruta}"]`, pagina)).not.toBeNull()
+})
+
+test('en una pantalla de 320 un nombre largo no empuja la fecha fuera de su fila', async () => {
+  // «Constitucionalidad» no se puede partir: ocupaba sitio de la fecha y la flecha se salía.
+  await abrir('/empresas/')
+  const columnas = () =>
+    getComputedStyle($('#empresas a.row')).gridTemplateColumns.replace(/\s+/g, '').replace(')', ') ')
+  expect(await conEstilos([320, 375], columnas)).toEqual([
+    'minmax(0,1fr) 50px76px',
+    'minmax(0,1fr) 18%29%15px',
+  ])
 })

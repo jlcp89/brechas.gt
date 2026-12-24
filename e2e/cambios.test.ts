@@ -1,6 +1,8 @@
+import { Database } from 'bun:sqlite'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { enTexto } from '../src/data/apa'
 import { direccion, marca } from '../src/data/sitio'
+import { baseLocal } from './base-local'
 import { $, abrir, delServidor, hasta } from './navegador'
 
 const ruta = '/brecha/mintrab-2026-04-26/'
@@ -14,8 +16,20 @@ describe('una ficha corregida', () => {
     expect($('li', lista).textContent).toContain('Quitamos una alerta')
   })
 
-  test('las demás no llevan ese apartado', async () => {
-    expect((await delServidor('/brecha/incan-2026-09-01/')).querySelector('#cambios')).toBeNull()
+  test('ese apartado sale en todas las corregidas y en ninguna otra', async () => {
+    const base = new Database(baseLocal()!, { readonly: true })
+    const fichas = base
+      .query<{ ficha: string; cambios: number }, []>(
+        `SELECT empresa || '-' || fecha ficha, (SELECT count(*) FROM cambios c
+           WHERE c.empresa = b.empresa AND c.fecha = b.fecha) cambios FROM brechas b`,
+      )
+      .all()
+    base.close()
+    expect(new Set(fichas.map(({ cambios }) => cambios > 0)).size).toBe(2)
+    for (const { ficha, cambios } of fichas) {
+      const pagina = await delServidor(`/brecha/${ficha}/`)
+      expect([ficha, pagina.querySelectorAll('#cambios + ul > li').length]).toEqual([ficha, cambios])
+    }
   })
 
   test('se puede citar en formato APA, con el día de su último cambio y el de hoy', async () => {
