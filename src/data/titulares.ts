@@ -16,7 +16,7 @@ import { respuestaDe, type Respuesta } from './respuestas.ts'
 // acompañar a otro titular, pero no abre un caso.
 
 /** Sube al cambiar las reglas o las instituciones: el recolector vuelve a clasificar lo que ya tenía. */
-export const versionReglas = 3
+export const versionReglas = 4
 
 // Lo que se admite en cada sitio.
 const articulo = '(el|un|su)'

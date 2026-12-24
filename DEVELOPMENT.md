@@ -132,7 +132,7 @@ Los textos de `/estandares/` y de «Qué te protege hoy en Guatemala» están en
 `/no-verificadas/` se hace sola. Cada cinco minutos, la tarea programada de `cloudflare.config.ts` lee una dirección, guarda en D1 lo que habla de un ataque (tabla `hallazgos`) y anota cómo fue (tabla `lecturas`). Nadie escribe ni revisa esos casos, y no interviene ningún modelo de IA. Estos archivos de `src/data` se reparten el trabajo:
 
 - `origenes.ts`: qué direcciones se leen y cada cuánto.
-- `lectores.ts`: convierte un canal RSS, un mapa del sitio o la lista de Ransomware.live en hallazgos.
+- `lectores.ts`: convierte un canal RSS, un mapa del sitio o la lista de Ransomware.live en hallazgos. De los anuncios, deja fuera los que [no se ve que sean de Guatemala](#de-qué-país-es-un-anuncio).
 - `instituciones.ts`: las entidades que se reconocen y los nombres que les da la prensa.
 - `titulares.ts`: decide, por las palabras del titular, [a quién atacaron](#cómo-se-lee-un-titular).
 - `datos-nombrados.ts`: saca del titular o del anuncio [qué datos se llevaron](#de-dónde-salen-los-datos-afectados-y-el-riesgo).
@@ -157,6 +157,14 @@ bunx cf d1 query <baseDatos> --sql="SELECT url, leida, error FROM lecturas ORDER
 - **Un origen que no responde.** Si lleva más de tres días así, la página lo dice y `bun run verificar <dirección>` avisa.
 - **Ransomware.live** es gratuito para proyectos no comerciales. Pide un enlace en cada página que use sus datos y no consultarlo más de una vez cada 30 minutos. No permite volver a distribuirlos en un archivo, un canal o una API: por eso estos casos no están en las descargas, el RSS ni el MCP.
 - **El plan gratuito** da diez milisegundos de procesador por turno. Por eso cada uno lee una sola dirección, guarda todas las filas con una consulta y no vuelve a clasificar más de cien.
+
+### De qué país es un anuncio
+
+El país que da Ransomware.live no siempre es el de la entidad: de los 23 anuncios que daba por guatemaltecos en diciembre de 2026, seis eran de otros países, como Puerto Rico, Honduras o Bolivia. Por eso `lectores.ts` pide que lo diga algo más: un dominio `.gt`, que el nombre o el texto del anuncio mencionen a Guatemala, o que el dominio sea de una entidad de `instituciones.ts`. Los que acaban en el código de otro país quedan fuera siempre.
+
+Alguno de aquí puede quedarse fuera: compara de vez en cuando la lista con [la de Ransomware.live](https://www.ransomware.live/map/GT). Si falta uno, mira en la web de la entidad dónde está y si es pública o privada, y añádela a `instituciones.ts` con su dominio.
+
+A un grupo solo se le cree el dominio. Si dice «SAT» y da el dominio de otra, el caso no se mezcla con los de la SAT. Si no da ninguno, vale la entidad que se llame exactamente igual.
 
 ### Cómo se lee un titular
 

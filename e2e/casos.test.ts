@@ -3,7 +3,6 @@ import { enTexto } from '../src/data/apa'
 import {
   agruparCasos,
   casoDe,
-  idDe,
   quienLoDice,
   retirados,
   rutaCaso,
@@ -14,12 +13,13 @@ import {
   buscarCasos,
   cabeceraCasos,
   casosALaVista,
+  haySinClasificar,
   leerFiltrosCasos,
   ordenarCasos,
   rutaCasos,
 } from '../src/data/filtros-casos'
 import type { Orden } from '../src/data/filtros'
-import { instituciones } from '../src/data/instituciones'
+import { instituciones, porNombre } from '../src/data/instituciones'
 
 // Todo inventado: ni las noticias ni los anuncios existen.
 let numero = 0
@@ -35,11 +35,17 @@ const noticia = (dia: string, titulo: string, entidades = 'sat', origen = 'lahor
   datos: null,
   visto: '2026-03-10T03:00:00.000Z',
 })
-const anuncio = (dia: string, nombre: string, entidades = '', grupo = 'Inventado'): Fila => ({
-  ...noticia(dia, nombre, entidades, 'ransomware'),
+const anuncio = (
+  dia: string,
+  nombre: string,
+  dominio: string | null = null,
+  grupo = 'Inventado',
+): Fila => ({
+  ...noticia(dia, nombre, '', 'ransomware'),
   url: `https://www.ransomware.live/id/${++numero}`,
   autor: null,
   grupo,
+  dominio,
 })
 
 describe('agrupar lo recogido en casos', () => {
@@ -78,7 +84,7 @@ describe('agrupar lo recogido en casos', () => {
   test('el mismo nombre escrito de otra forma es la misma entidad', () => {
     const filas = [
       anuncio('2026-01-05', 'La Tuerca'),
-      anuncio('2026-01-20', 'LA TUERCA', '', 'Otro'),
+      anuncio('2026-01-20', 'LA TUERCA', null, 'Otro'),
       anuncio('2026-01-20', '中国'),
     ]
     const casos = agruparCasos(filas, [])
@@ -87,6 +93,36 @@ describe('agrupar lo recogido en casos', () => {
       ['la-tuerca-2026-01-05', 'La Tuerca'],
     ])
     expect(casos[1].grupos).toEqual(['Inventado', 'Otro'])
+  })
+})
+
+describe('de qué entidad habla un anuncio', () => {
+  const caso = (...datos: Parameters<typeof anuncio>) => agruparCasos([anuncio(...datos)], [])[0]
+  test('a un grupo solo se le cree el dominio, no el nombre', () => {
+    const suyo = caso('2026-01-05', 'Uno', 'portal.sat.gob.gt')
+    expect([suyo.entidad, suyo.tipo]).toEqual(['sat', 'publicas'])
+    for (const dominio of ['otra-sat.com', null])
+      expect(caso('2026-01-05', 'SAT', dominio)).toMatchObject({
+        id: 'sat-inventado-2026-01-05',
+        nombre: 'SAT',
+        tipo: 'sin-clasificar',
+      })
+  })
+  test('si no da un dominio, vale la que se llama igual', () => {
+    for (const nombre of ['Truckslogic', 'TRUCKSLOGIC'])
+      expect(caso('2026-01-05', nombre)).toMatchObject({ nombre: 'Truckslogic', tipo: 'privadas' })
+    expect(caso('2026-01-05', 'instituto nacional de electrificacion').entidad).toBe('inde')
+    expect(caso('2026-01-05', 'Truckslogic', 'otra.com').tipo).toBe('sin-clasificar')
+  })
+  test('al añadirla a las conocidas cambia su nombre, pero no la dirección de su caso', () => {
+    const [desconocida, conocida] = ['latuerca.com.gt', 'vitatrac.com.gt'].map((dominio) =>
+      caso('2026-01-05', dominio, dominio),
+    )
+    expect([desconocida.id, desconocida.nombre]).toEqual([
+      'latuerca-com-gt-2026-01-05',
+      'latuerca.com.gt',
+    ])
+    expect([conocida.id, conocida.nombre]).toEqual(['vitatrac-com-gt-2026-01-05', 'Vitatrac'])
   })
 })
 
@@ -106,8 +142,8 @@ describe('los ya comprobados no salen', () => {
     ).toBe(1)
   })
   test('un anuncio de un grupo meses después es otro caso', () => {
-    expect(quedan(anuncio('2026-02-01', 'sat.gob.gt', 'sat'))).toBe(0)
-    expect(quedan(anuncio('2026-06-01', 'sat.gob.gt', 'sat'))).toBe(1)
+    expect(quedan(anuncio('2026-02-01', 'sat.gob.gt'))).toBe(0)
+    expect(quedan(anuncio('2026-06-01', 'sat.gob.gt'))).toBe(1)
   })
   test('el de una entidad no quita los de otra', () => {
     expect(quedan(noticia('2026-01-10', 'Hackeo al Renap', 'renap'))).toBe(1)
@@ -120,9 +156,9 @@ describe('los ya comprobados no salen', () => {
     }
   })
   test('las entidades de «Ciberataques confirmados» se reconocen por su nombre', () => {
-    expect(idDe('Superintendencia de Administración Tributaria (SAT)')).toBe('sat')
-    expect(idDe('Tribunal Supremo Electoral (TSE)')).toBe('tse')
-    expect(idDe('Varias páginas del Gobierno')).toBeUndefined()
+    expect(porNombre('Superintendencia de Administración Tributaria (SAT)')).toBe('sat')
+    expect(porNombre('Tribunal Supremo Electoral (TSE)')).toBe('tse')
+    expect(porNombre('Varias páginas del Gobierno')).toBeUndefined()
   })
 })
 
@@ -133,7 +169,7 @@ describe('ante la duda, no se acusa a nadie', () => {
     expect(agruparCasos([niega, ileso], [])).toEqual([])
     const [caso] = agruparCasos([niega, noticia('2026-01-04', 'Alertan de hackeo a la SAT')], [])
     expect([caso.fuentes.length, caso.respuesta]).toEqual([2, 'La entidad lo niega'])
-    expect(agruparCasos([niega, anuncio('2026-01-04', 'sat.gob.gt', 'sat')], [])).toHaveLength(1)
+    expect(agruparCasos([niega, anuncio('2026-01-04', 'sat.gob.gt')], [])).toHaveLength(1)
   })
   test('lo que lo recuerda de paso acompaña a lo que sí lo cuenta, pero no cambia su fecha', () => {
     const recuerda = (dia: string) => noticia(dia, 'Tras el hackeo a la SAT, piden cambios', '(sat)')
@@ -164,8 +200,8 @@ describe('ante la duda, no se acusa a nadie', () => {
     expect(tipo(noticia('2026-01-05', 'Hackeo a la SAT'))).toBe('publicas')
     expect(tipo(noticia('2026-01-05', 'Hackeo a Tigo', 'tigo'))).toBe('privadas')
     expect(tipo(anuncio('2026-01-05', 'La Tuerca'))).toBe('sin-clasificar')
-    expect(tipo({ ...anuncio('2026-01-05', 'Muni'), dominio: 'muni.gob.gt' })).toBe('publicas')
-    expect(tipo({ ...anuncio('2026-01-05', 'Otra'), dominio: 'gob.gt.com' })).toBe('sin-clasificar')
+    expect(tipo(anuncio('2026-01-05', 'Muni', 'muni.gob.gt'))).toBe('publicas')
+    expect(tipo(anuncio('2026-01-05', 'Otra', 'gob.gt.com'))).toBe('sin-clasificar')
   })
 })
 
@@ -189,8 +225,8 @@ describe('quién lo dice', () => {
   test('los dos', () => {
     expect(
       frase(
-        anuncio('2026-01-05', 'sat.gob.gt', 'sat'),
-        anuncio('2026-01-06', 'SAT', 'sat', 'Otro'),
+        anuncio('2026-01-05', 'sat.gob.gt'),
+        anuncio('2026-01-06', 'SAT', 'sat.gob.gt', 'Otro'),
         noticia('2026-01-06', 'Hackeo a la SAT'),
       ),
     ).toBe(
@@ -309,7 +345,7 @@ describe('los datos afectados y el riesgo', () => {
   })
   test('se suman los de todas las fuentes, sin repetir la misma', () => {
     const { datos, segun } = caso(
-      { ...anuncio('2026-01-03', 'SAT', 'sat'), datos: 'contratos' },
+      { ...anuncio('2026-01-03', 'SAT', 'sat.gob.gt'), datos: 'contratos' },
       noticia('2026-01-05', roban),
       noticia('2026-01-06', 'Hackers roban contraseñas de la SAT'),
       noticia('2026-01-07', 'Filtran datos personales de la SAT', 'sat', 'prensalibre'),
@@ -358,6 +394,12 @@ describe('debajo de la lista del registro', () => {
     expect(casosALaVista(casos, { tipo: 'publicas' })).toHaveLength(4)
     expect(casosALaVista(casos, { tipo: 'privadas' })).toEqual([])
     expect(buscarCasos(casos, { tipo: 'sin-clasificar', anio: '2026' })).toHaveLength(3)
+  })
+  test('solo se ofrece separar las que no se sabe si hay alguna, o si ya se han separado', () => {
+    const publicas = casos.filter(({ tipo }) => tipo === 'publicas')
+    expect(haySinClasificar(casos, {})).toBe(true)
+    expect(haySinClasificar(publicas, {})).toBe(false)
+    expect(haySinClasificar(publicas, { tipo: 'sin-clasificar' })).toBe(true)
   })
   test('cada filtro de la página tiene su dirección, y lo que no existe se ignora', () => {
     const url = rutaCasos({

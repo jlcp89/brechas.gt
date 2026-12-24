@@ -17,9 +17,11 @@ interface Props {
   noVerificadas: number
   /** Alguna entidad tiene más de una brecha: si no, el filtro que las separa no se ofrece. */
   reiteradas?: boolean
+  /** De algún caso no se sabe si la entidad es pública o privada: si no, el filtro que los separa no se ofrece. */
+  sinClasificar?: boolean
   filtros?: Filtros | FiltrosCasos
 }
-const { vista, anios, sectores = [], reiteradas: hayReiteradas, filtros = {} } = Astro.props
+const { vista, anios, sectores = [], reiteradas: hayReiteradas, sinClasificar, filtros = {} } = Astro.props
 const { brechas, noVerificadas } = Astro.props
 const verificadas = vista !== 'no-verificadas'
 const { anio, tipo, q, orden } = filtros
@@ -76,7 +78,7 @@ const grupos: Grupo[] = [
     opciones: [
       { valor: 'publicas', texto: 'Solo públicas' },
       { valor: 'privadas', texto: 'Solo privadas' },
-      ...(verificadas ? [] : [{ valor: 'sin-clasificar', texto: 'Sin clasificar' }]),
+      ...(sinClasificar ? [{ valor: 'sin-clasificar', texto: 'Sin clasificar' }] : []),
     ],
   },
 ]

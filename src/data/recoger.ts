@@ -1,4 +1,3 @@
-import { porDominio } from './instituciones.ts'
 import { leer, leerNota, type Hallazgo } from './lectores.ts'
 import { siguiente, type Lectura, type Origen, type Tarea } from './origenes.ts'
 import { afectadas, versionReglas } from './titulares.ts'
@@ -32,11 +31,9 @@ async function descargar(pedir: Pedir, url: string) {
 // En «/internacional/» y «/deportes/» las siglas son de otros: el SAT de México, el INE de España. En
 // «/opinion/» se comenta lo que ya pasó o lo que podría pasar.
 const seccionAjena = /\/(?:inter\w*|mundo|deportes|espectaculos|farandula|opinion|columnas?|blogs?)\//
-/** Las entidades de un hallazgo. A un grupo de atacantes solo se le cree el dominio que nombra. */
-const clasificar = ({ url, dia, titulo, grupo, dominio }: Omit<Hallazgo, 'autor' | 'provisional'>) => {
-  if (grupo) return porDominio(dominio ?? titulo) ?? ''
-  return seccionAjena.test(url) ? '' : afectadas(titulo, dia).join(',')
-}
+/** Las entidades de una noticia. La de un anuncio la busca `casos.ts`. */
+const clasificar = ({ url, dia, titulo, grupo }: Pick<Hallazgo, 'url' | 'dia' | 'titulo' | 'grupo'>) =>
+  grupo || seccionAjena.test(url) ? '' : afectadas(titulo, dia).join(',')
 
 const esDe = ({ dominio }: Origen, { url }: Hallazgo) => {
   const { protocol, hostname } = new URL(url)
@@ -101,7 +98,7 @@ async function leerTarea(db: Base, pedir: Pedir, { origen, url }: Tarea, momento
 /** Vuelve a clasificar lo guardado con unas reglas anteriores, por tandas. */
 async function reclasificar(db: Base) {
   const { results } = await db
-    .prepare('SELECT url, dia, titulo, grupo, dominio FROM hallazgos WHERE reglas < ? LIMIT 100')
+    .prepare('SELECT url, dia, titulo, grupo FROM hallazgos WHERE reglas < ? LIMIT 100')
     .bind(versionReglas)
     .all<Hallazgo>()
   if (!results.length) return

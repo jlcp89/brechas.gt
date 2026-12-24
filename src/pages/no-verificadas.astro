@@ -12,6 +12,7 @@ import {
   buscarCasos,
   cabeceraCasos,
   enRegistro,
+  haySinClasificar,
   leerFiltrosCasos,
   ordenarCasos,
   textosCasos,
@@ -56,6 +57,7 @@ else Astro.response.status = 503
       {filtros}
       brechas={verificadas.length}
       noVerificadas={casos.length}
+      sinClasificar={haySinClasificar(todos, filtros)}
     />
     <p class="advertencia">
       <strong>Estar aquí no prueba que haya habido un ataque.</strong> Lo dicen los atacantes o la prensa y nadie lo

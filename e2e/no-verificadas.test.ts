@@ -92,6 +92,11 @@ describe('la lista', () => {
     expect(await ids('?q=conap&tipo=privadas')).toEqual([])
     expect(await ids('?tipo=sin-clasificar&anio=2026')).toContain(zapateria)
     expect(await ids('?tipo=publicas')).not.toContain(zapateria)
+    // En el registro se sabe de todas: allí no se ofrece.
+    const opciones = (p: Document) =>
+      [...p.querySelectorAll<HTMLOptionElement>('#tipo option')].map(({ value }) => value)
+    expect(opciones(pagina)).toEqual(['', 'publicas', 'privadas', 'sin-clasificar'])
+    expect(opciones(await delServidor('/brechas/'))).toEqual(['', 'publicas', 'privadas'])
   })
   test('se filtra por el riesgo y por el tipo de dato', async () => {
     const ids = async (query: string) => aLaVista(await delServidor('/no-verificadas/' + query))

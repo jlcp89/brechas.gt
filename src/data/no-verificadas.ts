@@ -1,7 +1,8 @@
 import { env } from 'cloudflare:workers'
 import { leerIndice } from './almacen'
 import { ataques, sinDocumento } from './ataques'
-import { agruparCasos, idDe, retirados, type Caso, type Comprobado, type Fila } from './casos'
+import { agruparCasos, retirados, type Caso, type Comprobado, type Fila } from './casos'
+import { porNombre } from './instituciones'
 import type { Lectura } from './origenes'
 
 export interface CasoRecogido extends Caso {
@@ -22,7 +23,7 @@ const sqlHallazgos =
 
 /** Los ataques confirmados que no tienen ficha. Los demás ya están en el registro. */
 const confirmados = [...ataques, ...sinDocumento].flatMap(({ entidad, fecha }): Comprobado[] => {
-  const id = idDe(entidad)
+  const id = porNombre(entidad)
   return id ? [{ entidad: id, fecha }] : []
 })
 

@@ -1,3 +1,5 @@
+import { normalizar } from './busqueda.ts'
+
 /** Una entidad que el sistema sabe reconocer en un titular o por su dominio. */
 export interface Institucion {
   /** El del registro, si tiene ficha. */
@@ -116,6 +118,18 @@ const privadas: Fila[] = [
   ['campero', 'Pollo Campero', 'pollo campero', 'campero.com'],
   ['progreso', 'Cementos Progreso', 'cementos progreso', 'cempro.com'],
   ['unisuper', 'Unisuper (supermercados La Torre)', 'unisuper|supermercados la torre', 'supermercadoslatorre.com'],
+  // Las que han nombrado los atacantes. El id es el que ya llevaba la dirección de su caso.
+  ['aicsacorp-com', 'Corporación Aicsa', 'aicsa|corporacion aicsa', 'aicsacorp.com'],
+  ['albavision-tv', 'Albavisión', 'albavision', 'albavision.tv'],
+  ['bmw-guatemala', 'BMW Guatemala', 'bmw guatemala|bmw de guatemala', 'bmw.com.gt'],
+  ['casamedica-com-gt', 'Casa Médica', 'casa medica', 'casamedica.com.gt'],
+  ['decrolyamericano-edu-gt', 'Colegio Decroly Americano', 'decroly americano|colegio decroly americano', 'decrolyamericano.edu.gt'],
+  ['ferretornillos-gt', 'Ferretornillos', 'ferretornillos', 'ferretornillos.gt'],
+  ['granjazul-com', 'Granjazul', 'granjazul', 'granjazul.com'],
+  ['liztex-guatemala', 'Liztex Guatemala', 'liztex', 'liztex.com'],
+  ['transbras-com-gt', 'Transbras', 'transbras', 'transbras.com.gt'],
+  ['truckslogic', 'Truckslogic', 'truckslogic', 'truckslogic.com'],
+  ['vitatrac-com-gt', 'Vitatrac', 'vitatrac', 'vitatrac.com.gt'],
 ]
 
 const formar = (filas: Fila[], publica: boolean) =>
@@ -151,3 +165,15 @@ export const porDominio = (web: string) => {
     (i) => i.dominio && (dominio === i.dominio || dominio.endsWith('.' + i.dominio)),
   )?.id
 }
+
+const igual = (nombre: string) => normalizar(nombre.replace(/ \([^)]*\)$/, ''))
+/** La institución que se llama así. La aclaración entre paréntesis no cuenta, ni tampoco las siglas solas. */
+export const porNombre = (nombre: string) =>
+  instituciones.find((i) => igual(i.nombre) === igual(nombre))?.id
+
+/**
+ * La institución que nombra un grupo de atacantes. Solo se le cree el dominio: «SAT», con otro dominio, es otra.
+ * Si no da ninguno, vale la que se llama igual.
+ */
+export const deAnuncio = (nombre: string, dominio?: string | null) =>
+  dominio ? porDominio(dominio) : (porDominio(nombre) ?? porNombre(nombre))

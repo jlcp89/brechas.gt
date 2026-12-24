@@ -64,12 +64,13 @@ describe('un turno', () => {
     (cuerpo: string, status = 200): Pedir =>
     async () =>
       new Response(cuerpo, { status })
-  const anuncio = (nombre: string, website = '') => ({
+  const anuncio = (nombre: string) => ({
     post_title: nombre,
     group_name: 'grupoinventado',
     discovered: '2026-03-04 15:00:00+00:00',
     country: 'GT',
-    website,
+    website: '',
+    description: 'Una empresa de Guatemala',
   })
   const conAnuncios = (...nombres: string[]) => pagina(JSON.stringify(nombres.map((n) => anuncio(n))))
   const hallazgos = () =>
@@ -92,16 +93,9 @@ describe('un turno', () => {
     const momento = inicio.toISOString()
     expect(lecturas()).toEqual([{ url: anuncios, leida: momento, intento: momento, error: null }])
   })
-  test('a un grupo solo se le cree el dominio, no el nombre', async () => {
-    const datos = [anuncio('Uno', 'https://portal.sat.gob.gt/'), anuncio('SAT', 'otra-sat.com')]
-    await recoger(db, pagina(JSON.stringify(datos)), inicio)
-    expect(sqlite.query('SELECT titulo, entidades FROM hallazgos ORDER BY titulo').all()).toEqual([
-      { titulo: 'SAT', entidades: '' },
-      { titulo: 'Uno', entidades: 'sat' },
-    ])
-  })
   test('de un anuncio guarda qué clases de datos enumera, y las cambia si cambia el anuncio', async () => {
-    const con = (description: string) => pagina(JSON.stringify([{ ...anuncio('Uno'), description }]))
+    const con = (description: string) =>
+      pagina(JSON.stringify([{ ...anuncio('Uno de Guatemala'), description }]))
     const guardado = () => sqlite.query('SELECT datos FROM hallazgos').all()
     await recoger(db, con('Leaked data: passports, contacts'), inicio)
     expect(guardado()).toEqual([{ datos: 'pasaportes,contacto' }])

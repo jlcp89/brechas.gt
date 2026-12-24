@@ -4,7 +4,7 @@ import { datosGuardados, enOrden, nombrarDatos, riesgoPor, type DatoCaso } from 
 import { datosEnTitular } from './datos-nombrados.ts'
 import { ordenarCasos, type TipoCaso } from './filtros-casos.ts'
 import { claveSector } from './filtros.ts'
-import { esPublica, instituciones, nombreDe } from './instituciones.ts'
+import { deAnuncio, esPublica, nombreDe } from './instituciones.ts'
 import { diaLocal } from './lectores.ts'
 import { aEntidad, enumerar } from './nombres.ts'
 import { origenDe } from './origenes.ts'
@@ -22,7 +22,7 @@ export interface Fila {
   grupo: string | null
   /** El de la entidad, si lo da el grupo. */
   dominio: string | null
-  /** Las que da `afectadas`, separadas por comas. */
+  /** Las que da `afectadas`, separadas por comas. Los anuncios no las tienen. */
   entidades: string
   /** Los que da `datosEnAnuncio`, separados por comas. Las noticias no los tienen. */
   datos: string | null
@@ -75,10 +75,11 @@ export const retirados: Comprobado[] = [
 /** Une lo que los grupos escriben de varias formas, como «La Tuerca» y «LA TUERCA», y sirve de ancla. */
 const claveDe = (entidad: string) => claveSector(entidad) || entidad
 
-const sinSigla = (nombre: string) => nombre.replace(/ \([^)]*\)$/, '')
-/** El `id` de una entidad de /ataques/, por su nombre. */
-export const idDe = (nombre: string) =>
-  instituciones.find((i) => sinSigla(i.nombre) === sinSigla(nombre))?.id
+/** De un grupo se publica el nombre que da, sin mezclarlo con una entidad conocida que solo se llame igual. */
+function claveDeAnuncio({ titulo, dominio, grupo }: Fila) {
+  const clave = claveDe(titulo)
+  return deAnuncio(titulo, dominio) ?? (nombreDe(clave) ? `${clave}-${claveDe(grupo!)}` : clave)
+}
 
 const dias = (desde: string, hasta: string) => (Date.parse(hasta) - Date.parse(desde)) / 86_400_000
 /** Lo publicado con menos de estos días de diferencia sobre una entidad se toma por el mismo caso. */
@@ -196,8 +197,7 @@ function formar(clave: string, { desde, dichos }: Parte): Caso {
 
 /** Las entidades de una fila y si cuenta un ataque a cada una. */
 function dichosDe(fila: Fila): [entidad: string, dicho: Dicho][] {
-  // De un grupo se publica el nombre que da, aunque no sea de una entidad conocida.
-  if (fila.grupo) return [[claveDe(fila.entidades || fila.titulo), { fila, abre: true }]]
+  if (fila.grupo) return [[claveDeAnuncio(fila), { fila, abre: true }]]
   if (!fila.entidades) return []
   const respuesta = respuestaEn(fila.titulo)
   return fila.entidades.split(',').map((entidad) => {
