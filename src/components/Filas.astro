@@ -1,35 +1,56 @@
 ---
+import '../styles/no-verificadas.css'
 import Etiquetas from './Etiquetas.astro'
+import FilaCaso from './FilaCaso.astro'
+import Icon from './Icon.astro'
 import Leyenda from './Leyenda.astro'
 import Logo from './Logo.astro'
 import Riesgo from './Riesgo.astro'
-import { cabecera, type Filtros } from '../data/filtros'
+import { distintivosDe } from '../data/casos'
+import { cabecera, esPorRiesgo, type Filtros } from '../data/filtros'
+import { conMeses, type Hito } from '../data/linea'
+import type { CasoRecogido } from '../data/no-verificadas'
 import { fecha, slug, type Resumen } from '../data/registro'
 
+/** La lista única, como una línea de tiempo. src/registro-motor.ts repite este marcado: cambia los dos. */
 interface Props {
-  brechas: Resumen[]
+  hitos: Hito<Resumen, CasoRecogido>[]
   filtros?: Filtros
   /** Número de logos con carga prioritaria (0 cuando el listado queda debajo del primer pantallazo). */
   eager?: number
+  /** En la portada los meses van dentro de un apartado. */
+  Mes?: 'h2' | 'h3'
 }
-const { brechas, filtros = {}, eager = 6 } = Astro.props
+const { hitos, filtros = {}, eager = 6, Mes = 'h2' } = Astro.props
+const distintivos = hitos.map(({ brecha, caso }) => brecha ?? distintivosDe(caso!.tipo))
 ---
 
-<div id="brechas">
-  <Leyenda empresas={brechas} sprite />
+<div id="brechas" class:list={{ linea: !esPorRiesgo(filtros.orden) }}>
+  <Leyenda empresas={distintivos} sprite />
   <Fragment set:html={cabecera(filtros)} />
-  {brechas.map((b, i) => (
-    <a class="row grid" href={'/brecha/' + slug(b) + '/'}>
-      <time datetime={b.fecha}>{fecha(b.fecha, true)}</time>
-      <strong>
-        <Logo id={b.empresa} size={28} loading={i < eager ? 'eager' : 'lazy'} fetchpriority="low" />
-        <span class="nombre">
-          {b.nombre}{' '}
-          <Etiquetas empresa={b} porConfirmar={!!b.revisar} iconos sprite />
-        </span>
-      </strong>
-      <span class="data">{b.resumen}</span>
-      <Riesgo nivel={b.riesgo} />
-    </a>
+  {conMeses(hitos, filtros.orden).map(({ mes, brecha: b, caso }, i) => (
+    <>
+      {mes && <Mes class="mes">{mes}</Mes>}
+      {b ? (
+        <a class="row grid verificada" href={'/brecha/' + slug(b) + '/'}>
+          <span class="punto" aria-hidden="true">
+            <Icon name="verificada" size={13} sprite />
+          </span>
+          <time datetime={b.fecha}>{fecha(b.fecha, true)}</time>
+          <strong>
+            <Logo id={b.empresa} size={28} loading={i < eager ? 'eager' : 'lazy'} fetchpriority="low" />
+            <span class="nombre">
+              {b.nombre}{' '}
+              <Etiquetas empresa={b} porConfirmar={!!b.revisar} iconos sprite />
+              <span class="estado">Verificada</span>
+            </span>
+          </strong>
+          <span class="data">{b.resumen}</span>
+          <Riesgo nivel={b.riesgo} />
+        </a>
+      ) : (
+        <FilaCaso caso={caso!} />
+      )}
+    </>
   ))}
 </div>

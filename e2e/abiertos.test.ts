@@ -35,7 +35,7 @@ beforeAll(async () => {
 
 describe('descarga de los datos', () => {
   test('lleva todas las fichas de la lista, en el mismo orden', async () => {
-    const lista = [...(await delServidor('/brechas/')).querySelectorAll('#resultados a.row')]
+    const lista = [...(await delServidor('/brechas/verificadas/')).querySelectorAll('#resultados a.row')]
     expect(fichas.map((b) => `/brecha/${b.id}/`)).toEqual(lista.map((a) => a.getAttribute('href')!))
   })
 

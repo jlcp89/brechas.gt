@@ -1,22 +1,34 @@
-// Lo que comparten los motores de las dos listas, verificadas y no verificadas.
-import type { Orden } from './data/filtros'
-import type { TipoCaso } from './data/filtros-casos'
-import type { Riesgo } from './data/registro'
+// Las piezas de la página que usa el motor de búsqueda.
+import type { Orden, TipoCaso } from './data/filtros'
+import type { Distintivos, Riesgo } from './data/registro'
 
 export const buscador = document.querySelector<HTMLFormElement>('#buscador')!
 export const campo = <T extends HTMLElement>(id: string) => buscador.querySelector<T>('#' + id)!
 const panel = campo('filtros')
 
-/** Los casos sin verificar que hay en la página, con lo que hace falta para filtrarlos y ordenarlos. */
-export const leerCasos = (raiz: ParentNode | null) =>
-  [...(raiz?.querySelectorAll<HTMLElement>('.row') ?? [])].map((fila) => ({
-    fila,
-    nombre: fila.querySelector('.nombre')!.textContent.trim(),
-    dia: fila.dataset.dia!,
-    texto: fila.dataset.texto!,
-    tipo: fila.dataset.tipo as TipoCaso,
-    riesgo: fila.dataset.riesgo as Riesgo | undefined,
-  }))
+/** Los casos sin verificar que hay en la página, a la vista o no, con lo que hace falta para filtrarlos. */
+export function leerCasos() {
+  const otros = document.querySelector<HTMLTemplateElement>('#otros-casos')
+  const filas = [document, ...(otros ? [otros.content] : [])].flatMap((raiz) => [
+    ...raiz.querySelectorAll<HTMLElement>('.row.no-verificada'),
+  ])
+  return filas.map((fila) => {
+    const tipo = fila.dataset.tipo as TipoCaso
+    const distintivos: Distintivos = {
+      publica: tipo === 'publicas' ? 'organismo' : null,
+      participacion_publica: null,
+    }
+    return {
+      html: fila.outerHTML,
+      nombre: fila.dataset.nombre!,
+      dia: fila.dataset.dia!,
+      texto: fila.dataset.texto!,
+      tipo,
+      distintivos,
+      riesgo: fila.dataset.riesgo as Riesgo | undefined,
+    }
+  })
+}
 
 /** El orden no tiene campo a la vista: va en uno oculto, para que lo lleve también el envío sin script. */
 export function fijarOrden(orden?: Orden) {

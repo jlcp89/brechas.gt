@@ -1,6 +1,6 @@
 ---
 interface Props {
-  /** Para la lista de los casos sin verificar, donde se calcula solo. */
+  /** Para la lista de solo las no verificadas, donde se calcula solo. */
   sinVerificar?: boolean
 }
 const { sinVerificar } = Astro.props
@@ -38,11 +38,12 @@ const calculados = [
   {sinVerificar ? (
     <p>
       <strong>Es el que tendría la brecha si fuera cierta.</strong> Se calcula de forma automática con los datos que
-      nombra la fuente, y nadie los ha comprobado.
+      indica la publicación, y nadie los ha comprobado.
     </p>
   ) : (
     <p>
-      Es nuestra estimación del daño que la brecha puede causar a una persona. No es una valoración oficial.
+      Es nuestra estimación del daño que la brecha puede causar a una persona. No es una valoración oficial. En las
+      no verificadas es el que tendría la brecha si fuera cierta.
     </p>
   )}
   <ul class="niveles">

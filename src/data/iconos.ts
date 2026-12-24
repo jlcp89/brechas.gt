@@ -10,6 +10,7 @@ export const icons = {
     'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18ZM9.4 9.6a2.7 2.7 0 1 1 3.9 2.4c-.9.4-1.3 1-1.3 1.8M12 16.8h.01',
   publica: 'M3.5 9.5 12 4l8.5 5.5ZM3.5 20h17M6 9.5V17m4-7.5V17m4-7.5V17m4-7.5V17',
   participada: 'M20.5 15A9 9 0 1 1 9 3.5M12.5 3a8.5 8.5 0 0 1 8.5 8.5h-8.5Z',
+  verificada: 'M6 12.5l4 4 8-9',
   mundo: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
 } as const
 
@@ -21,7 +22,7 @@ export type IconName = SvgIconName | CssIconName
 export const iconosCss = new Set<string>(['arrow', 'back', 'down', 'up', 'chevron', 'close'])
 
 /** Iconos repetidos en las listas que se definen una sola vez en un sprite SVG. */
-export const iconosLista: SvgIconName[] = ['pendiente', 'publica', 'participada']
+export const iconosLista: SvgIconName[] = ['pendiente', 'publica', 'participada', 'verificada']
 
 /** El núcleo va en azul oscuro y el resto, en el celeste de la bandera. */
 export const trazosHuella: readonly { d: string; nucleo?: boolean }[] = [

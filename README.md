@@ -4,19 +4,21 @@
 
 Registro público de brechas de seguridad y exposición de datos personales en Guatemala. Cada ficha dice a qué entidad afectó, cuándo, qué datos pudieron salir, qué riesgo suponen y en qué fuentes se basa.
 
-[Web](https://brechasgt.d3sarrollo.dev) · [Verificadas](https://brechasgt.d3sarrollo.dev/brechas/) · [No verificadas](https://brechasgt.d3sarrollo.dev/no-verificadas/) · [Mis entidades](https://brechasgt.d3sarrollo.dev/mis-empresas/) · [Ciberataques confirmados](https://brechasgt.d3sarrollo.dev/ataques/) · [Guías](https://brechasgt.d3sarrollo.dev/guias/) · [Estándares](https://brechasgt.d3sarrollo.dev/estandares/) · [Avisar en privado](https://brechasgt.d3sarrollo.dev/avisar/)
+[Web](https://brechasgt.d3sarrollo.dev) · [Todas las brechas](https://brechasgt.d3sarrollo.dev/brechas/) · [Verificadas](https://brechasgt.d3sarrollo.dev/brechas/verificadas/) · [No verificadas](https://brechasgt.d3sarrollo.dev/no-verificadas/) · [Mis entidades](https://brechasgt.d3sarrollo.dev/mis-empresas/) · [Ciberataques confirmados](https://brechasgt.d3sarrollo.dev/ataques/) · [Guías](https://brechasgt.d3sarrollo.dev/guias/) · [Estándares](https://brechasgt.d3sarrollo.dev/estandares/) · [Avisar en privado](https://brechasgt.d3sarrollo.dev/avisar/)
 
 En Guatemala ninguna ley general obliga a las entidades a avisar. Algunas brechas no llegan a conocerse, y de otras solo se sabe lo que publica la prensa o lo que dice quien atacó. Este registro reúne casos que ya son públicos. Es parcial: que una entidad no figure no significa que nunca haya sufrido una brecha.
 
 ## Verificadas y no verificadas
 
-|                              | Verificadas                                                                                                      | No verificadas                                                                |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| **Qué son**                  | Casos con algo más que la palabra del atacante: la entidad lo confirmó o alguien independiente examinó los datos | Lo que anuncian los grupos de atacantes y lo que publica la prensa            |
-| **Cómo llegan**              | Una a una, contrastadas con sus fuentes según los [criterios](https://brechasgt.d3sarrollo.dev/criterios/)       | El sitio las recoge, las clasifica y las publica solo. Nadie las revisa antes |
-| **Datos afectados y riesgo** | Según la entidad o la publicación citada                                                                         | Solo lo que nombra la fuente. Si no lo dice, «Sin detallar» y «Sin estimar»   |
-| **Filtros**                  | Nombre, año, riesgo, sector y pública o privada                                                                  | Nombre, año, riesgo y pública o privada                                       |
-| **Descargas, RSS y MCP**     | Sí                                                                                                               | No                                                                            |
+Salen en una sola lista, como una línea de tiempo: primero lo último que se reportó. Cada fila dice si está verificada.
+
+|                              | Verificadas                                                                                                      | No verificadas                                                                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Qué son**                  | Casos con algo más que la palabra del atacante: la entidad lo confirmó o alguien independiente examinó los datos | Lo que anuncian los grupos de atacantes y lo que publica la prensa                                                |
+| **Cómo llegan**              | Una a una, contrastadas con sus fuentes según los [criterios](https://brechasgt.d3sarrollo.dev/criterios/)       | De forma automática y con aprobación humana. Nadie ha comprobado que sean ciertas                                 |
+| **Datos afectados y riesgo** | Según la entidad o la publicación citada                                                                         | Damos por filtrado lo que indica la publicación hasta que alguien confirme qué fue. Si no lo dice, «Sin detallar» |
+| **Filtros**                  | Nombre, año, riesgo, sector y pública o privada                                                                  | Nombre, año, riesgo y pública o privada                                                                           |
+| **Descargas, RSS y MCP**     | Sí                                                                                                               | No                                                                                                                |
 
 Las verificadas se buscan y se redactan con ayuda de inteligencia artificial, a partir de las fuentes enlazadas. En las no verificadas no interviene ninguna: las eligen unas reglas fijas y, ante la duda, el caso se queda fuera.
 

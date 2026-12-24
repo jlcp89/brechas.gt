@@ -1,113 +1,183 @@
 ---
+import '../styles/registro.css'
+import '../styles/etiquetas-iconos.css'
 import AyudaRiesgo from './AyudaRiesgo.astro'
 import Buscador from './Buscador.astro'
+import CreditoAnuncios from './CreditoAnuncios.astro'
 import Etiquetas from './Etiquetas.astro'
 import Filas from './Filas.astro'
-import Leyenda from './Leyenda.astro'
+import Icon from './Icon.astro'
 import Layout from './Layout.astro'
+import Leyenda from './Leyenda.astro'
 import Logo from './Logo.astro'
-import MarcoLista from './MarcoLista.astro'
-import NoVerificadas from './NoVerificadas.astro'
+import OrigenesLeidos from './OrigenesLeidos.astro'
+import OtrosCasos from './OtrosCasos.astro'
+import Proceso from './Proceso.astro'
+import { pareceDatoPersonal } from '../data/busqueda'
 import * as datos from '../data/consultas'
-import { agrupacion, ruta, textosLista, type Filtros, type Vista } from '../data/filtros'
-import { buscarCasos, casosALaVista } from '../data/filtros-casos'
-import { noVerificadas } from '../data/no-verificadas'
+import { agrupacion, enRegistro, ruta, textosLista, type Filtros, type Vista } from '../data/filtros'
+import { casosALaVista, contar, enLinea, explicacion, haySinClasificar } from '../data/linea'
+import { leerRecogido } from '../data/no-verificadas'
 import { fecha, slug } from '../data/registro'
-import { sinResultados } from '../data/sin-resultados'
+import { avisoAtaque, avisoPersonal, sinCasos, sinLista, sinResultados } from '../data/sin-resultados'
 
+/** La lista única y, en `/empresas/`, las verificadas por entidad. */
 interface Props {
   vista: Vista
   filtros: Filtros
 }
-const { vista, filtros } = Astro.props
+const { vista } = Astro.props
+const filtros = { ...Astro.props.filtros }
+// Un DPI o un teléfono no se busca: se explica dónde mirar.
+const personal = !!filtros.q && pareceDatoPersonal(filtros.q)
+if (personal) delete filtros.q
+const { estado, orden: _, ...sinOrden } = filtros
 const porEmpresa = vista === 'empresas'
-const [brechas, anios, sectores, reiteradas, casos] = await Promise.all([
-  datos.filtrar(filtros),
+const sinVerificar = !porEmpresa && estado === 'no-verificadas'
+
+const [registro, anios, sectores, reiteradas, recogido] = await Promise.all([
+  datos.filtrar(enRegistro(sinOrden)),
   datos.anios(),
   datos.sectores(),
   datos.hayReiteradas(),
-  noVerificadas(),
+  leerRecogido(),
 ])
+const casos = recogido?.casos ?? []
+const brechas = sinVerificar ? [] : registro
+const hitos = porEmpresa || personal ? [] : enLinea(registro, casos, filtros)
 const ids = new Set(brechas.map((b) => b.empresa))
-const empresas = porEmpresa ? await datos.empresas(ids) : []
+const empresas = porEmpresa && !personal ? await datos.empresas(ids) : []
+const vacia = porEmpresa ? !empresas.length : !hitos.length
 
-const vacio = brechas.length
-  ? ''
-  : sinResultados(vista, filtros, await datos.empresas(), {
-      sinFiltros: (await datos.filtrar({ q: filtros.q })).length,
-      noVerificadas: casosALaVista(casos, filtros).length,
-    })
+async function aviso() {
+  if (personal) return avisoPersonal.html
+  if (sinVerificar) return recogido ? sinCasos(filtros, registro.length) : sinLista
+  const soloTexto = { estado, q: filtros.q }
+  const enRegistroSinFiltros = (await datos.filtrar({ q: filtros.q })).length
+  return sinResultados(vista, filtros, await datos.empresas(), {
+    sinFiltros: porEmpresa ? enRegistroSinFiltros : enRegistroSinFiltros + casosALaVista(casos, soloTexto).length,
+    noVerificadas: casosALaVista(casos, { ...filtros, estado: undefined }).length,
+  })
+}
+const vacio = vacia ? await aviso() : ''
 
-const { titulo, total, descripcion } = textosLista(vista, filtros, sectores, {
+const { titulo, pagina, total, descripcion, noindex } = textosLista(vista, filtros, sectores, {
   brechas: brechas.length,
   entidades: ids.size,
+  casos: hitos.filter(({ caso }) => caso).length,
 })
+const aniosCasos = casos.map(({ dia }) => dia.slice(0, 4))
+const todosLosAnios = sinVerificar
+  ? aniosCasos
+  : porEmpresa || estado === 'verificadas'
+    ? anios
+    : [...anios, ...aniosCasos]
 // Cada filtro tiene su tarjeta; con varios, la del primero.
 const { anio, riesgo, sector, tipo } = filtros
-const tarjeta = anio ? { anio } : riesgo ? { riesgo } : sector ? { sector } : { tipo }
+const conTarjeta = !!anio && anios.includes(anio)
+const tarjeta = sinVerificar
+  ? { estado }
+  : conTarjeta
+    ? { anio }
+    : riesgo
+      ? { riesgo }
+      : sector
+        ? { sector }
+        : tipo || porEmpresa
+          ? { tipo }
+          : { estado }
 ---
 
 <Layout
-  title={titulo}
+  title={pagina}
   imagePath={ruta(vista, tarjeta)}
   description={descripcion}
   items={
-    porEmpresa ? empresas.map((e) => `/empresa/${e.id}/`) : brechas.map((b) => `/brecha/${slug(b)}/`)
+    sinVerificar
+      ? undefined
+      : porEmpresa
+        ? empresas.map((e) => `/empresa/${e.id}/`)
+        : hitos.flatMap(({ brecha }) => (brecha ? `/brecha/${slug(brecha)}/` : []))
   }
-  noindex={!!filtros.q || !brechas.length}
+  noindex={noindex || personal || (sinVerificar && !recogido)}
   transiciones
   sprite
 >
-  <MarcoLista {titulo} {total}>
+  <section aria-labelledby="titulo" class="listado">
+    <a class="back" href="/">
+      <Icon name="back" />
+      Portada
+    </a>
+    <span id="ancla-arriba" aria-hidden="true"></span>
+    <h1 id="titulo">{titulo}</h1>
     <Buscador
-      slot="buscador"
       {vista}
-      {anios}
+      anios={[...new Set(todosLosAnios)].sort().reverse()}
       {sectores}
       {filtros}
       {reiteradas}
-      brechas={brechas.length}
-      noVerificadas={buscarCasos(casos, filtros).length}
+      total={contar(registro.length, casos, filtros)}
+      sinClasificar={sinVerificar && haySinClasificar(casos, filtros)}
     />
-    {brechas.length > 0 && (
-      <Fragment set:html={agrupacion(vista, filtros, { brechas: brechas.length, entidades: ids.size })} />
+    <div id="resultados">
+      {vacia ? (
+        <Fragment set:html={vacio} />
+      ) : (
+        <>
+          {porEmpresa || estado === 'verificadas' ? (
+            <Fragment set:html={agrupacion(vista, filtros, { brechas: brechas.length, entidades: ids.size })} />
+          ) : (
+            <Fragment set:html={avisoAtaque(filtros, brechas.length) + explicacion(filtros)} />
+          )}
+          {porEmpresa ? (
+            <div id="empresas">
+              <Leyenda {empresas} sprite />
+              <div class="head grid">
+                <span>Entidad</span>
+                <span>Brechas</span>
+                <span>Último caso</span>
+              </div>
+              {empresas.map((e, i) => (
+                <a class="row grid" href={`/empresa/${e.id}/`}>
+                  <strong>
+                    <Logo id={e.id} size={28} loading={i < 6 ? 'eager' : 'lazy'} fetchpriority="low" />
+                    <span class="nombre">
+                      {e.nombre}{' '}
+                      <Etiquetas empresa={e} iconos sprite />
+                    </span>
+                  </strong>
+                  <span>{e.brechas}</span>
+                  <time datetime={e.ultima}>{fecha(e.ultima, true)}</time>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <Filas {hitos} {filtros} />
+          )}
+        </>
+      )}
+    </div>
+    <p class="sr" aria-live="polite" id="total">
+      {personal ? avisoPersonal.titular : total}
+    </p>
+    <OtrosCasos {casos} aLaVista={new Set(hitos.map(({ caso }) => caso))} />
+    <AyudaRiesgo {sinVerificar} />
+    <p class="note">
+      No están todas las que ha habido. ¿Falta una o ves un error?{' '}
+      <a href="/avisar/">Avísanos</a>. La fecha es el día en que se reportó por primera vez.{' '}
+      <a href="/criterios/">Cómo verificamos los casos</a> ·{' '}
+      <a href="/criterios/#etiquetas">Qué significan los iconos</a>
+    </p>
+    {!porEmpresa && (
+      <section class="origenes" aria-labelledby="proceso">
+        <h2 id="proceso">Cómo pasa un caso a verificado</h2>
+        <Proceso />
+      </section>
     )}
-    {!brechas.length ? (
-      <Fragment set:html={vacio} />
-    ) : porEmpresa ? (
-      <div id="empresas">
-        <Leyenda {empresas} sprite />
-        <div class="head grid">
-          <span>Entidad</span>
-          <span>Brechas</span>
-          <span>Último caso</span>
-        </div>
-        {empresas.map((e, i) => (
-          <a class="row grid" href={`/empresa/${e.id}/`}>
-            <strong>
-              <Logo id={e.id} size={28} loading={i < 6 ? 'eager' : 'lazy'} fetchpriority="low" />
-              <span class="nombre">
-                {e.nombre}{' '}
-                <Etiquetas empresa={e} iconos sprite />
-              </span>
-            </strong>
-            <span>{e.brechas}</span>
-            <time datetime={e.ultima}>{fecha(e.ultima, true)}</time>
-          </a>
-        ))}
-      </div>
-    ) : (
-      <Filas {brechas} {filtros} />
-    )}
-    <Fragment slot="debajo">
-      <NoVerificadas {casos} {filtros} />
-      <AyudaRiesgo />
-      <p class="note">
-        En el registro solo están los casos que hemos podido comprobar, no todos los que ha habido. ¿Falta uno?{' '}
-        <a href="/avisar/">Avísanos</a>. La fecha es el día en que el caso se hizo público.{' '}
-        <a href="/criterios/">Cómo verificamos los casos</a> ·{' '}
-        <a href="/criterios/#etiquetas">Qué significan los iconos</a>
-      </p>
-    </Fragment>
-  </MarcoLista>
+    {sinVerificar ? <OrigenesLeidos lecturas={recogido?.lecturas ?? []} /> : casos.length > 0 && <CreditoAnuncios />}
+    <button id="arriba" type="button" aria-label="Volver al inicio del listado">
+      <Icon name="up" size={18} />
+    </button>
+  </section>
+  <script src="../registro.ts"></script>
 </Layout>

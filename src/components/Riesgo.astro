@@ -6,8 +6,10 @@ interface Props {
   nivel?: Riesgo
   /** Dice «Riesgo» a quien usa un lector de pantalla. Sobra si el texto de al lado ya lo dice. */
   etiqueta?: boolean
+  /** Nadie ha verificado el caso: el nivel es el que tendría. */
+  supuesto?: boolean
 }
-const { nivel, etiqueta = true } = Astro.props
+const { nivel, etiqueta = true, supuesto } = Astro.props
 ---
 
-<span class={'risk ' + (nivel ? 'level' + riesgos.indexOf(nivel) : 'sin-estimar')}>{etiqueta && <span class="sr">Riesgo </span>}{nivel ?? 'Sin estimar'}</span>
+<span class={'risk ' + (nivel ? 'level' + riesgos.indexOf(nivel) : 'sin-estimar')}>{etiqueta && <span class="sr">Riesgo </span>}{nivel ?? 'Sin estimar'}{nivel && supuesto && <small> si fuera cierta</small>}</span>

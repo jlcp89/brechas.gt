@@ -2,13 +2,13 @@ import type { Fuente } from './apa.ts'
 import { normalizar } from './busqueda.ts'
 import { datosGuardados, enOrden, nombrarDatos, riesgoPor, type DatoCaso } from './datos-casos.ts'
 import { datosEnTitular } from './datos-nombrados.ts'
-import { ordenarCasos, type TipoCaso } from './filtros-casos.ts'
-import { claveSector } from './filtros.ts'
+import { claveSector, type TipoCaso } from './filtros.ts'
 import { deAnuncio, esPublica, nombreDe } from './instituciones.ts'
 import { diaLocal } from './lectores.ts'
+import { ordenarCasos } from './linea.ts'
 import { aEntidad, enumerar } from './nombres.ts'
 import { origenDe } from './origenes.ts'
-import type { Riesgo } from './registro.ts'
+import type { Distintivos, Riesgo } from './registro.ts'
 import { respuestaA, type Dicho } from './dichos.ts'
 import { cuentaUnoNuevo, diceQueEsOtro, esDeRedes, loImpide, respuestasA } from './titulares.ts'
 
@@ -274,6 +274,22 @@ export function quienLoDice({ grupos, medios }: Pick<Caso, 'grupos' | 'medios'>)
     .filter(Boolean)
     .join('. ')
 }
+
+/** «Según La Hora», para la lista. De los anuncios se dice también quién los recoge. */
+export function segunQuien({ grupos, medios }: Pick<Caso, 'grupos' | 'medios'>) {
+  const anuncio = grupos.length > 1 ? 'los grupos' : 'el grupo'
+  const quienes = [
+    grupos.length && `${anuncio} ${enumerar(grupos)} (${origenDe('ransomware')!.nombre})`,
+    medios.length && enumerar(medios),
+  ].filter(Boolean)
+  return 'Según ' + quienes.join(' y también ')
+}
+
+/** Los iconos de la entidad, como los de una ficha: de un caso solo se sabe si es pública. */
+export const distintivosDe = (tipo: TipoCaso): Distintivos => ({
+  publica: tipo === 'publicas' ? 'organismo' : null,
+  participacion_publica: null,
+})
 
 /** La página de un caso. El nombre que da un grupo puede llevar cualquier signo. */
 export const rutaCaso = (id: string) => `/no-verificadas/${encodeURIComponent(id)}/`

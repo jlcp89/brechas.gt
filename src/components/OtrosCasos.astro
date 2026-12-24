@@ -1,0 +1,18 @@
+---
+import FilaCaso from './FilaCaso.astro'
+import type { CasoRecogido } from '../data/no-verificadas'
+
+/**
+ * Los casos sin verificar que no están en la lista, para que el buscador del navegador los tenga cuando coincidan.
+ * Dentro de `template` no se ven, no se leen ni descargan nada.
+ */
+interface Props {
+  casos: CasoRecogido[]
+  aLaVista: Set<CasoRecogido | undefined>
+}
+const { casos, aLaVista } = Astro.props
+---
+
+<template id="otros-casos">
+  {casos.filter((caso) => !aLaVista.has(caso)).map((caso) => <FilaCaso {caso} />)}
+</template>

@@ -1,6 +1,7 @@
 ---
 import Layout from '../components/Layout.astro'
 import '../styles/articulo.css'
+import Proceso from '../components/Proceso.astro'
 import Externo from '../components/Externo.astro'
 import Icon from '../components/Icon.astro'
 import { campos } from '../data/abiertos'
@@ -52,8 +53,8 @@ export const prerender = true
     <p>
       Faltan casos por dos motivos. En Guatemala ninguna ley general obliga a las entidades a avisar, así que
       algunas brechas no se conocen. Y de otros ataques solo se sabe lo que dice quien los hizo o lo que publica
-      la prensa: mientras no los comprobamos, van aparte, en{' '}
-      <a href="#no-verificadas">no verificadas</a>.
+      la prensa: mientras no los comprobamos, van en la
+      lista como <a href="#no-verificadas">no verificadas</a>.
     </p>
     <p>Publicamos un caso cuando se cumplen las dos condiciones:</p>
     <ul>
@@ -73,9 +74,9 @@ export const prerender = true
       <a href="/ataques/">ciberataques confirmados</a>.
     </p>
     <p>
-      La fecha de una ficha es el día en que el caso se hizo público: cuando avisó la entidad o, si no lo hizo,
-      cuando salió la primera publicación que citamos. Si al principio lo negó, contamos el día en que lo
-      reconoció. Si conocemos la fecha del incidente, también la indicamos. Agrupamos las novedades del mismo
+      La fecha de un caso, verificado o no, es el día en que se reportó por primera vez: el primer aviso de la entidad,
+      la prensa, una alerta de seguridad o quien atacó. No cambia si la entidad lo niega o lo confirma después.
+      Si conocemos la fecha del incidente, también la indicamos. Agrupamos las novedades del mismo
       caso y contamos por separado incidentes distintos.
     </p>
     <p>
@@ -90,7 +91,12 @@ export const prerender = true
     </p>
     <h2 id="no-verificadas">Qué son las no verificadas</h2>
     <p>
-      La lista de <a href="/no-verificadas/">brechas no verificadas</a> sale de lo que ya es público. Se recoge de forma
+      Son brechas que alguien ha publicado y nadie ha comprobado. Salen en la misma <a href="/brechas/">lista</a> que
+      las verificadas, con su etiqueta, y siguen estos pasos:
+    </p>
+    <Proceso />
+    <p>
+      Las <a href="/no-verificadas/">brechas no verificadas</a> salen de lo que ya es público. Se recogen de forma
       automática y con aprobación humana. Varias veces al día se lee lo que anuncian los grupos de atacantes, según{' '}
       <Externo href="https://www.ransomware.live/">Ransomware.live</Externo>, y lo que publica la prensa. También
       algunos artículos sueltos de empresas de ciberseguridad. Se aparta lo que habla de un ataque a una entidad de
@@ -112,9 +118,11 @@ export const prerender = true
       es pública o privada, el filtro la deja en «Sin clasificar».
     </p>
     <p>
-      Los datos afectados son los que nombra la fuente, y nadie los ha comprobado. En la prensa, se lee
+      Damos por filtrada la información que indica la publicación, aunque nadie la haya comprobado, hasta que quien
+      confirme el caso diga cuál quedó expuesta de verdad. Preferimos que puedas protegerte antes. Si la entidad lo
+      niega, lo decimos al lado. En la prensa, se lee
       la noticia entera y se aprueban uno a uno, con la frase que los nombra delante. En un anuncio, salen de la lista
-      que da el grupo. No se supone nada: si no los nombran, pone «Sin detallar».
+      que da el grupo. No añadimos nada por nuestra cuenta: si no los nombran, pone «Sin detallar».
     </p>
     <p>
       El riesgo es el que tendría la brecha si fuera cierta, con <a href="#riesgo">los mismos niveles</a> que en
@@ -124,7 +132,7 @@ export const prerender = true
     </p>
     <p>
       Estos casos no están en las descargas, en el canal RSS ni en las respuestas a los asistentes de IA. Salen
-      de la lista cuando los comprobamos y pasan al registro, o cuando el anuncio desaparece de su fuente. Si uno
+      de las no verificadas cuando los comprobamos y pasan al registro, o cuando el anuncio desaparece de su fuente. Si uno
       es falso, <a href="/aviso-legal/#correcciones">pide que lo retiremos</a>.
     </p>
     <h2 id="fuentes">Cómo citamos las fuentes</h2>

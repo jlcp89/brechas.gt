@@ -59,7 +59,7 @@ bun run verificar https://brechasgt.d3sarrollo.dev    # media hora después
    - `privacidad`: el correo para datos personales o información pública que publica la entidad.
    - Ejecuta `bun run logos` para dibujar su monograma en `public/logos`. No usamos los logotipos de las entidades.
 4. Añade la ficha en `brechas`. La combinación de entidad y fecha determina la dirección y debe ser única. Si es una novedad de un caso que ya está, no crees otra: [corrige su ficha](#corregir-una-ficha). A igual fecha, las listas muestran primero la última que se añadió.
-   - `fecha`: el día en que la entidad avisó o el de la primera publicación citada, no el del incidente. Si primero lo negó, el día en que lo reconoció.
+   - `fecha`: el día en que la brecha se reportó por primera vez, por quien fuera: la entidad, la prensa, una alerta o quien atacó. No es el del incidente ni el de la confirmación. Tiene que constar en una de las fuentes.
    - `riesgo`: según los criterios de `/criterios/#riesgo`, resumidos en `src/components/AyudaRiesgo.astro`.
    - `resumen`: los datos afectados en pocas palabras, como «DPI, salario y datos bancarios». Si no se sabe, «Sin datos personales confirmados».
    - `titulo`: qué pasó, en una frase corta y sin punto.
@@ -140,12 +140,14 @@ Los textos de `/estandares/` y de «Qué te protege hoy en Guatemala» están en
 - `datos-casos.ts`: la tabla de esos datos, con el riesgo que da cada uno, su guía y cómo lo escriben la prensa y los grupos.
 - `recoger.ts`: un turno de la tarea. Si un origen falla, lo anota, conserva lo que había y sigue con otro.
 - `casos.ts`: agrupa los hallazgos por entidad y fecha, quita los ya comprobados y los que solo cuentan un desmentido, y escribe el título y la dirección de cada uno.
-- `filtros-casos.ts`: los filtros y los textos de la lista: nombre, año, riesgo, orden y si la entidad es pública, privada o sin clasificar.
+- `linea.ts`: une los casos con las verificadas en una sola lista, los filtra y los ordena, y pone los meses.
 - `dichos.ts`: qué se cuenta en contra de un ataque cuando las fuentes no coinciden.
 - `comprobados.ts`: los ataques confirmados, para no repetirlos.
 - `no-verificadas.ts`: lee los aprobados para sus páginas, la portada y las listas.
 
-Las dos pestañas, «Verificadas» y «No verificadas», tienen que verse igual: `MarcoLista.astro`, `Buscador.astro` y `src/styles/registro.css` son los mismos en las dos y `e2e/dos-listas.test.ts` lo comprueba. Si cambias las filas de una (`Filas.astro`), cambia las de la otra (`FilasCasos.astro`). Cada caso tiene su página en `/no-verificadas/<id>/`, que no se indexa. Si cambia de fecha, su dirección anterior lleva a la nueva; si pasa al registro, a la página de la entidad.
+Las verificadas y las no verificadas salen en una sola lista (`Listado.astro`), como una línea de tiempo por el día en que cada brecha se reportó por primera vez, con lo último antes. Se distinguen por el punto de la línea, la etiqueta con texto y el fondo, para que no dependa del color. Las pestañas «Todas», «Verificadas» y «No verificadas» son un filtro. De los casos sin verificar no se sabe el sector: al filtrar por sector o por entidades repetidas solo salen verificadas, y la lista lo dice. `e2e/linea.test.ts` comprueba todo esto. Si cambias las columnas de `Filas.astro`, cambia las de `FilaCaso.astro`.
+
+Damos por filtrada la información que indica la publicación, siempre citada, hasta que quien confirme el caso diga cuál fue de verdad. `Proceso.astro` lo explica en tres pasos, y si la entidad lo niega se dice junto a los datos. Si la publicación no nombra ninguno, el caso queda «Sin detallar»: no se supone nada. Cada caso tiene su página en `/no-verificadas/<id>/`, que no se indexa. Si cambia de fecha, su dirección anterior lleva a la nueva; si pasa al registro, a la página de la entidad.
 
 Para probarlo en local, ejecuta `bun run preview` y pide `http://localhost:4321/cdn-cgi/local/scheduled?format=json`. Cada petición es un turno y lee una fuente de verdad. En producción, esta consulta dice cuándo se leyó cada dirección y qué falló:
 
@@ -234,7 +236,7 @@ El HTML de la portada y de las listas se guarda por versión de los datos, por d
 
 Una página estática nueva necesita su regla de caché en `public/_headers` y la de la barra final en `public/_redirects`. Sin ellas funciona igual, así que lo comprueba `e2e/cabeceras.test.ts`.
 
-Al buscar o filtrar, el navegador descarga el registro y lo filtra él mismo con `src/registro-motor.ts`. Tiene que dar lo mismo que el Worker y repite el marcado de `Listado.astro`, `Filas.astro` y `Etiquetas.astro`: si cambias uno, cambia el otro. En `/no-verificadas/` las filas ya están todas en la página y `src/casos-motor.ts` solo muestra las que coinciden. Los dos motores van en un único archivo, `src/motor.ts`: por separado compartirían otro que habría que pedir después. El mensaje de las búsquedas sin resultados sale siempre de `src/data/sin-resultados.ts`. El panel de filtros es de `src/cajon-filtros.ts`, igual en la portada y en las listas.
+Al buscar o filtrar, el navegador descarga el registro y lo filtra él mismo con `src/registro-motor.ts`. Tiene que dar lo mismo que el Worker y repite el marcado de `Listado.astro`, `Filas.astro` y `Etiquetas.astro`: si cambias uno, cambia el otro. Las filas de los casos sin verificar no se descargan ni se vuelven a escribir: van todas en la página, las que no se ven dentro de `<template id="otros-casos">` (`OtrosCasos.astro`), y el motor las intercala tal cual. El mensaje de las búsquedas sin resultados sale siempre de `src/data/sin-resultados.ts`. El panel de filtros es de `src/cajon-filtros.ts`, igual en la portada y en las listas.
 
 El buscador mira el nombre, la sigla (`empresas.sigla`), el resumen, el titular, los datos y el sector. Un dato personal, como «contraseña», solo cuenta en las fichas que dicen que salió, no en las que lo descartan: lo decide `src/data/indexar.ts`, que usan la compilación y el Worker.
 
@@ -246,7 +248,7 @@ Lo que parece un DPI, un teléfono o un correo no se busca ni se pone en la dire
 
 En Chrome de escritorio, `public/precarga.json` prepara la página siguiente al pulsar un enlace. En el móvil no se usa, porque cada toque para desplazarse pediría una ficha.
 
-Cada combinación de filtros tiene su propia URL, como `/brechas/2026/riesgo-alto/`, `/brechas/instituciones-publicas/`, `/brechas/entidades-privadas/` o `/empresas/2026/?q=dpi`. `src/data/filtros.ts` las genera, las interpreta y escribe el título, la descripción y el recuento de cada lista. El orden va aparte, en `?orden=` (`antiguas`, `mayor-riesgo` o `menor-riesgo`), y no cambia la URL canónica. Las búsquedas y las listas vacías no se indexan. Solo hay dos categorías, verificadas y no verificadas: `/empresas/` es otra forma de ver las verificadas.
+Cada combinación de filtros tiene su propia URL, como `/brechas/2026/riesgo-alto/`, `/brechas/instituciones-publicas/`, `/brechas/entidades-privadas/` o `/empresas/2026/?q=dpi`. `src/data/filtros.ts` las genera, las interpreta y escribe el título, la descripción y el recuento de cada lista. El orden va aparte, en `?orden=` (`antiguas`, `mayor-riesgo` o `menor-riesgo`), y no cambia la URL canónica. Las búsquedas y las listas vacías no se indexan. `/brechas/` enseña las dos categorías, `/brechas/verificadas/…` solo las verificadas y `/no-verificadas/`, con los filtros en `?anio=`, `?riesgo=` y los demás, solo las otras. `/empresas/` es otra forma de ver las verificadas.
 
 Los títulos y las descripciones de las fichas se generan en `src/data/textos.ts`. Se elige la versión más completa que no pasa de 65 y 165 caracteres. `bun run verificar` falla si alguno se pasa o se repite.
 

@@ -1,15 +1,12 @@
 ---
-import type { Filtros } from '../data/filtros'
-import { pestanas, type FiltrosCasos } from '../data/filtros-casos'
+import { pestanas, type Cuentas, type Filtros, type Vista } from '../data/filtros'
 
 interface Props {
-  /** Si se está viendo lo verificado o lo que nadie ha verificado. */
-  verificadas?: boolean
-  brechas: number
-  noVerificadas: number
-  filtros?: Filtros | FiltrosCasos
+  vista: Vista
+  filtros?: Filtros
+  total: Cuentas
 }
-const { verificadas = false, brechas, noVerificadas, filtros = {} } = Astro.props
+const { vista, filtros = {}, total } = Astro.props
 ---
 
-<nav id="vistas" aria-label="Brechas verificadas y sin verificar" set:html={pestanas(verificadas, filtros, { brechas, noVerificadas })} />
+<nav id="vistas" aria-label="Todas, verificadas o no verificadas" set:html={pestanas(vista, filtros, total)} />

@@ -5,7 +5,9 @@ import { $, delServidor } from './navegador'
 const encuentra = (texto: string, q: string) => contiene(normalizar(texto), palabras(q))
 const fichas = async (q: string) =>
   [
-    ...(await delServidor('/brechas/?q=' + encodeURIComponent(q))).querySelectorAll('#resultados a.row'),
+    ...(await delServidor('/brechas/verificadas/?q=' + encodeURIComponent(q))).querySelectorAll(
+      '#resultados a.row',
+    ),
   ].map((a) => a.getAttribute('href')!.split('/')[2])
 
 describe('palabras de la búsqueda', () => {
@@ -24,14 +26,14 @@ describe('búsqueda de datos expuestos', () => {
   test('encuentra también las fichas que los dicen con otras palabras', async () => {
     expect(await fichas('salud')).toContain('incan-2026-09-01')
     const dpi = await fichas('dpi')
-    expect(dpi).toContain('digecam-2026-04-10')
+    expect(dpi).toContain('digecam-2026-04-09')
     expect(dpi).toContain('embajadamexico-2019-04-19')
     expect(await fichas('tarjeta de crédito')).toEqual(['embajadamexico-2019-04-19'])
   })
 
   test('no cuenta los que la ficha descarta ni los que nadie ha confirmado', async () => {
     // Cemaco y Facebook dicen que no salieron contraseñas, y la base de Kingo estaba «sin contraseña».
-    expect(await fichas('contraseña')).toEqual(['digecam-2026-04-10'])
+    expect(await fichas('contraseña')).toEqual(['digecam-2026-04-09'])
     expect(await fichas('pasaporte')).toEqual(['embajadamexico-2019-04-19'])
     expect(await fichas('salud')).not.toContain('facebook-2021-04-03')
     expect(await fichas('dpi')).not.toContain('usac-2026-04-27')
@@ -40,7 +42,7 @@ describe('búsqueda de datos expuestos', () => {
   test('buscar una entidad no lleva a la ficha de otra que solo la nombra para descartarla', async () => {
     // En la del Minex, el canciller niega que se comprometiera la base del Renap.
     expect(await fichas('Renap')).toEqual([])
-    expect(await fichas('apostillas')).toEqual(['minex-2022-10-05'])
+    expect(await fichas('apostillas')).toEqual(['minex-2022-09-27'])
   })
 
   test('da las mismas brechas que anuncia la guía de ese dato', async () => {
@@ -56,13 +58,13 @@ describe('búsqueda de datos expuestos', () => {
   })
 
   test('las demás palabras se buscan en todo el texto', async () => {
-    expect(await fichas('periodistas')).toContain('defensa-2023-07-05')
+    expect(await fichas('periodistas')).toContain('defensa-2023-07-01')
   })
 })
 
 test('encuentra una entidad por la sigla con la que se la conoce', async () => {
   expect(await fichas('URL')).toEqual(['landivar-2026-04-27'])
-  expect(await fichas('Mindef')).toEqual(['defensa-2023-07-05'])
+  expect(await fichas('Mindef')).toEqual(['defensa-2023-07-01'])
 })
 
 describe('datos personales en el buscador', () => {
@@ -94,9 +96,12 @@ describe('entidades sin ficha', () => {
   })
 
   test('quien busca la SAT llega a los ciberataques confirmados', async () => {
-    const pagina = await delServidor('/brechas/?q=SAT')
-    expect($('#empty .sugerencia', pagina).textContent).toContain('reconoció un ciberataque')
-    expect($('#empty .sugerencia a', pagina).getAttribute('href')).toBe('/ataques/')
+    // También si hay casos sin verificar que coinciden: entonces va encima de la lista.
+    for (const ruta of ['/brechas/?q=SAT', '/brechas/verificadas/?q=SAT']) {
+      const pagina = await delServidor(ruta)
+      expect($('#resultados .sugerencia', pagina).textContent).toContain('reconoció un ciberataque')
+      expect($('#resultados .sugerencia a', pagina).getAttribute('href')).toBe('/ataques/')
+    }
   })
 
   test('una entidad con ficha no manda allí', async () => {

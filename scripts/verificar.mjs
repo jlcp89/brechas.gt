@@ -183,6 +183,7 @@ if (host) {
   ]
   const listas = new Map([
     ['/', Math.min(10, brechas.length)],
+    [ruta('brechas', { estado: 'verificadas' }), brechas.length],
     ...filtradas.flatMap(([filtros, casos]) => [
       [ruta('brechas', filtros), casos.length],
       [ruta('empresas', filtros), new Set(casos.map((b) => b.empresa)).size],
@@ -378,20 +379,26 @@ if (host) {
       assert(html.includes(`Se hizo público el <time datetime="${fecha}"`), 'Fecha del caso en ' + path)
       assert(html.includes(`<time datetime="${revision}"`), 'Fecha de revisión en ' + path)
     }
-    if (listas.has(path)) {
+    if (path === '/') {
+      // Las diez últimas son verificadas o no: cuántas hay de cada una depende de lo que se haya recogido.
+      const [cabecera, lista] = html.split('<template')[0].split('id="registro"')
+      const filas = contar(lista, /<a class="row grid/g)
+      const verificadas = contar(lista, /href="\/brecha\//g)
+      assert(filas === 10 && verificadas <= 10, 'Últimas de la portada')
+      assert.equal(page.mainEntity.itemListElement.length, verificadas, path)
+      assert.deepEqual(
+        [...cabecera.matchAll(/href="\/brecha\/([^/]+)\/"/g)].map(([, caso]) => caso),
+        destacadas.map(slug),
+        'Brechas destacadas en la portada',
+      )
+    } else if (listas.has(path)) {
       const enlaces = path.startsWith('/empresas/') ? /href="\/empresa\//g : /href="\/brecha\//g
-      const [cabecera, lista] = path === '/' ? html.split('id="registro"') : ['', html]
-      assert.equal(contar(lista, enlaces), listas.get(path), path)
-      if (path === '/')
-        assert.deepEqual(
-          [...cabecera.matchAll(/href="\/brecha\/([^/]+)\/"/g)].map(([, caso]) => caso),
-          destacadas.map(slug),
-          'Brechas destacadas en la portada',
-        )
+      assert.equal(contar(html, enlaces), listas.get(path), path)
       assert.equal(page.mainEntity.itemListElement.length, listas.get(path), path)
     }
-    // Las de los casos sin verificar, que van debajo de las listas, dependen de lo que se haya recogido.
-    const etiquetas = contar(html.split('id="no-verificadas"')[0], /class="etiquetas"/g)
+    // Las de los casos sin verificar dependen de lo que se haya recogido.
+    const soloRegistro = html.replace(/<a class="row grid no-verificada"[\s\S]*?<\/a>/g, '')
+    const etiquetas = contar(soloRegistro, /class="etiquetas"/g)
     const conEtiquetas = (b) => etiquetadas.has(b.empresa) || b.revisar
     const [, tipo, empresa] = path.match(/^\/(brecha|empresa)\/([a-z0-9]+)/) ?? []
     if (tipo)

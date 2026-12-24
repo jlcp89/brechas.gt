@@ -98,7 +98,7 @@ describe('las páginas', () => {
     }
     await abrir('/')
     expect(await conEstilos([1280], () => estilo('header i'))).toEqual([['inline-block', '7px']])
-    const [ficha] = (await delServidor('/brechas/')).querySelectorAll('#resultados a.row')
+    const [ficha] = (await delServidor('/brechas/verificadas/')).querySelectorAll('#resultados a.row')
     await abrir(ficha.getAttribute('href')!)
     // happy-dom deja vacío lo que ninguna regla cambia.
     for (const selector of ['.sources i', '#cita i'])
@@ -120,7 +120,7 @@ describe('las páginas', () => {
   })
 
   test('dan la referencia de todo lo que citan, y siempre la misma', async () => {
-    const lista = await delServidor('/brechas/')
+    const lista = await delServidor('/brechas/verificadas/')
     const entidades = await delServidor('/empresas/')
     const rutas = [
       ...[...lista.querySelectorAll('#resultados a.row')].map((a) => a.getAttribute('href')!),

@@ -1,0 +1,52 @@
+---
+import '../styles/no-verificadas.css'
+import Etiquetas from './Etiquetas.astro'
+import Monograma from './Monograma.astro'
+import Riesgo from './Riesgo.astro'
+import { distintivosDe, rutaCaso, segunQuien } from '../data/casos'
+import { textoDatos } from '../data/datos-casos'
+import type { CasoRecogido } from '../data/no-verificadas'
+import { fecha } from '../data/registro'
+
+/**
+ * La fila de un caso sin verificar, con las mismas columnas que las verificadas (Filas.astro). El buscador del
+ * navegador la reutiliza tal cual: los `data-` son lo que necesita para filtrarla y ordenarla.
+ */
+interface Props {
+  caso: CasoRecogido
+}
+const { caso } = Astro.props
+---
+
+<a
+  class="row grid no-verificada"
+  href={rutaCaso(caso.id)}
+  id={caso.id}
+  data-dia={caso.dia}
+  data-nombre={caso.nombre}
+  data-texto={caso.texto}
+  data-tipo={caso.tipo}
+  data-riesgo={caso.riesgo}
+>
+  <span class="punto" aria-hidden="true"></span>
+  <time datetime={caso.dia}>{fecha(caso.dia, true)}</time>
+  <strong>
+    <Monograma
+      nombre={caso.nombre}
+      id={caso.registrada ? caso.entidad : undefined}
+      size={28}
+      loading="lazy"
+      fetchpriority="low"
+    />
+    <span class="nombre">
+      {caso.nombre}{' '}
+      <Etiquetas empresa={distintivosDe(caso.tipo)} iconos sprite />
+      <span class="estado">No verificada</span>
+    </span>
+  </strong>
+  <span class:list={['data', { 'sin-detallar': !caso.datos.length }]}>
+    {textoDatos(caso.datos)}{' '}
+    <small>{segunQuien(caso)}{caso.respuesta && '. ' + caso.respuesta}</small>
+  </span>
+  <Riesgo nivel={caso.riesgo} supuesto />
+</a>

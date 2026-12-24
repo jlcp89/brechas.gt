@@ -1,0 +1,35 @@
+---
+import '../styles/proceso.css'
+
+/** De «No verificada» a «Verificada», en tres pasos. Es el mismo en los casos, en la lista y en los criterios. */
+interface Props {
+  /** El paso en que está un caso. */
+  actual?: 1 | 2
+}
+const { actual } = Astro.props
+const pasos = [
+  ['Se publica', 'Lo cuenta la prensa o lo anuncia un grupo de atacantes. Entra como «No verificada».'],
+  [
+    'Damos por filtrado lo que indica la publicación',
+    'Con esa información calculamos el riesgo y te decimos qué hacer. Si no dice qué datos son, no los suponemos: ' +
+      'ponemos «Sin detallar».',
+  ],
+  [
+    'Alguien lo confirma',
+    'La entidad, o quien examine los datos, aclara qué información quedó expuesta de verdad. La corregimos y el ' +
+      'caso pasa a «Verificada». Si se demuestra que es falso, lo retiramos.',
+  ],
+]
+---
+
+<ol class="proceso">
+  {pasos.map(([titulo, texto], i) => (
+    <li class:list={{ hecho: actual && i + 1 < actual }} aria-current={actual === i + 1 ? 'step' : undefined}>
+      <strong>
+        {titulo}{' '}
+        {actual === i + 1 && <span class="aqui">Este caso está aquí</span>}
+      </strong>
+      <span>{texto}</span>
+    </li>
+  ))}
+</ol>

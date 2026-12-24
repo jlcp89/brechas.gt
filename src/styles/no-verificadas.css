@@ -1,23 +1,121 @@
-/* Los casos sin verificar. Sus filas son las del registro (registro.css); aquí va solo lo que cambia. */
-#no-verificadas {
-  margin-top: 56px;
+/* La línea de tiempo y lo que distingue una fila verificada de una no verificada: el punto de la línea, la
+   etiqueta con texto y el fondo. Las medidas comunes de las filas están en registro.css. */
+#brechas {
+  --margen: 34px;
+  --verificada: #17466f;
 }
-:is(#no-verificadas, .origenes) h2 {
+#brechas .grid {
+  padding-left: calc(8px + var(--margen));
+}
+#brechas .row {
+  position: relative;
+}
+/* La línea va en el fondo de cada fila: content-visibility recorta lo que sale de ella. */
+#brechas.linea :is(.row, .mes) {
+  background-image: linear-gradient(#d5d4d2, #d5d4d2);
+  background-position: 17px 0;
+  background-size: 2px 100%;
+  background-repeat: no-repeat;
+}
+#brechas.linea .row:last-child {
+  background-size: 2px 50%;
+}
+.mes {
+  padding: 26px 8px 8px calc(8px + var(--margen));
+  border-bottom: 1px solid var(--line);
+  font: 600 14px/1.4 var(--sans);
+  letter-spacing: -0.01em;
+}
+.punto {
+  position: absolute;
+  top: calc(50% - 10px);
+  left: 8px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.verificada .punto {
+  background: var(--verificada);
+  color: white;
+  stroke-width: 3;
+}
+.no-verificada .punto {
+  border: 2px dashed #6b6b70;
+  background: white;
+}
+.estado {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+.verificada .estado {
+  color: var(--verificada);
+}
+.no-verificada .estado {
+  padding: 0 6px;
+  border: 1px dashed #77777c;
+  background: white;
+  color: #4d4d52;
+}
+/* Rayado suave: se distingue también sin color. Por encima va la línea. */
+#brechas .no-verificada {
+  --rayas: repeating-linear-gradient(135deg, #f1f0ee 0 5px, #faf9f8 5px 10px);
+  background-image: var(--rayas);
+}
+#brechas.linea .no-verificada {
+  background-image: linear-gradient(#d5d4d2, #d5d4d2), var(--rayas);
+  background-position:
+    17px 0,
+    0 0;
+  background-size:
+    2px 100%,
+    auto;
+  background-repeat: no-repeat, repeat;
+}
+#brechas.linea .no-verificada:last-child {
+  background-size:
+    2px 50%,
+    auto;
+}
+@media (hover: hover) {
+  #brechas .no-verificada:hover {
+    --rayas: repeating-linear-gradient(135deg, #eae9e6 0 5px, #f5f4f2 5px 10px);
+  }
+}
+/* «si fuera cierta», debajo del nivel y alineado con su texto. */
+.no-verificada .risk {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.no-verificada .risk small {
+  flex-basis: 100%;
+  margin-left: 23px;
+  color: #5c5c61;
+  font-size: 12px;
+}
+.no-verificada .data small,
+.no-verificada .sin-detallar {
+  color: #5c5c61;
+}
+.origenes h2 {
   font:
     520 22px/1.3 RegistroSans,
     Arial,
     sans-serif;
   letter-spacing: -0.03em;
 }
-#no-verificadas h2 + p {
-  max-width: 620px;
-  margin: 6px 0 18px;
-  color: var(--muted);
-  text-wrap: pretty;
-}
-/* Debajo de la lista del registro no llevan cabecera. */
-#no-verificadas .casos {
-  border-top: 1px solid var(--line);
+.desmentido {
+  padding: 12px 16px;
+  border-left: 3px solid var(--ink);
+  background: #f6f6f5;
 }
 /* El monograma de quien no tiene ficha, como los que dibuja scripts/logos.mjs. */
 .inicial {
@@ -74,7 +172,7 @@
 .row .sin-detallar {
   color: var(--muted);
 }
-/* Ocupa el sitio de «Ver por caso o por entidad». */
+/* Lo que hay que saber antes de leer la lista. */
 .advertencia {
   padding: 20px 0 5px;
   color: var(--muted);
@@ -85,18 +183,6 @@
 .advertencia strong {
   color: var(--ink);
   font-weight: 560;
-}
-/* Como «Ver las 17 brechas», al final de la lista de la portada. */
-.ver-casos {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 56px;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  border-bottom: 1px solid var(--line);
 }
 .origenes {
   max-width: 670px;
@@ -113,8 +199,35 @@
   margin-bottom: 12px;
 }
 @media (max-width: 760px) {
-  #no-verificadas {
-    margin-top: 44px;
+  #brechas {
+    --margen: 26px;
+  }
+  #brechas .head {
+    padding-left: 0;
+  }
+  #brechas .row {
+    padding-left: var(--margen);
+  }
+  #brechas.linea :is(.row, .mes) {
+    background-position: 8px 0;
+  }
+  #brechas.linea .no-verificada {
+    background-position:
+      8px 0,
+      0 0;
+  }
+  .mes {
+    padding-left: var(--margen);
+  }
+  .punto {
+    top: 21px;
+    left: 0;
+    width: 18px;
+    height: 18px;
+  }
+  .no-verificada .risk small {
+    flex-basis: auto;
+    margin-left: 0;
   }
   .row .inicial {
     --lado: 26px;

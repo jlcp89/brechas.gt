@@ -96,7 +96,9 @@ test('cada fila dice que el nivel es el del riesgo', async () => {
 })
 
 test('solo ofrece las entidades con más de una brecha si hay alguna', () => {
-  const entidades = fichas().map((href) => href!.slice(0, -'-2026-01-01/'.length))
+  const entidades = fichas()
+    .filter((href) => href!.startsWith('/brecha/'))
+    .map((href) => href!.slice(0, -'-2026-01-01/'.length))
   const repetidas = new Set(entidades).size < entidades.length
   expect($('#repite').closest('.opcion')!.hasAttribute('hidden')).toBe(!repetidas)
 })
@@ -118,7 +120,13 @@ test('separa las brechas de las instituciones públicas, sean del sector que sea
   await comoElServidor()
   elegir('privadas')
   await hasta(() => location.pathname === '/brechas/entidades-privadas/')
-  expect(fichas()).toEqual(todas.filter((ficha) => !delEstado.includes(ficha)))
+  // De algunas no verificadas no se sabe si son privadas: no salen en ninguno de los dos.
+  const sinClasificar = [
+    ...(await delServidor('/brechas/')).querySelectorAll('[data-tipo="sin-clasificar"]'),
+  ].map((fila) => fila.getAttribute('href'))
+  expect(fichas()).toEqual(
+    todas.filter((ficha) => !delEstado.includes(ficha) && !sinClasificar.includes(ficha)),
+  )
   expect($('#titulo').textContent).toBe('Brechas de seguridad en entidades privadas')
   await comoElServidor()
   $('#limpiar').click()

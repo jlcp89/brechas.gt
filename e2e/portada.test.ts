@@ -68,7 +68,7 @@ test('avisa, antes del recuento, de que el registro no recoge todas las brechas'
   const aviso = $('.intro .parcial')
   expect(aviso.textContent).toContain('No están todas')
   // Si hay casos sin verificar, dice cuántos y dónde están.
-  const [, casos] = [...document.querySelectorAll('#vistas span')].map((n) => Number(n.textContent))
+  const [, , casos] = [...document.querySelectorAll('#vistas span')].map((n) => Number(n.textContent))
   expect($('a', aviso).getAttribute('href')).toBe(casos ? '/no-verificadas/' : '/criterios/#registro')
   const posicion = aviso.compareDocumentPosition($('#vistas'))
   expect(posicion & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -109,17 +109,34 @@ test('el texto oculto de la tira de casos graves no ensancha la página en el m�
   ])
 })
 
-test('solo hay dos categorías; por entidad es otra forma de ver las verificadas', async () => {
-  for (const ruta of ['/', '/brechas/', '/empresas/', '/no-verificadas/']) {
+test('enseña los diez últimos incidentes, verificados o no, y lleva a la lista entera', async () => {
+  const portada = await delServidor('/')
+  const lista = await delServidor('/brechas/')
+  const de = (raiz: ParentNode) =>
+    [...raiz.querySelectorAll('#resultados a.row')].map((a) => a.getAttribute('href'))
+  expect(de(portada)).toEqual(de(lista).slice(0, 10))
+  expect($('.todas', portada).textContent!.trim()).toBe(`Ver las ${de(lista).length} brechas`)
+  // Arriba, entre las más graves, no se destaca nada sin verificar.
+  expect(portada.querySelector('.tira a[href^="/no-verificadas/"]')).toBeNull()
+})
+
+test('las mismas tres pestañas en todas partes; por entidad es otra forma de ver las verificadas', async () => {
+  for (const [ruta, actual] of [
+    ['/', 0],
+    ['/brechas/', 0],
+    ['/brechas/verificadas/', 1],
+    ['/empresas/', 1],
+    ['/no-verificadas/', 2],
+  ] as const) {
     const pagina = await delServidor(ruta)
     const pestanas = [...pagina.querySelectorAll('#vistas a')]
     expect(pestanas.map((a) => a.textContent!.replace(/\s*\d+$/, ''))).toEqual([
+      'Todas',
       'Verificadas',
       'No verificadas',
     ])
-    const actual = ruta === '/no-verificadas/' ? 1 : 0
-    expect(pestanas.map((a) => a.getAttribute('aria-current'))[actual]).toBe('true')
+    expect(pestanas.map((a) => a.getAttribute('aria-current') === 'true').indexOf(true)).toBe(actual)
     const maneras = [...pagina.querySelectorAll('.agrupar a')].map((a) => a.getAttribute('href'))
-    expect(maneras).toEqual(actual ? [] : ['/brechas/', '/empresas/'])
+    expect(maneras).toEqual(actual === 1 ? ['/brechas/verificadas/', '/empresas/'] : [])
   }
 })

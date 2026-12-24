@@ -11,9 +11,10 @@ import Filas from '../components/Filas.astro'
 import Graves from '../components/Graves.astro'
 import Icon from '../components/Icon.astro'
 import Huella from '../components/Huella.astro'
-import NoVerificadas from '../components/NoVerificadas.astro'
+import CreditoAnuncios from '../components/CreditoAnuncios.astro'
+import OtrosCasos from '../components/OtrosCasos.astro'
 import * as datos from '../data/consultas'
-import { agrupacion } from '../data/filtros'
+import { contar, enLinea, explicacion } from '../data/linea'
 import { noVerificadas } from '../data/no-verificadas'
 import { slug } from '../data/registro'
 import { marca } from '../data/sitio'
@@ -30,12 +31,16 @@ const [{ brechas, empresas, revision }, ultimas, graves, anios, sectores, reiter
     datos.hayReiteradas(),
     noVerificadas(),
   ])
+const cuantas = 10
+const hitos = enLinea(ultimas, casos, {}).slice(0, cuantas)
+const total = contar(brechas, casos, {})
+const aniosTodos = [...new Set([...anios, ...casos.map(({ dia }) => dia.slice(0, 4))])].sort().reverse()
 ---
 
 <Layout
   title="Registro de brechas de seguridad en Guatemala"
   description={`Registro parcial de brechas de seguridad en Guatemala: ${brechas} casos documentados en ${empresas} entidades, con los datos afectados, el riesgo estimado y las fuentes.`}
-  items={ultimas.map((b) => '/brecha/' + slug(b) + '/')}
+  items={hitos.flatMap(({ brecha }) => (brecha ? '/brecha/' + slug(brecha) + '/' : []))}
   {revision}
   transiciones
   sprite
@@ -77,27 +82,27 @@ const [{ brechas, empresas, revision }, ultimas, graves, anios, sectores, reiter
     <h2 id="buscar-registro" class="sr">Buscar en el registro</h2>
     <Buscador
       vista="brechas"
-      {anios}
+      anios={aniosTodos}
       {sectores}
-      {brechas}
-      noVerificadas={casos.length}
+      {total}
       {reiteradas}
     />
     <div id="resultados">
-      <Fragment set:html={agrupacion('brechas', {}, { brechas, entidades: empresas })} />
-      <Filas brechas={ultimas} eager={0} />
+      <Fragment set:html={explicacion({})} />
+      <Filas {hitos} eager={0} Mes="h3" />
     </div>
     <AyudaRiesgo />
     <a class="todas" href="/brechas/">
-      Ver las {brechas} brechas <Icon name="arrow" size={17} />
+      Ver las {total.todas} brechas <Icon name="arrow" size={17} />
     </a>
-    <NoVerificadas {casos} />
+    <OtrosCasos {casos} aLaVista={new Set(hitos.map(({ caso }) => caso))} />
     <p class="sr" aria-live="polite" id="total"></p>
     <p class="note">
-      ¿Falta un caso? <a href="/avisar/">Avísanos</a>. La fecha es el día en que el caso se hizo público.{' '}
+      ¿Falta un caso? <a href="/avisar/">Avísanos</a>. La fecha es el día en que se reportó por primera vez.{' '}
       <a href="/criterios/">Cómo verificamos los casos</a> ·{' '}
       <a href="/criterios/#etiquetas">Qué significan los iconos</a>
     </p>
+    {casos.length > 0 && <CreditoAnuncios />}
   </section>
   <Ayuda />
   <Contexto />

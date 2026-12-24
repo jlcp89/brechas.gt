@@ -3,11 +3,12 @@ import '../../styles/articulo.css'
 import '../../styles/ayuda.css'
 import '../../styles/no-verificadas.css'
 import Etiquetas from '../../components/Etiquetas.astro'
-import Externo from '../../components/Externo.astro'
+import CreditoAnuncios from '../../components/CreditoAnuncios.astro'
 import Icon from '../../components/Icon.astro'
 import Layout from '../../components/Layout.astro'
 import Monograma from '../../components/Monograma.astro'
 import Referencias from '../../components/Referencias.astro'
+import Proceso from '../../components/Proceso.astro'
 import Riesgo from '../../components/Riesgo.astro'
 import { casoDe, entidadDe, quienLoDice, rutaCaso, tituloCaso } from '../../data/casos'
 import { empresas } from '../../data/consultas'
@@ -64,7 +65,7 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300')
         enlaces
       />
       <span>
-        Se publicó el <time datetime={dia}>{fecha(dia)}</time>
+        Se reportó por primera vez el <time datetime={dia}>{fecha(dia)}</time>
       </span>
     </div>
     <h1>{titulo}</h1>
@@ -80,24 +81,34 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300')
         ? 'Nadie lo ha comprobado, y los atacantes a veces mienten para cobrar un rescate. No enlazamos a sus páginas.'
         : 'Nadie lo ha comprobado. La noticia se eligió de forma automática y con aprobación humana, y puede haber errores.'}
     </p>
-    <h2>Qué datos pudieron quedar expuestos</h2>
-    {segun.map(({ quien, datos }) => (
-      <p>
-        Según {quien}: {nombrarDatos(datos)}.
-      </p>
-    ))}
-    <p>
-      {segun.length > 0
-        ? 'Nadie ha comprobado que esos datos hayan salido, ni que sean de la entidad.'
-        : sinDatos}
-      {riesgo && ` El riesgo sería ${riesgo.toLowerCase()} por lo más delicado que se nombra: ${nombrarDatos(losQueLoDan(caso.datos, riesgo))}.`}
-    </p>
-    {respuesta && (
+    {segun.length > 0 ? (
       <>
-        <h2>Qué se dice en contra</h2>
-        <p>{respuesta}.</p>
+        <h2 id="datos">Información que damos por filtrada</h2>
+        {segun.map(({ quien, datos }) => (
+          <p>
+            Según {quien}: {nombrarDatos(datos)}.
+          </p>
+        ))}
+      </>
+    ) : (
+      <>
+        <h2 id="datos">Qué información se habría filtrado</h2>
+        <p>{sinDatos} Mientras nadie lo diga, no damos ninguna por filtrada.</p>
       </>
     )}
+    {respuesta && (
+      <p class="desmentido">
+        <strong>{respuesta}.</strong> Lo que ves aquí es lo que dicen las fuentes, no un hecho comprobado.
+      </p>
+    )}
+    {segun.length > 0 && (
+      <p>
+        Es la información que indica la publicación. La damos por filtrada, sin haberla comprobado, hasta que quien
+        confirme el caso diga cuál quedó expuesta de verdad.
+        {riesgo && ` Con ella, el riesgo sería ${riesgo.toLowerCase()} por lo más delicado que se nombra: ${nombrarDatos(losQueLoDan(caso.datos, riesgo))}.`}
+      </p>
+    )}
+    <Proceso actual={segun.length > 0 ? 2 : 1} />
     <h2>Qué puedes hacer</h2>
     <p>
       Si tienes datos en esta entidad, no hace falta que esperes a que alguien lo compruebe. Desconfía de quien te
@@ -126,11 +137,6 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300')
       <a href={`/avisar/#caso=${id}`}>pide una corrección</a>.{' '}
       <a href="/aviso-legal/#correcciones">Cómo las atendemos</a>
     </p>
-    {grupos.length > 0 && (
-      <p class="note">
-        Los anuncios de los atacantes los recoge{' '}
-        <Externo href="https://www.ransomware.live/">Ransomware.live</Externo>, un proyecto independiente.
-      </p>
-    )}
+    {grupos.length > 0 && <CreditoAnuncios />}
   </article>
 </Layout>

@@ -2,30 +2,27 @@
 import Icon from './Icon.astro'
 import Vistas from './Vistas.astro'
 import { patronPersonal } from '../data/busqueda'
-import { clave, claveSector, ruta, type Filtros, type Vista } from '../data/filtros'
-import { enRegistro, rutaCasos, type FiltrosCasos } from '../data/filtros-casos'
+import { clave, claveSector, ruta, type Cuentas, type Filtros, type Vista } from '../data/filtros'
 import type { IconName } from '../data/iconos'
 import { riesgos } from '../data/registro'
 
 interface Props {
-  vista: Vista | 'no-verificadas'
+  vista: Vista
   anios: string[]
   /** Los del registro. De los casos sin verificar no se sabe el sector. */
   sectores?: string[]
-  brechas: number
-  /** Casos sin verificar que coinciden con la búsqueda. */
-  noVerificadas: number
+  /** Cuántas coinciden en cada pestaña. */
+  total: Cuentas
   /** Alguna entidad tiene más de una brecha: si no, el filtro que las separa no se ofrece. */
   reiteradas?: boolean
   /** De algún caso no se sabe si la entidad es pública o privada: si no, el filtro que los separa no se ofrece. */
   sinClasificar?: boolean
-  filtros?: Filtros | FiltrosCasos
+  filtros?: Filtros
 }
 const { vista, anios, sectores = [], reiteradas: hayReiteradas, sinClasificar, filtros = {} } = Astro.props
-const { brechas, noVerificadas } = Astro.props
-const verificadas = vista !== 'no-verificadas'
-const { anio, tipo, q, orden } = filtros
-const { riesgo, sector, reiteradas } = enRegistro(filtros)
+const { total } = Astro.props
+const { estado, anio, tipo, q, orden, riesgo, sector, reiteradas } = filtros
+const conRegistro = estado !== 'no-verificadas'
 const activos = !!(anio || riesgo || sector || tipo || reiteradas)
 
 interface Grupo {
@@ -67,7 +64,7 @@ const grupos: Grupo[] = [
     elegido: riesgo ? clave(riesgo) : '',
     opciones: riesgos.map((r, i) => ({ valor: clave(r), texto: r, nivel: i })),
   },
-  ...(verificadas ? [deSector] : []),
+  ...(conRegistro ? [deSector] : []),
   {
     id: 'tipo',
     name: 'tipo',
@@ -85,14 +82,14 @@ const grupos: Grupo[] = [
 const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level' + o.nivel
 ---
 
-<form id="buscador" action={vista === 'no-verificadas' ? rutaCasos() : ruta(vista)}>
+<form id="buscador" action={ruta(vista, { estado })}>
   {orden && <input type="hidden" name="orden" value={orden} />}
   <div class="toolbar">
-    <Vistas {verificadas} {filtros} {brechas} {noVerificadas} />
+    <Vistas {vista} {filtros} {total} />
     <div class="tools">
       <div class="search" role="search">
         <label for="buscar">
-          <span class="sr">Buscar entidad{verificadas ? '' : ', grupo de atacantes'} o tipo de dato</span>
+          <span class="sr">Buscar entidad, grupo de atacantes o tipo de dato</span>
           <svg
             width="26"
             height="26"
@@ -187,7 +184,7 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
           </div>
         </div>
       ))}
-      {verificadas && (
+      {conRegistro && (
         <label class="opcion" hidden={!hayReiteradas && !reiteradas}>
           <input id="repite" name="reiteradas" type="checkbox" value="1" checked={reiteradas} /> Con más de una
           brecha

@@ -102,7 +102,7 @@ export const ataques: Ataque[] = [
       ],
       ['Alcance del ataque', dca + 'digecam-identifica-a-autor-de-ciberataque/'],
     ],
-    ficha: 'digecam-2026-04-10',
+    ficha: 'digecam-2026-04-09',
   },
   {
     fecha: '2026-03-09',
@@ -196,7 +196,7 @@ export const ataques: Ataque[] = [
         agn + 'minex-afirma-que-el-ataque-cibernetico-ocurrio-en-2022/',
       ],
     ],
-    ficha: 'minex-2022-10-05',
+    ficha: 'minex-2022-09-27',
   },
   {
     fecha: '2021-12-13',

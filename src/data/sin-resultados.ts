@@ -1,7 +1,6 @@
 import { sinFicha } from 'virtual:ataques-sin-ficha'
 import { contiene, normalizar, palabras, pareceDatoPersonal } from './busqueda.ts'
-import { enRegistro, rutaCasos, type FiltrosCasos } from './filtros-casos.ts'
-import { ruta, type Filtros, type Vista } from './filtros.ts'
+import { enRegistro, ruta, type Filtros, type Vista } from './filtros.ts'
 import { conArticulo } from './nombres.ts'
 import { parecidos } from './parecidos.ts'
 
@@ -34,17 +33,22 @@ function atacada(q: string) {
   )
 }
 
+/** Encima de la lista, si lo que se busca solo tiene casos sin verificar: puede haber un ataque reconocido. */
+export const avisoAtaque = ({ estado, q }: Filtros, verificadas: number) =>
+  !estado && q && !verificadas ? atacada(q) : ''
+
 /**
  * Lo que se muestra cuando una búsqueda no encuentra nada. Lo usan la página y el buscador del navegador.
- * `sinFiltros` es el número de brechas que hay al quitar los filtros, y `noVerificadas`, los casos sin
- * verificar que coinciden y que se ven debajo.
+ * `sinFiltros` es cuántas hay al quitar los filtros, y `noVerificadas`, los casos sin verificar que coinciden y
+ * que están en la otra pestaña.
  */
 export function sinResultados(
   vista: Vista,
-  { q, anio, riesgo, sector, tipo, reiteradas }: Filtros,
+  filtros: Filtros,
   empresas: { id: string; nombre: string }[],
   { sinFiltros, noVerificadas }: { sinFiltros: number; noVerificadas: number },
 ) {
+  const { estado, q, anio, riesgo, sector, tipo, reiteradas } = filtros
   if (q && pareceDatoPersonal(q)) return avisoPersonal.html
   const filtrada = !!(anio || riesgo || sector || tipo || reiteradas)
   const sugeridas = q && !sinFiltros ? parecidos(q, empresas) : []
@@ -61,14 +65,14 @@ export function sinResultados(
     (lista ? `<p class="sugerencia">¿Buscabas ${lista}?</p>` : '') +
     atacado +
     (noVerificadas
-      ? `<p class="sugerencia">Debajo hay <a href="#no-verificadas">${casos} sin verificar</a>.</p>`
+      ? `<p class="sugerencia">Hay <a href="${esc(ruta('brechas', { ...filtros, estado: 'no-verificadas' }))}">${casos} sin verificar</a>.</p>`
       : '') +
     (q && !sinFiltros && !lista && !atacado && !noVerificadas
       ? '<p class="sugerencia">Si se filtró un dato tuyo o te robaron una cuenta, mira ' +
         '<a href="/guias/">qué hacer según el dato</a>.</p>'
       : '') +
     (q && filtrada && sinFiltros
-      ? `<p class="sugerencia"><a href="${esc(ruta(vista, { q }))}">Quitar los filtros</a> y ver ${sinFiltros === 1 ? '1 brecha' : sinFiltros + ' brechas'}</p>`
+      ? `<p class="sugerencia"><a href="${esc(ruta(vista, { estado, q }))}">Quitar los filtros</a> y ver ${sinFiltros === 1 ? '1 brecha' : sinFiltros + ' brechas'}</p>`
       : '') +
     '<p>Eso no significa que no la haya habido: solo recogemos los casos que hemos podido documentar. ' +
     'Si has recibido un aviso o conoces una fuente, <a href="/avisar/">cuéntanoslo</a>.</p>' +
@@ -82,7 +86,7 @@ export const sinLista =
   '<p>Vuelve a probar en unos minutos.</p></div>'
 
 /** Lo mismo en las no verificadas. `verificadas` son las brechas del registro que sí coinciden. */
-export function sinCasos(filtros: FiltrosCasos, verificadas: number) {
+export function sinCasos(filtros: Filtros, verificadas: number) {
   const { q, anio, riesgo, tipo } = filtros
   const titular = q
     ? `No hay ninguna brecha sin verificar con «${esc(q)}»${anio || riesgo || tipo ? ' y estos filtros' : ''}`
@@ -91,10 +95,10 @@ export function sinCasos(filtros: FiltrosCasos, verificadas: number) {
   return (
     `<div id="empty"><p class="titular">${titular}</p>` +
     (verificadas
-      ? `<p class="sugerencia">En el registro hay <a href="${esc(ruta('brechas', enRegistro(filtros)))}">${cuantas}</a>.</p>`
+      ? `<p class="sugerencia">En el registro hay <a href="${esc(ruta('brechas', { ...enRegistro(filtros), estado: 'verificadas' }))}">${cuantas}</a>.</p>`
       : '') +
     '<p>Eso no significa que no la haya habido: aquí solo está lo que anuncian los atacantes y publica la prensa. ' +
     'Si conoces una fuente, <a href="/avisar/">cuéntanoslo</a>.</p>' +
-    `<p><a href="${rutaCasos()}">Ver todas las no verificadas</a></p></div>`
+    `<p><a href="${ruta('brechas', { estado: 'no-verificadas' })}">Ver todas las no verificadas</a></p></div>`
   )
 }

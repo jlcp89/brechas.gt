@@ -29,6 +29,7 @@ export const GET: APIRoute = ({ site }) => {
     ...['/avisar/', '/aviso-legal/', '/criterios/', '/mis-empresas/', '/no-verificadas/'].map(
       (path): [string] => [path],
     ),
+    [ruta('brechas', { estado: 'verificadas' }), ultima],
     ['/estandares/', revisionEstandares],
     ['/ataques/', revisionAtaques],
     ...['/guias/', ...datos.map((dato) => datosConGuia[dato].ruta)].map((path): [string, string] => [

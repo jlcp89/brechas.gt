@@ -1,9 +1,14 @@
+// El motor de búsqueda de la lista única y de las verificadas por entidad. Ha de dar lo mismo que Listado.astro.
 import {
   agrupacion,
   cabecera,
   clave,
+  enRegistro,
+  esPorRiesgo,
   leer,
-  ordenar,
+  leerDireccion,
+  leerNoVerificadas,
+  pestanas,
   ruta,
   textosLista,
   type Filtros,
@@ -11,11 +16,11 @@ import {
 } from './data/filtros'
 import { fecha, miniatura, original, type Distintivos } from './data/registro'
 import { pareceDatoPersonal } from './data/busqueda'
-import { buscarCasos, casosALaVista, pestanas } from './data/filtros-casos'
-import { avisoPersonal, sinResultados } from './data/sin-resultados'
+import { casosALaVista, conMeses, contar, enLinea, explicacion } from './data/linea'
+import { avisoAtaque, avisoPersonal, sinCasos, sinResultados } from './data/sin-resultados'
 import { conMarca } from './data/marca'
 import { aplicarSeo, buscador, campo, fijarOrden, leerCasos, mudar } from './lista'
-import { cargarDatos, filtrarDatos, type DatosLocales } from './registro-datos'
+import { cargarDatos, filtrarDatos, type BrechaLocal, type DatosLocales } from './registro-datos'
 
 const buscar = campo<HTMLInputElement>('buscar')
 const filtrar = campo('filtrar')
@@ -23,9 +28,10 @@ const panel = campo('filtros')
 const filtrosSelect = [...panel.querySelectorAll<HTMLSelectElement>('select')]
 const year = campo<HTMLSelectElement>('year')
 const risk = campo<HTMLSelectElement>('risk')
-const sector = campo<HTMLSelectElement>('sector')
+// En la lista de solo las no verificadas no se ofrecen: de ellas no se sabe.
+const sector = buscador.querySelector<HTMLSelectElement>('#sector')
 const tipo = campo<HTMLSelectElement>('tipo')
-const reiteradas = campo<HTMLInputElement>('repite')
+const reiteradas = buscador.querySelector<HTMLInputElement>('#repite')
 
 const entidadesHtml: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => entidadesHtml[c])
@@ -76,73 +82,79 @@ function etiquetasIconosHtml({ publica, participacion_publica }: Distintivos, po
   return partes.length ? `<span class="etiquetas">${partes.join('')}</span>` : ''
 }
 
-const bloque = document.getElementById('no-verificadas')
-const casos = leerCasos(bloque)
-/** Los casos sin verificar ya están en la página: solo se muestran los que tocan. */
-function mostrarNoVerificadas(filtros: Filtros) {
-  if (!bloque) return
-  const aLaVista = new Set(casosALaVista(casos, filtros))
-  for (const caso of casos) caso.fila.hidden = !aLaVista.has(caso)
-  bloque.hidden = !aLaVista.size
-}
+/** Los casos sin verificar vienen todos en la página, con su fila ya escrita. */
+const casos = leerCasos()
 
-const vistaActual = (): Vista => (new URL(buscador.action).pathname.split('/')[1] as Vista) || 'brechas'
+const filaBrecha = (b: BrechaLocal, i: number) =>
+  `<a class="row grid verificada" href="/brecha/${b.empresa}-${b.fecha}/"><span class="punto" aria-hidden="true">${iconoUse('verificada', 13)}</span><time datetime="${b.fecha}">${fecha(b.fecha, true)}</time><strong>${logoHtml(b.empresa, i)}<span class="nombre">${esc(b.nombre)} ${etiquetasIconosHtml(b, b.revisar)}<span class="estado">Verificada</span></span></strong><span class="data">${esc(b.resumen)}</span><span class="risk level${b.riesgoIdx}"><span class="sr">Riesgo </span>${b.riesgo}</span></a>`
 
-function filtrosFormulario(): Filtros {
-  const campos = new FormData(buscador) as unknown as Record<string, string>
-  return leer('', new URLSearchParams(campos))!
+/** La lista que se está viendo: la dice el formulario, que en la portada lleva a todas. */
+const vistaActual = () => leerDireccion(new URL(buscador.action))!
+
+function filtrosFormulario({ estado }: Filtros): Filtros {
+  const campos = new URLSearchParams(new FormData(buscador) as unknown as Record<string, string>)
+  return estado === 'no-verificadas' ? leerNoVerificadas(campos) : { ...leer('', campos)!, estado }
 }
 
 function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
   const porEmpresa = vista === 'empresas'
-  const filtradas = ordenar(filtrarDatos(datos, filtros), filtros.orden)
-  const ids = new Set(filtradas.map((b) => b.empresa))
+  const { estado, q } = filtros
+  const sinVerificar = !porEmpresa && estado === 'no-verificadas'
+  const registro = filtrarDatos(datos, enRegistro(filtros))
+  const brechas = sinVerificar ? [] : registro
+  const ids = new Set(brechas.map((b) => b.empresa))
   const empresas = porEmpresa ? datos.empresasOrdenadas.filter((e) => ids.has(e.id)) : []
+  const hitos = porEmpresa ? [] : enLinea(registro, casos, filtros)
 
   const textos = textosLista(vista, filtros, datos.sectores, {
-    brechas: filtradas.length,
+    brechas: brechas.length,
     entidades: ids.size,
+    casos: hitos.filter(({ caso }) => caso).length,
   })
-  const noindex = !!filtros.q || !filtradas.length
-  const url = ruta(vista, filtros)
-  const path = url.split('?')[0]
-  const canonical = location.origin + path
+  const canonical = location.origin + ruta(vista, filtros).split('?')[0]
 
   let resultadosHtml: string
-  if (!filtradas.length) {
-    const sinFiltros = filtrarDatos(datos, { q: filtros.q }).length
-    const noVerificadas = casosALaVista(casos, filtros).length
-    resultadosHtml = sinResultados(vista, filtros, datos.empresasOrdenadas, {
-      sinFiltros,
-      noVerificadas,
-    })
-  } else if (porEmpresa) {
-    const filas = empresas
-      .map(
-        (e, i) =>
-          `<a class="row grid" href="/empresa/${e.id}/"><strong>${logoHtml(e.id, i)}<span class="nombre">${esc(e.nombre)} ${etiquetasIconosHtml(e, false)}</span></strong><span>${e.brechas}</span><time datetime="${e.ultima}">${fecha(e.ultima, true)}</time></a>`,
-      )
-      .join('')
-    resultadosHtml = `<div id="empresas">${leyendaHtml(empresas)}<div class="head grid"><span>Entidad</span><span>Brechas</span><span>Último caso</span></div>${filas}</div>`
+  if (porEmpresa ? !empresas.length : !hitos.length) {
+    const deTexto = filtrarDatos(datos, { q }).length
+    resultadosHtml = sinVerificar
+      ? sinCasos(filtros, registro.length)
+      : sinResultados(vista, filtros, datos.empresasOrdenadas, {
+          sinFiltros: porEmpresa ? deTexto : deTexto + casosALaVista(casos, { estado, q }).length,
+          noVerificadas: casosALaVista(casos, { ...filtros, estado: undefined }).length,
+        })
   } else {
-    const filas = filtradas
-      .map(
-        (b, i) =>
-          `<a class="row grid" href="/brecha/${b.empresa}-${b.fecha}/"><time datetime="${b.fecha}">${fecha(b.fecha, true)}</time><strong>${logoHtml(b.empresa, i)}<span class="nombre">${esc(b.nombre)} ${etiquetasIconosHtml(b, b.revisar)}</span></strong><span class="data">${esc(b.resumen)}</span><span class="risk level${b.riesgoIdx}"><span class="sr">Riesgo </span>${b.riesgo}</span></a>`,
-      )
-      .join('')
-    resultadosHtml = `<div id="brechas">${leyendaHtml(filtradas)}${cabecera(filtros)}${filas}</div>`
-  }
-
-  if (filtradas.length)
     resultadosHtml =
-      agrupacion(vista, filtros, { brechas: filtradas.length, entidades: ids.size }) + resultadosHtml
-  const vistasHtml = pestanas(true, filtros, {
-    brechas: filtradas.length,
-    noVerificadas: buscarCasos(casos, filtros).length,
-  })
-
-  return { ...textos, noindex, canonical, resultadosHtml, vistasHtml }
+      porEmpresa || estado === 'verificadas'
+        ? agrupacion(vista, filtros, { brechas: brechas.length, entidades: ids.size })
+        : avisoAtaque(filtros, brechas.length) + explicacion(filtros)
+    if (porEmpresa) {
+      const filas = empresas
+        .map(
+          (e, i) =>
+            `<a class="row grid" href="/empresa/${e.id}/"><strong>${logoHtml(e.id, i)}<span class="nombre">${esc(e.nombre)} ${etiquetasIconosHtml(e, false)}</span></strong><span>${e.brechas}</span><time datetime="${e.ultima}">${fecha(e.ultima, true)}</time></a>`,
+        )
+        .join('')
+      resultadosHtml += `<div id="empresas">${leyendaHtml(empresas)}<div class="head grid"><span>Entidad</span><span>Brechas</span><span>Último caso</span></div>${filas}</div>`
+    } else {
+      // En la portada los meses van dentro de un apartado.
+      const h = portada ? 'h3' : 'h2'
+      const filas = conMeses(hitos, filtros.orden)
+        .map(
+          ({ mes, brecha, caso }, i) =>
+            (mes ? `<${h} class="mes">${mes}</${h}>` : '') +
+            (brecha ? filaBrecha(brecha, i) : caso!.html),
+        )
+        .join('')
+      const leyenda = leyendaHtml(hitos.map(({ brecha, caso }) => brecha ?? caso!.distintivos))
+      resultadosHtml += `<div id="brechas"${esPorRiesgo(filtros.orden) ? '' : ' class="linea"'}>${leyenda}${cabecera(filtros)}${filas}</div>`
+    }
+  }
+  return {
+    ...textos,
+    canonical,
+    resultadosHtml,
+    vistasHtml: pestanas(vista, filtros, contar(registro.length, casos, filtros)),
+  }
 }
 
 let peticionId = 0
@@ -163,7 +175,6 @@ const guardarPortada = () => {
     reponer() {
       for (const [el, nodos] of guardados) el.replaceChildren(...nodos)
       document.getElementById('total')!.textContent = ''
-      mostrarNoVerificadas({})
       document.title = titulo
       document.querySelector<HTMLElement>('.todas')!.hidden = false
       actual = url
@@ -177,8 +188,8 @@ export async function actualizar(
   historial = false,
   objetivo?: { vista: Vista; filtros: Filtros },
 ) {
-  const vista = objetivo?.vista ?? vistaActual()
-  const filtros = objetivo?.filtros ?? filtrosFormulario()
+  const { vista, filtros: elegida } = objetivo ?? vistaActual()
+  const filtros = objetivo ? { ...elegida } : filtrosFormulario(elegida)
   // Un DPI o un teléfono no se busca ni llega a la URL, tampoco sus primeras cifras.
   const personal = !!filtros.q && pareceDatoPersonal(filtros.q)
   if (personal) delete filtros.q
@@ -205,17 +216,10 @@ export async function actualizar(
   }
   avisado = personal
 
-  const vistaFinal = historial ? (location.pathname.split('/')[1] as Vista) || vista : vista
-  const filtrosFinal = historial
-    ? (leer(
-        location.pathname.split('/').filter(Boolean).slice(1).join('/'),
-        new URLSearchParams(location.search),
-      ) ?? filtros)
-    : filtros
-  const { titulo, descripcion, noindex, canonical, vistasHtml, ...lista } = renderLocal(
+  const { titulo, pagina, descripcion, noindex, canonical, vistasHtml, ...lista } = renderLocal(
     datos,
-    vistaFinal,
-    filtrosFinal,
+    vista,
+    filtros,
   )
   const total = personal ? avisoPersonal.titular : lista.total
   const resultadosHtml = personal ? avisoPersonal.html : lista.resultadosHtml
@@ -224,7 +228,6 @@ export async function actualizar(
     if (h1) h1.textContent = titulo
     document.getElementById('vistas')!.innerHTML = vistasHtml
     document.getElementById('resultados')!.innerHTML = resultadosHtml
-    mostrarNoVerificadas(filtrosFinal)
   }, escribiendo)
   if (portada) {
     document.querySelector<HTMLElement>('.todas')!.hidden = true
@@ -233,11 +236,11 @@ export async function actualizar(
     if (registro.getBoundingClientRect().top < 0) registro.scrollIntoView()
   }
   document.getElementById('total')!.textContent = total
-  document.title = conMarca(titulo)
+  document.title = conMarca(pagina)
   if (!escribiendo) aplicarSeo(descripcion, noindex, canonical)
-  buscador.action = ruta(vistaFinal)
-  fijarOrden(vistaFinal === 'brechas' ? filtrosFinal.orden : undefined)
-  filtrar.classList.toggle('active', filtrosSelect.some((f) => f.value) || reiteradas.checked)
+  buscador.action = ruta(vista, { estado: filtros.estado })
+  fijarOrden(vista === 'brechas' ? filtros.orden : undefined)
+  filtrar.classList.toggle('active', filtrosSelect.some((f) => f.value) || !!reiteradas?.checked)
   if (actual !== url) {
     actual = url
     // La primera búsqueda desde la portada deja una entrada para poder volver a ella.
@@ -246,14 +249,14 @@ export async function actualizar(
   }
 }
 
+/** Las pestañas cambian los filtros que se ofrecen: las abre el navegador. */
+const mismosFiltros = ({ filtros }: { filtros: Filtros }) =>
+  (filtros.estado === 'no-verificadas') === (vistaActual().filtros.estado === 'no-verificadas')
+
 export function navegarEnlace(href: string) {
-  const destino = new URL(href)
-  const partes = destino.pathname.split('/').filter(Boolean)
-  const vista = partes[0] as Vista
-  if (vista !== 'brechas' && vista !== 'empresas') return location.assign(href)
-  const estado = leer(partes.slice(1).join('/'), destino.searchParams)
-  if (!estado) return location.assign(href)
-  void actualizar(false, false, { vista, filtros: estado })
+  const destino = leerDireccion(new URL(href))
+  if (!destino || !mismosFiltros(destino)) return location.assign(href)
+  void actualizar(false, false, destino)
 }
 
 export function alVolver() {
@@ -265,17 +268,16 @@ export function alVolver() {
     portada.reponer()
     return
   }
-  const partes = location.pathname.split('/').filter(Boolean)
-  const vista = partes[0] as Vista
-  const estado = leer(partes.slice(1).join('/'), new URLSearchParams(location.search))
-  if ((vista !== 'brechas' && vista !== 'empresas') || !estado) return location.reload()
-  buscador.action = ruta(vista)
-  buscar.value = estado.q ?? ''
-  year.value = estado.anio ?? ''
-  risk.value = estado.riesgo ? clave(estado.riesgo) : ''
-  sector.value = estado.sector ?? ''
-  tipo.value = estado.tipo ?? ''
-  reiteradas.checked = !!estado.reiteradas
-  fijarOrden(vista === 'brechas' ? estado.orden : undefined)
-  void actualizar(false, true, { vista, filtros: estado })
+  const destino = leerDireccion(new URL(location.href))
+  if (!destino || !mismosFiltros(destino)) return location.reload()
+  const { vista, filtros } = destino
+  buscador.action = ruta(vista, { estado: filtros.estado })
+  buscar.value = filtros.q ?? ''
+  year.value = filtros.anio ?? ''
+  risk.value = filtros.riesgo ? clave(filtros.riesgo) : ''
+  tipo.value = filtros.tipo ?? ''
+  if (sector) sector.value = filtros.sector ?? ''
+  if (reiteradas) reiteradas.checked = !!filtros.reiteradas
+  fijarOrden(vista === 'brechas' ? filtros.orden : undefined)
+  void actualizar(false, true, destino)
 }

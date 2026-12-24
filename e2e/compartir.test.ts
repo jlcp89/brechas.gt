@@ -2,7 +2,7 @@ import { beforeAll, expect, test } from 'bun:test'
 import { direccion } from '../src/data/sitio'
 import { $, abrir, delServidor } from './navegador'
 
-const ficha = '/brecha/cemaco-2026-11-18/'
+const ficha = '/brecha/cemaco-2026-11-17/'
 const mensaje = (pagina: ParentNode) => {
   const enlace = new URL($('.compartir a', pagina).getAttribute('href')!)
   expect(enlace.origin + enlace.pathname).toBe('https://wa.me/')

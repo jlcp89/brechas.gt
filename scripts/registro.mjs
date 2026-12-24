@@ -30,12 +30,25 @@ export function leerRegistro() {
     const altas = new Map()
     const corregidas = []
     let anteriores = new Map()
+    let previas = []
     const archivos = readdirSync('migrations').filter((nombre) => nombre.endsWith('.sql'))
     for (const archivo of archivos.sort()) {
       db.exec(readFileSync('migrations/' + archivo, 'utf8'))
       const brechas = leer(db, 'brechas')
       const citadas = Map.groupBy(leer(db, 'fuentes'), slug)
       const actuales = new Map(brechas.map((b) => [slug(b), contenido(b, citadas.get(slug(b)))]))
+      // Una ficha que cambia de fecha es la misma con otra dirección: lleva detrás sus cambios anteriores.
+      const urls = (b) => String((citadas.get(slug(b)) ?? []).map(({ url }) => url))
+      const nuevas = brechas.filter((b) => !altas.has(slug(b)))
+      for (const vieja of previas.filter((b) => !actuales.has(slug(b)))) {
+        const nueva = nuevas.find((b) => b.empresa === vieja.empresa && urls(b) === vieja.urls)
+        if (!nueva) continue
+        const [antes, ahora] = [slug(vieja), slug(nueva)]
+        for (const correccion of corregidas) if (correccion.ficha === antes) correccion.ficha = ahora
+        altas.set(ahora, altas.get(antes))
+        anteriores.set(ahora, anteriores.get(antes))
+      }
+      previas = brechas.map((b) => ({ empresa: b.empresa, fecha: b.fecha, urls: urls(b) }))
       for (const b of brechas) {
         const ficha = slug(b)
         if (!altas.has(ficha)) altas.set(ficha, b.revision)

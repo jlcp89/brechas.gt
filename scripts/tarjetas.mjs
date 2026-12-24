@@ -205,7 +205,7 @@ export async function tarjetas({ dir }) {
   }
 
   const contar = (casos) =>
-    casos.length === 1 ? '1 brecha documentada' : casos.length + ' brechas documentadas'
+    casos.length === 1 ? '1 brecha verificada' : casos.length + ' brechas verificadas'
   const entidades = (casos) => {
     const { size } = new Set(casos.map((b) => b.empresa))
     return size === 1 ? '1 entidad' : size + ' entidades'
@@ -245,7 +245,9 @@ export async function tarjetas({ dir }) {
       }
     }),
     resumen('/empresas/', 'Entidades con brechas de seguridad', empresas.length + ' entidades'),
+    // Las listas tienen también casos sin verificar, que cambian sin compilar: la tarjeta solo cuenta las fichas.
     resumen('/brechas/', 'Todas las brechas de seguridad', contar(brechas)),
+    resumen(ruta('brechas', { estado: 'verificadas' }), 'Brechas verificadas', contar(brechas)),
     ...[...Map.groupBy(brechas, (b) => b.fecha.slice(0, 4))].flatMap(([anio, casos]) => [
       resumen(ruta('brechas', { anio }), 'Brechas de seguridad de ' + anio, contar(casos)),
       resumen(ruta('empresas', { anio }), 'Entidades con brechas de ' + anio, entidades(casos)),

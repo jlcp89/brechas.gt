@@ -8,10 +8,10 @@ const panel = campo('filtros')
 const filtrosSelect = [...panel.querySelectorAll<HTMLSelectElement>('select')]
 const casillas = [...panel.querySelectorAll<HTMLInputElement>('[type="checkbox"]')]
 
-type Motor = typeof import('./motor')
+type Motor = typeof import('./registro-motor')
 let motor: Promise<Motor> | undefined
 const cargar = () =>
-  (motor ??= import('./motor').catch((error: unknown) => {
+  (motor ??= import('./registro-motor').catch((error: unknown) => {
     motor = undefined
     throw error
   }))

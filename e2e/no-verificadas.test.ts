@@ -9,7 +9,7 @@ import { $, abrir, delServidor, escribir, hasta } from './navegador'
 const base = inventarCasos()
 const texto = (elemento: Element) => elemento.textContent!.replace(/\s+/g, ' ').trim()
 const aLaVista = (raiz: ParentNode = document) =>
-  [...raiz.querySelectorAll('#casos:not([hidden]) .row:not([hidden])')].map(({ id }) => id)
+  [...raiz.querySelectorAll('#brechas .row')].map(({ id }) => id)
 const pedir = (ruta: string) => Bun.fetch(process.env.E2E_URL + ruta, { redirect: 'manual' })
 // Lo que hay por recoger mientras se escribe la última búsqueda, que espera 80 ms.
 afterAll(() => Bun.sleep(100))
@@ -22,24 +22,23 @@ describe('la lista', () => {
 
   test('cada fila dice qué datos serían, su riesgo, quién lo cuenta y cuándo, y lleva a su página', () => {
     const fila = $('#' + zapateria, pagina)
-    expect($('.nombre', fila).textContent!.trim()).toBe('Zapatería Inventada')
-    expect(texto($('.risk', fila))).toBe('Riesgo Muy alto')
+    expect(texto($('.nombre', fila))).toBe('Zapatería Inventada No verificada')
+    expect(texto($('.risk', fila))).toBe('Riesgo Muy alto si fuera cierta')
     expect($('time', fila).getAttribute('datetime')).toBe('2026-12-20')
     expect(texto($('.data', fila))).toBe(
-      'Datos de salud, personales y otros ' +
-        'Lo anunció el grupo Grupoinventado, según Ransomware.live',
+      'Datos de salud, personales y otros Según el grupo Grupoinventado (Ransomware.live)',
     )
     expect(fila.getAttribute('href')).toBe(`/no-verificadas/${zapateria}/`)
   })
   test('si nadie dice qué datos son, la fila lo dice y no pone un riesgo', () => {
     const fila = $('#' + conap, pagina)
-    expect(texto($('.data', fila))).toBe('Sin detallar Lo publicó la AGN. La entidad lo niega')
+    expect(texto($('.data', fila))).toBe('Sin detallar Según la AGN. La entidad lo niega')
     expect(texto($('.risk', fila))).toBe('Riesgo Sin estimar')
     expect($('.risk', fila).className).toBe('risk sin-estimar')
     expect(fila.dataset.riesgo).toBeUndefined()
   })
   test('el cuadro del riesgo explica que es el que tendría si fuera cierta', () => {
-    const boton = $('#casos .ayuda', pagina)
+    const boton = $('#brechas .ayuda', pagina)
     const cuadro = $('#' + boton.getAttribute('popovertarget'), pagina)
     expect(texto(cuadro)).toStartWith('Es el que tendría la brecha si fuera cierta.')
     expect($('a', cuadro).getAttribute('href')).toBe('/criterios/#no-verificadas')
@@ -53,7 +52,7 @@ describe('la lista', () => {
   test('avisa antes de la lista de que estar en ella no prueba nada', () => {
     const aviso = $('.advertencia', pagina)
     expect(texto(aviso)).toStartWith('Estar aquí no prueba que haya habido un ataque.')
-    const orden = aviso.compareDocumentPosition($('#casos', pagina))
+    const orden = aviso.compareDocumentPosition($('#brechas', pagina))
     expect(orden & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
   test('quien no tiene ficha lleva sus iniciales, y quien la tiene, su monograma', () => {
@@ -61,7 +60,7 @@ describe('la lista', () => {
     expect(texto(inicial)).toBe('ZI')
     expect(inicial.className).toMatch(/\btono[0-7]\b/)
     expect($('#' + conap, pagina).querySelector('.icono.publica-organismo')).not.toBeNull()
-    for (const fila of pagina.querySelectorAll('#casos .row'))
+    for (const fila of pagina.querySelectorAll('#brechas .row'))
       expect([fila.id, fila.querySelectorAll('strong > :is(img, .inicial)').length]).toEqual([
         fila.id,
         1,
@@ -69,13 +68,13 @@ describe('la lista', () => {
   })
   test('van del más reciente al más antiguo y el recuento es el de la pestaña', async () => {
     const dias = (p: Document) =>
-      [...p.querySelectorAll('#casos .row time')].map((t) => t.getAttribute('datetime')!)
+      [...p.querySelectorAll('#brechas .row time')].map((t) => t.getAttribute('datetime')!)
     expect(dias(pagina).length).toBeGreaterThan(1)
     expect(dias(pagina)).toEqual(dias(pagina).toSorted().reverse())
     expect(texto($('#vistas [aria-current="true"]', pagina))).toBe(
       `No verificadas ${dias(pagina).length}`,
     )
-    const antiguas = await delServidor($('#casos .orden', pagina).getAttribute('href')!)
+    const antiguas = await delServidor($('#brechas .orden', pagina).getAttribute('href')!)
     expect(dias(antiguas)).toEqual(dias(pagina).toSorted())
     expect($('link[rel="canonical"]', antiguas).getAttribute('href')).toEndWith('/no-verificadas/')
   })
@@ -111,7 +110,7 @@ describe('la lista', () => {
   test('se ordenan por riesgo, con las que no se pueden estimar al final', async () => {
     const niveles = async (orden: string) => {
       const ordenada = await delServidor('/no-verificadas/?orden=' + orden)
-      return [...ordenada.querySelectorAll('#casos .row .risk')].map((e) => {
+      return [...ordenada.querySelectorAll('#brechas .row .risk')].map((e) => {
         const nivel = e.className.match(/level(\d)/)
         return nivel ? Number(nivel[1]) : undefined
       })
@@ -131,16 +130,18 @@ describe('la lista', () => {
       [...(await delServidor(ruta)).querySelectorAll('#vistas a')].map((a) => a.getAttribute('href'))
     const esperados = [
       '/brechas/riesgo-alto/instituciones-publicas/?q=conap&orden=mayor-riesgo',
+      '/brechas/verificadas/riesgo-alto/instituciones-publicas/?q=conap&orden=mayor-riesgo',
       '/no-verificadas/?q=conap&riesgo=alto&tipo=publicas&orden=mayor-riesgo',
     ]
     expect(await enlaces(esperados[0])).toEqual(esperados)
     expect(await enlaces(esperados[1])).toEqual(esperados)
+    expect(await enlaces(esperados[2])).toEqual(esperados)
   })
   test('si nada coincide lo dice y lleva a las verificadas que sí', async () => {
     const vacia = await delServidor('/no-verificadas/?q=cemaco')
     expect(aLaVista(vacia)).toEqual([])
     expect(texto($('#empty .titular', vacia))).toBe('No hay ninguna brecha sin verificar con «cemaco»')
-    expect($('#empty .sugerencia a', vacia).getAttribute('href')).toBe('/brechas/?q=cemaco')
+    expect($('#empty .sugerencia a', vacia).getAttribute('href')).toBe('/brechas/verificadas/?q=cemaco')
   })
   test('sin la barra final lleva a la dirección buena', async () => {
     for (const ruta of ['/no-verificadas', '/no-verificadas/' + zapateria]) {
@@ -171,15 +172,15 @@ describe('la página de un caso', () => {
   test('dice qué datos serían, según quién, el riesgo si fuera cierta y qué hacer con cada uno', async () => {
     const pagina = await leer(zapateria)
     expect(texto($('.rating', pagina))).toBe('Riesgo si fuera cierta Muy alto ¿Cómo lo valoramos?')
-    const datos = apartado(pagina, /Qué datos/).nextElementSibling!
+    const datos = apartado(pagina, /damos por filtrada/).nextElementSibling!
     expect(texto(datos)).toBe(
       'Según el grupo Grupoinventado: datos de salud, personales, de contacto, de clientes y contratos.',
     )
     expect(texto(datos.nextElementSibling!)).toStartWith(
-      'Nadie ha comprobado que esos datos hayan salido',
+      'Es la información que indica la publicación. La damos por filtrada, sin haberla comprobado, hasta que',
     )
     expect(texto(datos.nextElementSibling!)).toEndWith(
-      'El riesgo sería muy alto por lo más delicado que se nombra: datos de salud.',
+      'Con ella, el riesgo sería muy alto por lo más delicado que se nombra: datos de salud.',
     )
     expect([...pagina.querySelectorAll('.guias-ficha a')].map((a) => a.getAttribute('href'))).toEqual([
       '/guias/salud/',
@@ -189,10 +190,18 @@ describe('la página de un caso', () => {
   test('si nadie dice qué datos son, no los supone', async () => {
     const pagina = await leer(conap)
     expect(texto($('.rating', pagina))).toBe('Riesgo Sin estimar ¿Cómo lo valoramos?')
-    expect(texto(apartado(pagina, /Qué datos/).nextElementSibling!)).toBe(
-      'Leímos entero lo que publicó la AGN y no dice qué datos serían.',
+    expect(texto(apartado(pagina, /Qué información/).nextElementSibling!)).toBe(
+      'Leímos entero lo que publicó la AGN y no dice qué datos serían. ' +
+        'Mientras nadie lo diga, no damos ninguna por filtrada.',
     )
     expect(pagina.querySelector('.guias-ficha')).toBeNull()
+  })
+  test('señala en qué paso está el caso', async () => {
+    const paso = async (id: string) => texto($('.proceso [aria-current="step"] strong', await leer(id)))
+    expect(await paso(zapateria)).toBe(
+      'Damos por filtrado lo que indica la publicación Este caso está aquí',
+    )
+    expect(await paso(conap)).toBe('Se publica Este caso está aquí')
   })
   test('dice que se recoge solo y con aprobación humana, y nunca que no se ha leído la noticia', async () => {
     for (const pagina of [await leer(zapateria), await leer(conap), await delServidor('/criterios/')]) {
@@ -217,7 +226,10 @@ describe('la página de un caso', () => {
       'La AGN informa de un posible ataque al Consejo Nacional de Áreas Protegidas',
     )
     expect(texto($('article', pagina))).toContain('Lo publicó la AGN.')
-    expect(apartado(pagina, /en contra/).nextElementSibling!.textContent).toBe('La entidad lo niega.')
+    // El desmentido va junto a los datos, antes de los pasos y de los consejos.
+    const desmentido = $('.desmentido', pagina)
+    expect(texto(desmentido)).toStartWith('La entidad lo niega.')
+    expect(texto(desmentido.nextElementSibling!)).toStartWith('Se publica')
     expect(pagina.querySelectorAll('.sources li')).toHaveLength(2)
   })
   test('lo que escriben otros no puede meter etiquetas en la página', async () => {
@@ -264,19 +276,20 @@ describe('en el navegador', () => {
       [() => $('#borrar').click(), ''],
       [() => elegir('risk', 'muy-alto'), '?riesgo=muy-alto'],
       [() => elegir('risk', ''), ''],
-      [() => $('#casos .col-riesgo .orden').click(), '?orden=mayor-riesgo'],
-      [() => $('#casos .col-riesgo .orden').click(), '?orden=menor-riesgo'],
-      [() => $('#casos .orden').click(), ''],
+      [() => $('#brechas .col-riesgo .orden').click(), '?orden=mayor-riesgo'],
+      [() => $('#brechas .col-riesgo .orden').click(), '?orden=menor-riesgo'],
+      [() => $('#brechas .orden').click(), ''],
       [() => elegir('year', '2026'), '?anio=2026'],
-      [() => $('#casos .orden').click(), '?anio=2026&orden=antiguas'],
+      [() => $('#brechas .orden').click(), '?anio=2026&orden=antiguas'],
     ] as const) {
       accion()
       await hasta(() => location.search === query)
       await Bun.sleep(10)
       const servidor = await delServidor('/no-verificadas/' + query)
       expect([query, aLaVista()]).toEqual([query, aLaVista(servidor)])
-      for (const parte of ['#titulo', '#vistas', '#total', '#sin-casos', '#casos .head', 'title'])
-        expect([query, parte, texto($(parte))]).toEqual([query, parte, texto($(parte, servidor))])
+      const junto = (e: Element) => e.textContent!.replace(/\s+/g, '')
+      for (const parte of ['#titulo', '#vistas', '#total', '#resultados', 'title'])
+        expect([query, parte, junto($(parte))]).toEqual([query, parte, junto($(parte, servidor))])
       const enlaces = (raiz: ParentNode) =>
         [...raiz.querySelectorAll(':is(#vistas, .head, #empty) a')].map((a) => a.getAttribute('href'))
       expect(enlaces(document)).toEqual(enlaces(servidor))

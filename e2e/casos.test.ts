@@ -9,17 +9,12 @@ import {
   tituloCaso,
   type Fila,
 } from '../src/data/casos'
-import {
-  buscarCasos,
-  cabeceraCasos,
-  casosALaVista,
-  haySinClasificar,
-  leerFiltrosCasos,
-  ordenarCasos,
-  rutaCasos,
-} from '../src/data/filtros-casos'
-import type { Orden } from '../src/data/filtros'
+import { cabecera, leerNoVerificadas, ruta, type Filtros, type Orden } from '../src/data/filtros'
+import { buscarCasos, casosALaVista, haySinClasificar, ordenarCasos } from '../src/data/linea'
 import { instituciones, porNombre } from '../src/data/instituciones'
+
+const rutaCasos = (filtros: Filtros) => ruta('brechas', { ...filtros, estado: 'no-verificadas' })
+const cabeceraCasos = (filtros: Filtros) => cabecera({ ...filtros, estado: 'no-verificadas' })
 
 // Todo inventado: ni las noticias ni los anuncios existen.
 let numero = 0
@@ -475,12 +470,12 @@ describe('debajo de la lista del registro', () => {
       '/no-verificadas/?q=la+tuerca&anio=2026&riesgo=muy-alto&tipo=sin-clasificar&orden=mayor-riesgo',
     )
     const query = new URLSearchParams(url.split('?')[1])
-    expect(rutaCasos(leerFiltrosCasos(query))).toBe(url)
+    expect(rutaCasos(leerNoVerificadas(query))).toBe(url)
     const otra = new URLSearchParams('q=&anio=99&riesgo=enorme&tipo=otras&orden=raro')
-    expect(rutaCasos(leerFiltrosCasos(otra))).toBe('/no-verificadas/')
+    expect(rutaCasos(leerNoVerificadas(otra))).toBe('/no-verificadas/')
   })
   test('se pueden ver primero los más antiguos, y la cabecera ofrece volver', () => {
-    const antiguas = leerFiltrosCasos(new URLSearchParams('orden=antiguas&tipo=publicas'))
+    const antiguas = leerNoVerificadas(new URLSearchParams('orden=antiguas&tipo=publicas'))
     expect(rutaCasos(antiguas)).toBe('/no-verificadas/?tipo=publicas&orden=antiguas')
     expect(ordenarCasos(casos, antiguas)).toEqual(casos.toReversed())
     expect(ordenarCasos(casos, {})).toEqual(casos)
@@ -503,9 +498,9 @@ describe('debajo de la lista del registro', () => {
     for (const orden of ['antiguas', 'mayor-riesgo', 'menor-riesgo'] as const)
       expect(ordenarCasos(ordenarCasos(casos, { orden }), {})).toEqual(casos)
   })
-  test('sin buscar nada se ven los cinco últimos', () => {
-    expect(casosALaVista(casos, {})).toEqual(casos.slice(0, 5))
-    expect(casosALaVista(casos, { orden: 'antiguas' })).toHaveLength(5)
+  test('sin buscar nada se ven todos', () => {
+    expect(casosALaVista(casos, {})).toEqual(casos)
+    expect(casosALaVista(casos, { estado: 'verificadas' })).toEqual([])
   })
   test('al buscar o elegir un año o un riesgo, todos los que coinciden', () => {
     expect(casosALaVista(casos, { anio: '2026' })).toHaveLength(6)

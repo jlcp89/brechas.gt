@@ -1,88 +1,12 @@
 ---
-import AyudaRiesgo from '../components/AyudaRiesgo.astro'
-import Buscador from '../components/Buscador.astro'
-import FilasCasos from '../components/FilasCasos.astro'
-import Icon from '../components/Icon.astro'
-import Layout from '../components/Layout.astro'
-import MarcoLista from '../components/MarcoLista.astro'
-import OrigenesLeidos from '../components/OrigenesLeidos.astro'
-import { pareceDatoPersonal } from '../data/busqueda'
-import { filtrar } from '../data/consultas'
-import {
-  buscarCasos,
-  cabeceraCasos,
-  enRegistro,
-  haySinClasificar,
-  leerFiltrosCasos,
-  ordenarCasos,
-  textosCasos,
-} from '../data/filtros-casos'
+import Listado from '../components/Listado.astro'
+import { leerNoVerificadas } from '../data/filtros'
 import { leerRecogido } from '../data/no-verificadas'
-import { avisoPersonal, sinCasos, sinLista } from '../data/sin-resultados'
 
 export const prerender = false
 
-const filtros = leerFiltrosCasos(Astro.url.searchParams)
-// Un DPI o un teléfono no se busca: se explica dónde mirar.
-const personal = !!filtros.q && pareceDatoPersonal(filtros.q)
-if (personal) delete filtros.q
-const [verificadas, recogido] = await Promise.all([filtrar(enRegistro(filtros)), leerRecogido()])
-const { casos: todos, lecturas } = recogido ?? { casos: [], lecturas: [] }
-const casos = buscarCasos(todos, filtros)
-const aLaVista = new Set(personal ? [] : casos)
-const aviso = !recogido
-  ? sinLista
-  : personal
-    ? avisoPersonal.html
-    : casos.length
-      ? ''
-      : sinCasos(filtros, verificadas.length)
-const { titulo, pagina, descripcion, total, filtrada } = textosCasos(filtros, casos.length)
-if (recogido) Astro.response.headers.set('Cache-Control', 'public, max-age=300')
+if (await leerRecogido()) Astro.response.headers.set('Cache-Control', 'public, max-age=300')
 else Astro.response.status = 503
 ---
 
-<Layout
-  title={pagina}
-  description={descripcion}
-  noindex={filtrada || personal || !recogido}
-  transiciones
-  sprite
->
-  <MarcoLista {titulo} total={personal ? avisoPersonal.titular : total}>
-    <Buscador
-      slot="buscador"
-      vista="no-verificadas"
-      anios={[...new Set(todos.map(({ dia }) => dia.slice(0, 4)))]}
-      {filtros}
-      brechas={verificadas.length}
-      noVerificadas={casos.length}
-      sinClasificar={haySinClasificar(todos, filtros)}
-    />
-    <p class="advertencia">
-      <strong>Estar aquí no prueba que haya habido un ataque.</strong> Lo dicen los atacantes o la prensa y nadie lo
-      ha comprobado. El riesgo es el que tendría cada brecha si fuera cierta.{' '}
-      <a href="/criterios/#no-verificadas">Cómo se hace esta lista</a>
-    </p>
-    <div class="casos" id="casos" hidden={!aLaVista.size}>
-      <ul class="leyenda-lista" aria-hidden="true" hidden={!casos.some(({ tipo }) => tipo === 'publicas')}>
-        <li>
-          <Icon name="publica" size={15} sprite />
-          Institución pública
-        </li>
-      </ul>
-      <Fragment set:html={cabeceraCasos(filtros)} />
-      <FilasCasos casos={ordenarCasos(todos, filtros)} {aLaVista} />
-    </div>
-    <div id="sin-casos" set:html={aviso} />
-    <Fragment slot="debajo">
-      <AyudaRiesgo sinVerificar />
-      <p class="note">
-        La fecha es la de la primera publicación. Cuando comprobamos un caso, pasa al{' '}
-        <a href="/brechas/">registro</a> y sale de aquí. Si es tu entidad o ves un error,{' '}
-        <a href="/avisar/">escríbenos</a>.
-      </p>
-      <OrigenesLeidos {lecturas} />
-    </Fragment>
-  </MarcoLista>
-</Layout>
+<Listado vista="brechas" filtros={leerNoVerificadas(Astro.url.searchParams)} />

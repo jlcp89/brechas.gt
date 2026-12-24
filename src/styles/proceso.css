@@ -1,0 +1,90 @@
+/* Los tres pasos de «No verificada» a «Verificada». El último lleva la marca de las verificadas. */
+.proceso {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 28px;
+  margin: 22px 0 28px;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+  font: 400 14px/1.5 var(--sans);
+  letter-spacing: -0.01em;
+}
+.proceso li {
+  position: relative;
+  padding: 38px 0 0;
+  color: var(--muted);
+  counter-increment: paso;
+}
+.proceso li::before {
+  content: counter(paso);
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 1.5px dashed #77777c;
+  border-radius: 50%;
+  background: white;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 23px;
+  text-align: center;
+}
+.proceso li:last-child::before {
+  border: 1.5px solid #17466f;
+  background: #17466f;
+  color: white;
+}
+.proceso li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: 34px;
+  right: -20px;
+  border-top: 2px solid var(--line);
+}
+.proceso strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.proceso [aria-current]::before {
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: white;
+  line-height: 22px;
+}
+.proceso .aqui {
+  display: block;
+  width: fit-content;
+  margin-top: 5px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: white;
+  font-size: 12px;
+  font-weight: 500;
+}
+@media (max-width: 760px) {
+  .proceso {
+    grid-template-columns: 1fr;
+  }
+  .proceso li {
+    padding: 2px 0 20px 40px;
+  }
+  .proceso li:not(:last-child)::after {
+    top: 32px;
+    bottom: 6px;
+    left: 12px;
+    right: auto;
+    border-top: 0;
+    border-left: 2px solid var(--line);
+  }
+}
