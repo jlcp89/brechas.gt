@@ -42,7 +42,7 @@ ${presentacion(aviso)} Quiero saber qué datos personales tienen sobre mí. Les 
 
 Si ya no los necesitan, les pido que los borren y me lo confirmen.
 
-Guatemala todavía no tiene una ley general que fije un plazo para responder. Les pido que sigan los Estándares de Protección de Datos de los Estados Iberoamericanos y me contesten por escrito en un mes.
+Guatemala todavía no tiene una ley general que fije un plazo para responder. Los Estándares de Protección de Datos de los Estados Iberoamericanos piden atender estas solicitudes de forma sencilla y expedita. Les pido que me contesten por escrito en un mes.
 
 Me pueden identificar por este correo. Si necesitan comprobar mi identidad de otra forma, díganme cómo y para qué. Por seguridad, no adjunto una copia de mi DPI.
 

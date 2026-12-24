@@ -159,7 +159,7 @@ export const ataques: Ataque[] = [
   {
     fecha: '2023-11-26',
     entidad: 'Ministerio de Finanzas Públicas (Minfin)',
-    efecto: 'Guatecompras y Sicoin fuera de servicio',
+    efecto: 'Guatecompras y SICOIN fuera de servicio',
     texto:
       'Un ataque el domingo 26 de noviembre por la noche y otro el miércoles siguiente dejaron sin servicio los sistemas con los que el Estado compra y lleva sus cuentas. Volvieron la noche del 6 de diciembre. El ministro dijo que el segundo dañó Guatecompras y que había copias de respaldo. Pidió a la Contraloría una auditoría especial de los datos restaurados.',
     fuentes: [

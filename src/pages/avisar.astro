@@ -22,7 +22,7 @@ export const prerender = false
     <p>
       ¿Conoces un incidente que no está en el registro? Cuéntanos qué institución o empresa está implicada,
       cuándo ocurrió y dónde podemos comprobarlo. También puedes corregir una ficha o avisar de un fallo de
-      seguridad de esta web.
+      seguridad de este sitio.
     </p>
     <p>
       ¿Se filtraron tus datos y buscas ayuda? Empieza por <a href="/guias/">las guías</a>: te dicen qué hacer
@@ -31,8 +31,11 @@ export const prerender = false
     <h2>Sin dar tu nombre ni tu correo</h2>
     <p>
       El navegador cifra el mensaje antes de enviarlo. No incluyas información que te identifique,
-      contraseñas, documentos ni datos de personas afectadas. Solo si pides una corrección y quieres
-      respuesta, deja un correo de contacto.
+      contraseñas, documentos ni datos de personas afectadas. Si quieres que te respondamos, deja un correo de
+      contacto. Si no, no hace falta.
+    </p>
+    <p id="corrige" hidden>
+      Vas a corregir <a href="/brechas/">esta ficha</a>. Di qué debe cambiar y dónde se puede comprobar.
     </p>
     <form id="aviso" method="post" autocomplete="off" novalidate>
       <div class="carta" id="redaccion">
@@ -134,6 +137,9 @@ export const prerender = false
         </svg>
         <h2 id="recibido">Aviso recibido</h2>
         <p id="gracias">Tu mensaje se ha guardado cifrado. Gracias por ayudarnos a investigar.</p>
+        <p>
+          Si vuelves a escribirnos sobre esto, incluye esta referencia: <strong id="referencia"></strong>
+        </p>
         <div class="siguiente">
           <a href="/#registro">
             Volver al registro <Icon name="arrow" size={17} />

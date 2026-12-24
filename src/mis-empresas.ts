@@ -104,12 +104,14 @@ let pintados: Set<string> | undefined
 
 function pintarCruce(lista: Empresa[]) {
   const cruce = cruzar(lista)
+  // Una entidad de la que no se sabe qué salió está en la lista, pero no suma ningún dato.
+  const aportan = new Set(cruce.flatMap(({ con }) => con)).size
   // Sin datos conocidos, un cero parecería una buena noticia.
   $('cuantos').textContent = cruce.length ? String(cruce.length) : '?'
   $('de-donde').textContent = !cruce.length
     ? 'No se sabe qué datos se expusieron'
     : (cruce.length === 1 ? 'dato tuyo ' : 'datos tuyos ') +
-      (lista.length === 1 ? 'en 1 entidad' : `al juntar ${lista.length} entidades`)
+      (aportan === 1 ? 'en 1 entidad' : `al juntar ${aportan} entidades`)
   $('circulando').replaceChildren(
     ...cruce.map(({ letra, nombre, icono, delicado, ruta, con }) => {
       const nuevo = pintados && !pintados.has(letra)

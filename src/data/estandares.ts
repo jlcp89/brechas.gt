@@ -53,7 +53,7 @@ export const locales: Norma[] = [
   },
 ]
 
-/** Tratados que Guatemala ha aceptado y que protegen la vida privada. */
+/** Tratados que protegen la vida privada o ayudan a perseguir a quien ataca. Cada uno dice si obliga a Guatemala. */
 export const tratados: Norma[] = [
   {
     nombre: 'Convención Americana sobre Derechos Humanos, artículo 11',
@@ -67,6 +67,12 @@ export const tratados: Norma[] = [
     autor: 'Naciones Unidas · Guatemala se adhirió en 1992',
     url: 'https://www.ohchr.org/es/instruments-mechanisms/instruments/international-covenant-civil-and-political-rights',
     texto: 'Reconoce el mismo derecho a la vida privada y a que la ley lo proteja.',
+  },
+  {
+    nombre: 'Convenio de Budapest sobre la Ciberdelincuencia',
+    autor: 'Consejo de Europa · Guatemala está invitada a adherirse',
+    url: 'https://www.coe.int/en/web/cybercrime/the-budapest-convention',
+    texto: 'Define delitos informáticos comunes y permite que los países colaboren para investigarlos.',
   },
 ]
 
@@ -103,7 +109,7 @@ export const avisos: Aviso[] = [
     norma: 'Convenio 108 modernizado del Consejo de Europa, artículo 7',
     url: convenio108,
     autoridad: 'Sin demora, al menos cuando la brecha pueda afectar gravemente a los derechos.',
-    personas: 'El artículo solo fija el aviso a la autoridad, como mínimo.',
+    personas: 'No lo exige. Como mínimo, obliga a avisar a la autoridad.',
   },
 ]
 
@@ -152,12 +158,5 @@ export const tecnicos: Norma[] = [
     autor: 'PCI Security Standards Council',
     url: 'https://www.pcisecuritystandards.org/standards/pci-dss/',
     texto: 'Lo que debe cumplir quien guarda, procesa o transmite datos de tarjetas de pago.',
-  },
-  {
-    nombre: 'Convenio de Budapest sobre la Ciberdelincuencia',
-    autor: 'Consejo de Europa',
-    url: 'https://www.coe.int/en/web/cybercrime/the-budapest-convention',
-    texto:
-      'Define delitos informáticos comunes y permite que los países colaboren para investigarlos. El Consejo de Europa ha invitado a Guatemala a adherirse.',
   },
 ]

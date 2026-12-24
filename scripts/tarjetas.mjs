@@ -10,6 +10,7 @@ import { claveSector, ruta } from '../src/data/filtros.ts'
 import { datos, datosConGuia } from '../src/data/guias.ts'
 import { guias } from '../src/data/guias-textos.ts'
 import { marca } from '../src/data/sitio.ts'
+import { sinConfirmar } from '../src/data/textos.ts'
 
 const sha1 = (partes) => {
   const h = createHash('sha1')
@@ -226,7 +227,8 @@ export async function tarjetas({ dir }) {
       path: '/brecha/' + slug(b) + '/',
       categoria: 'Ficha de seguridad',
       titulo: b.titulo,
-      pie: 'Se hizo público el ' + fecha(b.fecha),
+      // Es lo que más se ve al compartirla: que no parezca que salieron datos si nadie lo ha confirmado.
+      pie: b.resumen === sinConfirmar ? sinConfirmar : 'Se hizo público el ' + fecha(b.fecha),
       detalle: 'Riesgo estimado ' + b.riesgo.toLowerCase(),
       empresa: b.empresa,
     })),

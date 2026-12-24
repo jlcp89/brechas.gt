@@ -138,7 +138,7 @@ function leyendaHtml(lista: (Distintivos & { revisar?: boolean })[]) {
   }
   const items: [string, string][] = []
   if (pendiente) items.push(['pendiente', 'Alcance por confirmar'])
-  if (publica) items.push(['publica', 'Sector público'])
+  if (publica) items.push(['publica', 'Institución o empresa pública'])
   if (participada) items.push(['participada', 'Participación pública'])
   if (!items.length) return ''
   return `<ul class="leyenda-lista" aria-hidden="true">${items

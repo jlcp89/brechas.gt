@@ -69,10 +69,10 @@ describe('guías', () => {
   })
 })
 
-test('el formulario dice cómo recibir respuesta y que también sirve para fallos de esta web', async () => {
+test('el formulario dice cómo recibir respuesta y que también sirve para fallos de este sitio', async () => {
   const texto = $('main', await delServidor('/avisar/')).textContent!.replace(/\s+/g, ' ')
   expect(texto).toContain('Solo podemos responderte si escribes un correo en el aviso')
-  expect(texto).toContain('fallo de seguridad de esta web')
+  expect(texto).toContain('fallo de seguridad de este sitio')
   expect(texto).not.toContain('No podemos responderte')
 })
 

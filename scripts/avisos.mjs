@@ -1,6 +1,6 @@
 import { cfAsincrono, lanzarCf } from './cf.mjs'
 import { config } from './config.mjs'
-import { agrupar, citar, limpiar } from './leer-aviso.mjs'
+import { agrupar, citar, esBuscado, limpiar } from './leer-aviso.mjs'
 import { createDecipheriv, privateDecrypt, createPublicKey } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -58,7 +58,9 @@ function descifrar(base64) {
 // Caducan a los 30 días: de ahí sale la hora de envío.
 const cola = entries
   .map(({ name, expiration }) => ({ name, enviado: (expiration - 30 * 86400) * 1000 }))
-  .filter(({ name, enviado }) => enviado >= desde && (!opciones.aviso || name === opciones.aviso))
+  .filter(
+    ({ name, enviado }) => enviado >= desde && (!opciones.aviso || esBuscado(name, opciones.aviso)),
+  )
 const avisos = []
 const errores = []
 const pendientes = [...cola]

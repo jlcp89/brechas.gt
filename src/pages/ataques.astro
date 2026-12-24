@@ -38,7 +38,10 @@ const denuncias = 'https://agn.gt/pnc-fortalece-acciones-de-prevencion-ante-aler
       <a href="#cifras">Por qué otras cifras hablan de billones</a>
     </p>
     <h2 id="oficiales">Con fuentes oficiales</h2>
-    <p>Son {ataques.length}, del más reciente al más antiguo.</p>
+    <p>
+      Son {ataques.length}, del más reciente al más antiguo. La fecha es la del ataque. En el registro, cada
+      ficha lleva la del día en que se hizo público.
+    </p>
     <Ataques {ataques} />
     <h2 id="prensa">Reconocidos, pero sin documento oficial en línea</h2>
     <p>
@@ -76,6 +79,11 @@ const denuncias = 'https://agn.gt/pnc-fortalece-acciones-de-prevencion-ante-aler
       ])}
       recuperada={revisionAtaques}
     />
+    <p>
+      Puedes descargar los ataques de esta página, con sus fuentes, en{' '}
+      <a href="/datos/ataques.csv" download="ataques-gt.csv">CSV</a> o en{' '}
+      <a href="/datos/ataques.json" download="ataques-gt.json">JSON</a>.
+    </p>
     <p class="note">
       Abrimos y comprobamos cada enlace el{' '}
       <time datetime={revisionAtaques}>{fecha(revisionAtaques)}</time>. Si falta un ataque o algo no es correcto,{' '}

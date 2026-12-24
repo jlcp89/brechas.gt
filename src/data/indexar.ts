@@ -21,13 +21,16 @@ interface Buscable {
   /** Datos con guía propia, como «dpi,contacto». */
   expuestos: string
 }
+const sinPersonales = (parte: string) => parte.replace(datosPersonales, '')
 /**
- * El titular y los datos de una ficha, para buscar en ellos. «No encontró contraseñas» también las nombra:
- * un dato personal solo cuenta donde la ficha dice que salió.
+ * El titular y los datos de una ficha, para buscar en ellos. «Negó que se comprometiera la base del Renap»
+ * también lo nombra: lo que una ficha descarta no cuenta. Si nadie ha confirmado los datos, se busca en todo el
+ * texto menos en los datos personales.
  */
 export const textoDatos = ({ datos, titulo, expuestos }: Buscable) =>
   [
-    ...[datos, titulo].map((texto) => separar(texto, (parte) => parte.replace(datosPersonales, ''))),
+    separar(datos, (parte, entero) => (entero ? sinPersonales(parte) : '')),
+    separar(titulo, sinPersonales),
     ...leerDatos(expuestos).map((dato) => tambien[dato]),
   ].join(' ')
 

@@ -97,3 +97,28 @@ describe('descarga de los datos', () => {
     expect($('#usar + p', criterios).textContent).toContain('no sirve')
   })
 })
+
+describe('descarga de los ataques', () => {
+  test('lleva los de la página, en el mismo orden y con sus fuentes', async () => {
+    const pagina = await delServidor('/ataques/')
+    for (const ruta of ['/datos/ataques.csv', '/datos/ataques.json'])
+      expect($(`a[href="${ruta}"][download]`, pagina)).not.toBeNull()
+    const { ataques, campos: suyos } = (await (await pedir('/datos/ataques.json')).json()) as {
+      ataques: { entidad: string; fuentes: string[]; citas: string[] }[]
+      campos: Record<string, string>
+    }
+    const texto = pagina.querySelector('main')!.textContent!.replace(/\s+/g, ' ')
+    let desde = 0
+    for (const { entidad, fuentes, citas } of ataques) {
+      const aqui = texto.indexOf(entidad, desde)
+      expect([entidad, aqui >= desde]).toEqual([entidad, true])
+      desde = aqui
+      for (const url of fuentes) expect(pagina.querySelector(`a[href="${url}"]`)).not.toBeNull()
+      for (const cita of citas) expect(texto).toContain(cita)
+    }
+    const hoja = (await (await pedir('/datos/ataques.csv')).text()).replace(/^\ufeff/, '')
+    const [columnas, ...filas] = leerCsv(hoja)
+    expect(columnas).toEqual(Object.keys(suyos))
+    expect(filas.map((fila) => fila[1])).toEqual(ataques.map((a) => a.entidad))
+  })
+})

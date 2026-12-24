@@ -268,6 +268,12 @@ export const bibliografia: Fuente[] = [
     url: 'https://www.incibe.es/sites/default/files/contenidos/politicas/documentos/2024/Contrase%C3%B1as_Pol%C3%ADtica%20de%20seguridad_2024.pdf',
   },
   {
+    autor: 'WhatsApp',
+    titulo: 'Cómo recuperar una cuenta comprometida',
+    medio: 'Servicio de ayuda de WhatsApp',
+    url: 'https://faq.whatsapp.com/1131652977717250/?locale=es_LA',
+  },
+  {
     autor: 'Have I Been Pwned',
     titulo: 'Check if your email address has been exposed in a data breach',
     traduccion: 'Comprueba si tu correo electrónico quedó expuesto en una filtración',

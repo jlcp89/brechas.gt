@@ -4,7 +4,13 @@ import { enCuantas } from '../src/data/guias'
 import { aEntidad, conArticulo, deEntidad, iniciales } from '../src/data/nombres'
 import { frasePlazo } from '../src/data/plazos'
 import { correo, solicitudPrivada, solicitudPublica } from '../src/data/pregunta'
-import { resumirHistorial, tituloBrecha, tituloEmpresa } from '../src/data/textos'
+import {
+  descripcionBrecha,
+  resumirHistorial,
+  sinConfirmar,
+  tituloBrecha,
+  tituloEmpresa,
+} from '../src/data/textos'
 
 describe('nombres de las entidades', () => {
   test('las instituciones llevan artículo y las marcas, no', () => {
@@ -53,6 +59,13 @@ describe('nombres de las entidades', () => {
     expect(tituloBrecha({ ...abril, resumen: 'DPI, salario y datos bancarios de su personal' })).toBe(
       'Brecha de datos de la Universidad de San Carlos (abril de 2026)',
     )
+  })
+
+  test('la descripción no promete datos afectados si nadie los ha confirmado', () => {
+    // Una primera frase tan larga no cabe: queda la descripción corta.
+    const caso = { titulo: 'Un ataque', hechos: 'Palabra '.repeat(40) }
+    expect(descripcionBrecha({ ...caso, resumen: sinConfirmar })).toContain('Consulta qué se sabe')
+    expect(descripcionBrecha({ ...caso, resumen: 'DPI' })).toContain('Consulta los datos afectados')
   })
 
   test('el historial lleva la sigla con la que se busca a la institución', () => {

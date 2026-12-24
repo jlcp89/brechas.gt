@@ -12,7 +12,7 @@ const todas = empresas.toSorted((a, b) => a.nombre.localeCompare(b.nombre, 'es')
 
 <Layout
   title="Mis entidades: qué datos tuyos pudieron salir"
-  description="Marca las instituciones y empresas que tienen datos tuyos y mira sus brechas, qué se expuso y qué hacer. La lista se guarda solo en tu dispositivo."
+  description="Marca las instituciones y empresas que tienen datos tuyos y mira sus brechas, qué se expuso y qué hacer. La lista se guarda solo en tu navegador."
 >
   <div class="registros">
     <a class="back" href="/">
@@ -27,7 +27,7 @@ const todas = empresas.toSorted((a, b) => a.nombre.localeCompare(b.nombre, 'es')
     <p class="local">
       <Icon name="risk" />
       <span>
-        <strong>Tu lista se guarda solo en este dispositivo y no se envía a internet.</strong> No la
+        <strong>Tu lista se guarda solo en este navegador y no se envía a internet.</strong> No la
         recibimos ni podemos verla. <a href="/criterios/#mis-empresas">Cómo funciona</a>.
       </span>
     </p>
@@ -71,9 +71,9 @@ const todas = empresas.toSorted((a, b) => a.nombre.localeCompare(b.nombre, 'es')
         <section aria-labelledby="circulan">
           <h2 id="circulan">Lo que se puede saber de ti</h2>
           <p class="cruce"><strong id="cuantos"></strong> <span id="de-donde"></span></p>
+          <p id="sin-detalle" class="aclaracion" hidden></p>
           <ul id="circulando" class="datos-cruzados"></ul>
           <p id="matiz" class="aclaracion">Pudieron exponerse. Solo cada entidad puede confirmarte si te afecta.</p>
-          <p id="sin-detalle" class="aclaracion" hidden></p>
         </section>
         <section aria-labelledby="suyas">
           <h2 id="suyas">Sus brechas</h2>

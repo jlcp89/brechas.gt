@@ -50,7 +50,7 @@ const casos = brechas.filter((b) => b.expuestos.includes(dato))
         </li>
       ))}
     </ol>
-    <h2>{guia.usado.titulo}</h2>
+    <h2 id="usado">{guia.usado.titulo}</h2>
     <ul class="pasos">
       {guia.usado.pasos.map(([titulo, texto]) => (
         <li>

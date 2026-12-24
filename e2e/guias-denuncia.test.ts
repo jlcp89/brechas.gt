@@ -10,6 +10,20 @@ describe('guías por tipo de dato', () => {
       expect(texto(dato)).toContain(denunciaMp)
   })
 
+  test('quien ya dio un código encuentra qué hacer, también desde la guía del DPI', () => {
+    const [titulo, pasos] = guias.contacto.usado.pasos[0]
+    expect(titulo).toBe('Un código de WhatsApp o de SMS')
+    expect(pasos).toContain('registra otra vez tu número')
+    expect(texto('dpi')).toContain(datosConGuia.contacto.ruta + '#usado')
+  })
+
+  test('el plazo de la Ley de Tarjetas de Crédito y la Diaco son solo para las de crédito', () => {
+    const [reclamo, diaco] = guias.tarjeta.usado.pasos
+    expect(reclamo[1]).toContain('Si es de crédito, la Ley de Tarjetas de Crédito')
+    expect(reclamo[1]).toContain(datosConGuia.cuenta.ruta + '#usado')
+    expect(diaco[0]).toStartWith('Si es de crédito')
+  })
+
   test('ninguna manda a un teléfono, un organismo o un documento de España', () => {
     for (const dato of datos)
       expect(texto(dato)).not.toMatch(/\b017\b|AEPD|Guardia Civil|CIRBE|\bIBAN\b|\bDNI\b|\bmóvil\b/)

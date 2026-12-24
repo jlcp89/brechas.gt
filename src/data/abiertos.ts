@@ -79,7 +79,13 @@ const celda = (valor: unknown) => {
   return /[",;\r\n]/.test(texto) ? `"${texto.replaceAll('"', '""')}"` : texto
 }
 
-/** Una fila por ficha. La marca del principio hace que Excel lea bien las tildes. */
+/** Una tabla con los nombres de las columnas. La marca del principio hace que Excel lea bien las tildes. */
+export function tabla(filas: Record<string, unknown>[]) {
+  const lineas = [Object.keys(filas[0]), ...filas.map((fila) => Object.values(fila))]
+  return '\ufeff' + lineas.map((linea) => linea.map(celda).join(',') + '\r\n').join('')
+}
+
+/** Una fila por ficha. */
 export function enCsv(brechas: BrechaEstatica[]) {
   const filas = brechas.map((b) => {
     const ficha = publicar(b)
@@ -91,6 +97,5 @@ export function enCsv(brechas: BrechaEstatica[]) {
       citas: ficha.citas.join('\n'),
     }
   })
-  const lineas = [Object.keys(filas[0]), ...filas.map((fila) => Object.values(fila))]
-  return '\ufeff' + lineas.map((linea) => linea.map(celda).join(',') + '\r\n').join('')
+  return tabla(filas)
 }

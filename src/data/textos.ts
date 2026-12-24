@@ -14,7 +14,7 @@ export const mesAnio = /* @__PURE__ */ new Intl.DateTimeFormat(idioma, {
 })
 
 /** Resumen de las fichas en las que no consta que se expusieran datos personales. */
-const sinConfirmar = 'Sin datos personales confirmados'
+export const sinConfirmar = 'Sin datos personales confirmados'
 
 export function tituloBrecha(b: Pick<Resumen, 'nombre' | 'fecha' | 'resumen' | 'titulo'>) {
   const { nombre, fecha, resumen, titulo } = b
@@ -51,12 +51,16 @@ function frases(texto: string, minimo: number) {
 }
 
 /** Los hechos completos o, si no caben, sus primeras frases, con el titular delante si hay sitio. */
-export function descripcionBrecha({ hechos, titulo }: Pick<Brecha, 'hechos' | 'titulo'>) {
+export function descripcionBrecha({
+  hechos,
+  titulo,
+  resumen,
+}: Pick<Brecha, 'hechos' | 'titulo' | 'resumen'>) {
   if (hechos.length <= limites.descripcion) return hechos
   return (
     frases(`${titulo}. ${hechos}`, titulo.length + 2) ??
     frases(hechos, 80) ??
-    `${titulo}. Consulta los datos afectados, la respuesta de la entidad y qué puedes hacer.`
+    `${titulo}. Consulta ${resumen === sinConfirmar ? 'qué se sabe' : 'los datos afectados'}, la respuesta de la entidad y qué puedes hacer.`
   )
 }
 

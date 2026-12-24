@@ -21,6 +21,11 @@ test('en el formulario solo se pueden ejecutar nuestro código y Turnstile', asy
   expect(politica.match(/frame-src ([^;]+)/)?.[1]).toBe('https://challenges.cloudflare.com')
 })
 
+test('sin venir de una ficha no habla de corregirla', () => {
+  expect($('#corrige').hidden).toBe(true)
+  expect(texto.value).toBe('')
+})
+
 test('la nota bajo el formulario ocupa todo el ancho, sin equilibrar las líneas', async () => {
   // happy-dom no descarga el CSS: se añade el de la compilación.
   for (const hoja of document.querySelectorAll('link[rel="stylesheet"]')) {
@@ -78,7 +83,10 @@ test('envía el aviso cifrado y muestra el recibo', async () => {
   expect(url).toBe('/api/aviso')
   expect(opciones?.method).toBe('POST')
   expect(opciones?.headers).toEqual({ 'X-Turnstile': 'codigo-de-prueba' })
-  const cuerpo = new TextDecoder().decode(await (opciones!.body as Blob).arrayBuffer())
-  expect(cuerpo).not.toContain('Ejemplo')
+  const paquete = await (opciones!.body as Blob).arrayBuffer()
+  expect(new TextDecoder().decode(paquete)).not.toContain('Ejemplo')
+  // El Worker nombra el aviso con este mismo hash: la referencia permite encontrarlo en el buzón.
+  const nombre = new Bun.CryptoHasher('sha256').update(paquete).digest('hex')
+  expect($('#referencia').textContent).toBe(nombre.slice(0, 12))
   expect(texto.value).toBe('')
 })

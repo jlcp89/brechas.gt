@@ -42,6 +42,7 @@ const fuenteDenuncia: Cita = ['Denuncia por internet', denunciaMp]
 /** La cita el apartado «Pregunta a la entidad qué tiene de ti», que está en todas las guías. */
 const fuenteDerecho: Cita = ['Derecho a preguntar qué datos tienen de ti', leyAcceso]
 const hibp = 'https://haveibeenpwned.com/'
+const recuperarWhatsapp = 'https://faq.whatsapp.com/1131652977717250/?locale=es_LA'
 const fuenteHibp: Cita = ['Filtraciones conocidas en las que aparece tu correo', hibp]
 
 const denunciar = (pruebas: string): Paso => [
@@ -61,7 +62,7 @@ export const guias: Record<Dato, Guia> = {
     ahora: [
       [
         'Si te llaman sabiendo tu DPI, cuelga',
-        `Que sepan tu DPI, tu nombre o tu dirección no prueba que llamen de tu banco ni de una institución: pueden haberlo sacado de una filtración. Cuelga y llama tú a su número oficial. No des ningún código que te llegue por SMS o por WhatsApp. Si te amenazan o te piden dinero, llama al ${lineaExtorsion}. Hay más pasos en la [guía del teléfono](/guias/telefono/).`,
+        `Que sepan tu DPI, tu nombre o tu dirección no prueba que llamen de tu banco ni de una institución: pueden haberlo sacado de una filtración. Cuelga y llama tú a su número oficial. No des ningún código que te llegue por SMS o por WhatsApp. Si ya lo diste, mira [qué hacer](/guias/telefono/#usado). Si te amenazan o te piden dinero, llama al ${lineaExtorsion}.`,
       ],
       [
         'Guarda el aviso',
@@ -196,10 +197,10 @@ export const guias: Record<Dato, Guia> = {
       pasos: [
         [
           'Reclama al emisor por escrito',
-          'Llama para bloquear la tarjeta y presenta después el reclamo con los cargos que no reconoces. La Ley de Tarjetas de Crédito (Decreto 2-2024) da al emisor 15 días para responderte por escrito. Guarda la constancia: la necesitarás si no hay acuerdo.',
+          'Llama para bloquear la tarjeta y presenta después el reclamo con los cargos que no reconoces. Si es de crédito, la Ley de Tarjetas de Crédito (Decreto 2-2024) da al emisor 15 días para responderte por escrito: guarda la constancia, la necesitarás si no hay acuerdo. Si es de débito, sigue los pasos de [la guía de cuenta bancaria](/guias/cuenta/#usado).',
         ],
         [
-          'Acude a la Diaco si no llegan a un acuerdo',
+          'Si es de crédito y no llegan a un acuerdo, acude a la Diaco',
           `Tiene una [unidad para usuarios de tarjetas de crédito](${diacoTarjetas}), creada por la Ley de Tarjetas de Crédito. Antes tienes que haber reclamado al emisor. Presenta la queja [en su página](${diacoQueja}), en el [1544](tel:1544) o en una de sus sedes. En los cinco días hábiles siguientes, envía a la dirección que indica esa página el número de queja, una copia de tu DPI, el estado de cuenta y la constancia de tu reclamo.`,
         ],
         denunciar('Lleva el estado de cuenta con los cargos marcados y tu reclamo al emisor.'),
@@ -328,6 +329,10 @@ export const guias: Record<Dato, Guia> = {
     usado: {
       titulo: 'Si ya abriste el enlace o diste datos',
       pasos: [
+        [
+          'Un código de WhatsApp o de SMS',
+          `Si era de WhatsApp, abre la aplicación y [registra otra vez tu número](${recuperarWhatsapp}) con el código nuevo que te llegue: así se cierra la sesión de quien entró. Si te pide un PIN que no conoces, espera siete días y vuelve a intentarlo. Avisa a tus contactos para que no manden dinero ni códigos, y no pidas que reporten tu cuenta antes de recuperarla: WhatsApp puede bloquearla. Si el código era de tu banco, llámalo ya.`,
+        ],
         ['Datos del banco', 'Llama a tu banco, bloquea la tarjeta y revisa los movimientos.'],
         [
           'Una contraseña',
@@ -351,6 +356,7 @@ export const guias: Record<Dato, Guia> = {
         'Duplicado de la tarjeta SIM',
         'https://www.incibe.es/ciudadania/blog/por-que-un-ciberdelincuente-le-interesa-duplicar-tu-tarjeta-sim',
       ],
+      ['Cómo recuperar una cuenta de WhatsApp en la que entró otra persona', recuperarWhatsapp],
       fuenteHibp,
       fuenteDenuncia,
       fuenteExtorsion,
@@ -393,7 +399,7 @@ export const guias: Record<Dato, Guia> = {
         denunciar('Lleva las capturas, el aviso de la brecha y lo que hayas pedido a la entidad.'),
         [
           'Busca asesoría legal',
-          'Guatemala no tiene una autoridad de protección de datos que pueda sancionar. Ante una institución pública cabe un recurso de revisión; ante una empresa, un amparo. Lo explicamos en [qué te protege en Guatemala](/estandares/#guatemala).',
+          'Guatemala no tiene una autoridad de protección de datos que pueda sancionar. Ante una institución pública cabe un recurso de revisión; ante una empresa, un amparo. Lo explicamos en [la página de estándares, en «Qué hay hoy en Guatemala»](/estandares/#guatemala).',
         ],
       ],
     },

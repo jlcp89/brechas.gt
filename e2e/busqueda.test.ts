@@ -37,6 +37,12 @@ describe('búsqueda de datos expuestos', () => {
     expect(await fichas('dpi')).not.toContain('usac-2026-04-27')
   })
 
+  test('buscar una entidad no lleva a la ficha de otra que solo la nombra para descartarla', async () => {
+    // En la del Minex, el canciller niega que se comprometiera la base del Renap.
+    expect(await fichas('Renap')).toEqual([])
+    expect(await fichas('apostillas')).toEqual(['minex-2022-10-05'])
+  })
+
   test('da las mismas brechas que anuncia la guía de ese dato', async () => {
     for (const [q, ruta] of [
       ['dpi', '/guias/dpi/'],

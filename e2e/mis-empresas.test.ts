@@ -67,6 +67,14 @@ describe('al marcar entidades', () => {
     expect($('#circulando .nuevo').textContent).toContain('SaludInstituto de Cancerología')
   })
 
+  test('una entidad de la que no se sabe qué salió no cuenta como si sumara datos', async () => {
+    await pulsar('cemaco')
+    await pulsar('landivar')
+    expect($('#de-donde').textContent).toBe('datos tuyos en 1 entidad')
+    expect($('.cruce + #sin-detalle').hidden).toBe(false)
+    expect($('#sin-detalle a').getAttribute('href')).toBe('/empresa/landivar/')
+  })
+
   test('en el móvil, una barra al pie cuenta lo que suma sin dejar de marcar', async () => {
     await pulsar('cemaco')
     const barra = () => {

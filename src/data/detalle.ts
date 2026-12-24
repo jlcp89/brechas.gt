@@ -37,12 +37,12 @@ const sinConfirmar = /^(no hay datos afectados confirmados|sin confirmar|no ha c
  * El texto de una ficha en minúsculas y sin tildes. Pasa por `cambiar` lo que no da por expuesto: lo que la
  * entidad excluye, lo que asegura solo el atacante o, si nadie lo ha confirmado, el texto entero.
  */
-export function separar(texto: string, cambiar: (parte: string) => string) {
+export function separar(texto: string, cambiar: (parte: string, entero: boolean) => string) {
   const limpio = sinTildes(texto)
-  if (sinConfirmar.test(limpio)) return cambiar(limpio)
+  if (sinConfirmar.test(limpio)) return cambiar(limpio, true)
   return limpio
     .split(/[.;:]\s+/)
-    .map((frase) => frase.replace(descarte, (parte) => cambiar(parte)))
+    .map((frase) => frase.replace(descarte, (parte) => cambiar(parte, false)))
     .join('. ')
 }
 

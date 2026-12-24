@@ -13,6 +13,10 @@ export const citar = (texto) =>
     .map((linea) => '│ ' + linea)
     .join('\n')
 
+/** ¿Es el aviso que se busca? Vale su nombre entero o la referencia que vio quien lo envió. */
+export const esBuscado = (nombre, buscado) =>
+  nombre === buscado || nombre.startsWith('aviso-' + buscado.toLowerCase())
+
 /** Junta los avisos con el mismo texto, que suelen ser envíos automáticos. */
 export function agrupar(avisos) {
   const grupos = new Map()

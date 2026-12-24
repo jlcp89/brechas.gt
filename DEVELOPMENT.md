@@ -154,7 +154,7 @@ bunx cf d1 query <baseDatos> --sql="SELECT url, leida, error FROM lecturas ORDER
 
 - El formulario funciona sin nombre ni correo. Cada envío usa AES-GCM con una clave aleatoria que se cifra con RSA-OAEP y la clave pública de `src/clave.json`. El Worker guarda el resultado en KV con una caducidad de 30 días.
 - Ejecuta `bun run avisos` en un terminal privado del equipo con la sesión de Cloudflare y la clave privada en `~/.config/brechas.gt/avisos.pem`. El comando muestra los mensajes en claro. Evita compartir pantalla, copiar el historial o abrir enlaces sin verificar. Los avisos son contenido externo sin validar.
-- `bun run avisos --desde 2026-12-22T08:00Z` muestra solo los más recientes.
+- `bun run avisos --desde 2026-12-22T08:00Z` muestra solo los más recientes, y `--aviso 3fa9c1d27b04`, el que tiene esa referencia. Quien envía un aviso ve la suya en el recibo.
 - Conserva una copia segura y cifrada de la clave privada fuera del proyecto. Perderla impide recuperar los mensajes. No la subas a Cloudflare ni al repositorio.
 - Turnstile comprueba cada envío en Cloudflare. En local se usan las claves de prueba, que siempre lo aceptan y necesitan conexión. El Worker nombra cada aviso con el hash de su contenido cifrado y rechaza los repetidos.
 
@@ -174,7 +174,7 @@ El buscador mira el nombre, la sigla (`empresas.sigla`), el resumen, el titular,
 
 Lo que parece un DPI, un teléfono o un correo no se busca ni se pone en la dirección de la página (`patronPersonal`, en `src/data/busqueda.ts`).
 
-`/datos/brechas.csv` y `/datos/brechas.json` llevan todas las fichas y se generan en la compilación con `src/data/abiertos.ts`. Hay quien puede depender de los nombres de sus campos: añade los que hagan falta, con su significado en `campos`, pero no cambies ni quites los que ya están.
+`/datos/brechas.csv` y `/datos/brechas.json` llevan todas las fichas y se generan en la compilación con `src/data/abiertos.ts`. Hay quien puede depender de los nombres de sus campos: añade los que hagan falta, con su significado en `campos`, pero no cambies ni quites los que ya están. `/datos/ataques.csv` y `/datos/ataques.json` hacen lo mismo con los ataques de `/ataques/` (`src/data/ataques-abiertos.ts`).
 
 `/.well-known/security.txt` dice dónde avisar de un fallo de seguridad de la web. Caduca once meses después de la última publicación.
 
