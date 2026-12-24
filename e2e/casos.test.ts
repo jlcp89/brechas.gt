@@ -139,7 +139,17 @@ test.each([
   ['SAT niega haber pagado por el hackeo', false],
   ['SAT descarta pagar tras el ciberataque', false],
 ])('«%s»: ¿la entidad lo niega? %p', (titulo, negado) => {
-  expect(agruparCasos([noticia('2026-01-05', titulo)], [])[0].negado).toBe(negado)
+  expect(agruparCasos([noticia('2026-01-05', titulo)], [])[0].respuesta).toBe(
+    negado ? 'La entidad lo niega' : null,
+  )
+})
+
+test('si la entidad reconoce el intento pero no daños, también se dice', () => {
+  const respuesta = (titulo: string) => agruparCasos([noticia('2026-01-05', titulo)], [])[0].respuesta
+  expect(respuesta('INE confirma intentos de ciberataque pero no hay afectación en los sistemas')).toBe(
+    'Según el titular, no hubo afectación',
+  )
+  expect(respuesta('INE sufre ciberataque sin afectación a sus usuarios')).toBeNull()
 })
 
 describe('las fuentes', () => {

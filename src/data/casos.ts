@@ -28,8 +28,8 @@ export interface Caso {
   grupos: string[]
   /** Los medios que lo publicaron. */
   medios: string[]
-  /** Algún titular dice que la entidad lo niega. */
-  negado: boolean
+  /** Lo que responde la entidad, si algún titular lo dice. */
+  respuesta: string | null
   /** Por lo que se encuentra en el buscador, ya normalizado. */
   texto: string
   fuentes: Fuente[]
@@ -67,7 +67,15 @@ const margenPrensa = 180
 
 const negacion =
   /\b(?:niegan?|descartan?|desmienten?) (?:(?:un|el|la|algun|ningun|posibles?|supuest[oa]s?|haber (?:sido|sufrido)) )*(?:hacke|jaque|ciber|ataque|intrusion|filtracion|incidente|vulner)|\bno (?:sufrio|sufrieron|(?:fue|fueron|ha sido|han sido) (?:vulnerad|atacad|hackead))|\bbase de datos (?:se encuentra|esta) integra\b/
-const niega = (titulo: string) => negacion.test(normalizar(titulo).replace(/["'“”«»]/g, ''))
+// «Sin afectación a sus clientes» no dice nada de los sistemas.
+const ileso = /\b(?:no (?:hay|hubo)|sin) afectacion(?:es)?\b(?! (?:a|para) )/
+
+/** La respuesta de la entidad que cuentan los titulares. Si uno la niega y otro no, se dice que la niega. */
+function respuestaDe(titulos: string[]) {
+  const limpios = titulos.map((titulo) => normalizar(titulo).replace(/["'“”«»]/g, ''))
+  if (limpios.some((titulo) => negacion.test(titulo))) return 'La entidad lo niega'
+  return limpios.some((titulo) => ileso.test(titulo)) ? 'Según el titular, no hubo afectación' : null
+}
 
 const citar = ({ url, origen, dia, titulo, autor, grupo, visto }: Fila): Fuente => {
   const medio = origenDe(origen)?.nombre ?? new URL(url).hostname
@@ -102,7 +110,7 @@ function formar(clave: string, filas: Fila[]): Caso {
     dia: filas[0].dia,
     grupos,
     medios,
-    negado: noticias.some(({ titulo }) => niega(titulo)),
+    respuesta: respuestaDe(noticias.map(({ titulo }) => titulo)),
     texto: normalizar([nombre, clave, ...grupos].join(' ')),
     fuentes: filas.map(citar),
   }

@@ -87,7 +87,7 @@ else Astro.response.status = 503
               </small>
               <p>
                 {quienLoDice(caso)}.{' '}
-                {caso.negado && <strong>La entidad lo niega.</strong>}
+                {caso.respuesta && <strong>{caso.respuesta}.</strong>}
               </p>
               <Referencias fuentes={caso.fuentes} />
             </li>

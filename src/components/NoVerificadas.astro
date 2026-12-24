@@ -44,7 +44,7 @@ const aLaVista = new Set(casosALaVista(casos, filtros))
           </strong>
           <span class="data">
             {quienLoDice(caso)}
-            {caso.negado && '. La entidad lo niega'}
+            {caso.respuesta && '. ' + caso.respuesta}
           </span>
           <span class="sello">No verificada</span>
         </a>
