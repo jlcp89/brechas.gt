@@ -24,7 +24,7 @@ GitHub repite estas comprobaciones en cada propuesta de cambio y en cada envío 
 
 Formatea el código con `bun fmt`. La configuración está en `bunfig.toml`. Bun no formatea ni analiza los archivos `.astro`: sus tipos se comprueban con `bun run check`.
 
-Los tests de extremo a extremo de `e2e/` usan `bun test` y happy-dom en lugar de un navegador. Necesitan la base de datos local (`bun run datos`) y una compilación reciente. `bun run e2e` ejecuta `bun test --isolate`: sin aislarlos, las páginas compartirían el motor de búsqueda. Arrancan la vista previa de esa compilación, abren cada página con su HTML y sus scripts compilados y comprueban la búsqueda, los filtros, «Mis entidades», los botones de las fichas, los estándares y el envío cifrado de avisos.
+Los tests de extremo a extremo de `e2e/` usan `bun test` y happy-dom en lugar de un navegador. Necesitan la base de datos local (`bun run datos`) y una compilación reciente. `bun run e2e` ejecuta `bun test --isolate`: sin aislarlos, las páginas compartirían el motor de búsqueda. Arrancan la vista previa de esa compilación, abren cada página con su HTML y sus scripts compilados y comprueban la búsqueda, los filtros, «Mis entidades», los botones de las fichas, los estándares y el envío cifrado de avisos. Solo `desarrollo.test.ts` arranca `bun run dev`, para comprobar que sus páginas también responden.
 
 ## Publicar
 
@@ -54,7 +54,7 @@ bun run verificar https://brechasgt.d3sarrollo.dev    # media hora después
    - `nombre`: el más conocido. `src/data/nombres.ts` le pone el artículo en los textos («del Ministerio de Trabajo»).
    - `sigla`: cómo se la conoce, si no es por su nombre, como «USAC» o «Mintrab». Sale en el título de su página. Si no, `NULL`.
    - `sector`: uno de estos, si encaja: Banca, Comercio, Educación, Energía, Gobierno, Justicia, Minería, Salud, Tecnología, Telecomunicaciones.
-   - `publica`: `organismo` si es el Estado o depende de él y `empresa` si es una sociedad con mayoría pública. Si no, `NULL`. Los sectores Gobierno y Justicia la llevan siempre. Si es de otro país, añade su ley en `leyExtranjera` (`src/data/pregunta.ts`): la guatemalteca no la obliga a responder.
+   - `publica`: `organismo` si es el Estado o depende de él y `empresa` si es una sociedad con mayoría pública. Si no, `NULL`. Los sectores Gobierno y Justicia la llevan siempre. Si es de otro país, añade su ley en `leyExtranjera` (`src/data/pregunta.ts`): la guatemalteca no la obliga a responder. Si deja que cada persona descargue sus datos en línea, añade esa página en `descargas`, en el mismo archivo.
    - `participacion_publica`: qué parte del capital tiene el Estado si es menos de la mitad.
    - `privacidad`: el correo para datos personales o información pública que publica la entidad.
    - Ejecuta `bun run logos` para dibujar su monograma en `public/logos`. No usamos los logotipos de las entidades.

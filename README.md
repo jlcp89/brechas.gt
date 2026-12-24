@@ -88,9 +88,8 @@ Necesitas [Bun](https://bun.sh) 1.5.0 y [Node.js](https://nodejs.org) 26. No hac
 git clone https://github.com/jlcp89/brechas.gt.git
 cd brechas.gt
 bun install
-bun run datos      # crea la base de datos local
-bun run build
-bun run preview    # http://localhost:4321
+bun run datos    # crea la base de datos local
+bun run dev      # http://localhost:4321
 ```
 
 En tu equipo, la lista de no verificadas empieza vacía: [así se llena](DEVELOPMENT.md#casos-no-verificados).
