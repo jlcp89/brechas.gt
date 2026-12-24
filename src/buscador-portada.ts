@@ -8,7 +8,7 @@ const filtros = [...panel.querySelectorAll<HTMLSelectElement>('select')]
 const year = campo<HTMLSelectElement>('year')
 const risk = campo<HTMLSelectElement>('risk')
 const sector = campo<HTMLSelectElement>('sector')
-const publicas = campo<HTMLInputElement>('publicas')
+const tipo = campo<HTMLSelectElement>('tipo')
 const reiteradas = campo<HTMLInputElement>('repite')
 
 // Un DPI o un teléfono no salen del navegador: quedarían en la URL y en el historial.
@@ -21,7 +21,7 @@ const ir = () => {
     /^20\d\d$/.test(year.value) && year.value,
     risk.value && 'riesgo-' + risk.value,
     sector.value && 'sector-' + sector.value,
-    publicas.checked && 'instituciones-publicas',
+    tipo.value && (tipo.value === 'publicas' ? 'instituciones-publicas' : 'entidades-privadas'),
     reiteradas.checked && 'reiteradas',
   ]
   const q = personal.test(buscar.value) ? '' : buscar.value.trim().slice(0, 100)
@@ -75,7 +75,7 @@ panel.addEventListener('change', ir)
 campo('borrar').addEventListener('click', borrar)
 campo<HTMLButtonElement>('limpiar').addEventListener('click', () => {
   for (const f of filtros) f.value = ''
-  publicas.checked = reiteradas.checked = false
+  reiteradas.checked = false
 })
 document.addEventListener('keydown', (event) => {
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing)

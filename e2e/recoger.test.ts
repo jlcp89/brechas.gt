@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { origenes, siguiente, ultimaLectura, type Lectura } from '../src/data/origenes'
+import { callado, origenes, siguiente, ultimaLectura, type Lectura } from '../src/data/origenes'
 import { recoger, type Pedir } from '../src/data/recoger'
 import { versionReglas } from '../src/data/titulares'
 import { enMemoria } from './memoria'
@@ -121,6 +121,11 @@ describe('un turno', () => {
     await recoger(db, pagina('<html>Comprobando tu navegador</html>'), inicio)
     expect(lecturas()[0].error).toContain('formato')
   })
+  test('una respuesta enorme se descarta aunque no diga cuánto ocupa', async () => {
+    await recoger(db, pagina(' '.repeat(3_000_001)), inicio)
+    expect(hallazgos()).toEqual([])
+    expect(lecturas()[0].error).toBe('La respuesta es demasiado grande')
+  })
   test('el anuncio que desaparece de su origen se retira', async () => {
     await recoger(db, conAnuncios('Uno', 'Dos', 'Tres'), inicio)
     await recoger(db, conAnuncios('Uno', 'Tres'), tras(6))
@@ -216,4 +221,9 @@ test('cada dirección es del dominio de su origen y no se repite', () => {
       expect(url).toStartWith('https://')
       expect(new URL(url).hostname).toEndWith(dominio)
     }
+})
+
+test('una fuente que lleva más de tres días sin responder se señala', () => {
+  expect(callado('2026-01-01T00:00:00.000Z', new Date('2026-01-03T00:00:00Z'))).toBe(false)
+  expect(callado('2026-01-01T00:00:00.000Z', new Date('2026-01-05T00:00:00Z'))).toBe(true)
 })

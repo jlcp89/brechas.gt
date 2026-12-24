@@ -1,8 +1,7 @@
 import type { RegistroCliente } from 'virtual:registro-estatico'
 import {
-  buscarCasos,
+  agrupacion,
   cabecera,
-  casosALaVista,
   clave,
   claveSector,
   leer,
@@ -15,6 +14,7 @@ import {
 } from './data/filtros'
 import { fecha, miniatura, original, riesgos, type Distintivos, type Riesgo } from './data/registro'
 import { contiene, normalizar, palabras, pareceDatoPersonal } from './data/busqueda'
+import { buscarCasos, casosALaVista, pestanas, type TipoCaso } from './data/filtros-casos'
 import { avisoPersonal, sinResultados } from './data/sin-resultados'
 import { conMarca } from './data/marca'
 
@@ -27,7 +27,7 @@ const filtrosSelect = [...panel.querySelectorAll<HTMLSelectElement>('select')]
 const year = campo<HTMLSelectElement>('year')
 const risk = campo<HTMLSelectElement>('risk')
 const sector = campo<HTMLSelectElement>('sector')
-const publicas = campo<HTMLInputElement>('publicas')
+const tipo = campo<HTMLSelectElement>('tipo')
 const reiteradas = campo<HTMLInputElement>('repite')
 
 const entidadesHtml: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
@@ -173,6 +173,7 @@ const casos = [...(bloque?.querySelectorAll<HTMLElement>('.row') ?? [])].map((fi
   fila,
   dia: fila.dataset.dia!,
   texto: fila.dataset.texto!,
+  tipo: fila.dataset.tipo as TipoCaso,
 }))
 /** Los casos sin verificar ya están en la página: solo se muestran los que tocan. */
 function mostrarNoVerificadas(filtros: Filtros) {
@@ -210,7 +211,7 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
     if (filtros.anio && !b.fecha.startsWith(filtros.anio)) continue
     if (filtros.riesgo && b.riesgo !== filtros.riesgo) continue
     if (filtros.sector && b.sector !== filtros.sector) continue
-    if (filtros.publicas && !b.publica) continue
+    if (filtros.tipo && (filtros.tipo === 'publicas') !== !!b.publica) continue
     if (filtros.reiteradas && !datos.repetidas.has(b.empresa)) continue
     if (!contiene(b.texto, buscadas)) continue
     filtradas.push(b)
@@ -254,10 +255,13 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
     resultadosHtml = `<div id="brechas">${leyendaHtml(filtradas)}${cabecera(filtros)}${filas}</div>`
   }
 
-  const vistasHtml =
-    `<a href="${esc(ruta('brechas', filtros))}"${vista === 'brechas' ? ' aria-current="true"' : ''}>Brechas <span>${filtradas.length}</span></a>` +
-    `<a href="${esc(ruta('empresas', { ...filtros, orden: undefined }))}"${vista === 'empresas' ? ' aria-current="true"' : ''}>Entidades <span>${ids.size}</span></a>` +
-    `<a href="/no-verificadas/">No verificadas <span>${buscarCasos(casos, filtros).length}</span></a>`
+  if (filtradas.length)
+    resultadosHtml =
+      agrupacion(vista, filtros, { brechas: filtradas.length, entidades: ids.size }) + resultadosHtml
+  const vistasHtml = pestanas(true, filtros, {
+    brechas: filtradas.length,
+    noVerificadas: buscarCasos(casos, filtros).length,
+  })
 
   return { ...textos, noindex, canonical, resultadosHtml, vistasHtml }
 }
@@ -362,7 +366,7 @@ export async function actualizar(
   const total = personal ? avisoPersonal.titular : lista.total
   const resultadosHtml = personal ? avisoPersonal.html : lista.resultadosHtml
   // La lista se sustituye entera: quien ordena o cambia de vista con el teclado conserva su sitio.
-  const enlaces = () => [...document.querySelectorAll<HTMLElement>('#vistas a, .orden')]
+  const enlaces = () => [...document.querySelectorAll<HTMLElement>('#vistas a, .agrupar a, .orden')]
   const foco = enlaces().indexOf(document.activeElement as HTMLElement)
   const cambiar = () => {
     const h1 = document.getElementById('titulo')
@@ -392,10 +396,7 @@ export async function actualizar(
   if (!escribiendo) aplicarSeo(descripcion, noindex, canonical)
   buscador.action = ruta(vistaFinal)
   fijarOrden(vistaFinal === 'brechas' ? filtrosFinal.orden : undefined)
-  filtrar.classList.toggle(
-    'active',
-    filtrosSelect.some((f) => f.value) || publicas.checked || reiteradas.checked,
-  )
+  filtrar.classList.toggle('active', filtrosSelect.some((f) => f.value) || reiteradas.checked)
   if (actual !== url) {
     actual = url
     // La primera búsqueda desde la portada deja una entrada para poder volver a ella.
@@ -432,7 +433,7 @@ export function alVolver() {
   year.value = estado.anio ?? ''
   risk.value = estado.riesgo ? clave(estado.riesgo) : ''
   sector.value = estado.sector ?? ''
-  publicas.checked = !!estado.publicas
+  tipo.value = estado.tipo ?? ''
   reiteradas.checked = !!estado.reiteradas
   fijarOrden(vista === 'brechas' ? estado.orden : undefined)
   void actualizar(false, true, { vista, filtros: estado })

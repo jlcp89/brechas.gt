@@ -1,5 +1,5 @@
 import { beforeAll, expect, spyOn, test } from 'bun:test'
-import { $, abrir, conEstilos, escribir, hasta } from './navegador'
+import { $, abrir, conEstilos, delServidor, escribir, hasta } from './navegador'
 
 beforeAll(() => abrir('/'))
 
@@ -68,7 +68,7 @@ test('avisa, antes del recuento, de que el registro no recoge todas las brechas'
   const aviso = $('.intro .parcial')
   expect(aviso.textContent).toContain('No están todas')
   // Si hay casos sin verificar, dice cuántos y dónde están.
-  const [, , casos] = [...document.querySelectorAll('#vistas span')].map((n) => Number(n.textContent))
+  const [, casos] = [...document.querySelectorAll('#vistas span')].map((n) => Number(n.textContent))
   expect($('a', aviso).getAttribute('href')).toBe(casos ? '/no-verificadas/' : '/criterios/#registro')
   const posicion = aviso.compareDocumentPosition($('#vistas'))
   expect(posicion & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -107,4 +107,19 @@ test('el texto oculto de la tira de casos graves no ensancha la página en el m�
     ['absolute', 'relative'],
     ['absolute', 'relative'],
   ])
+})
+
+test('solo hay dos categorías; por entidad es otra forma de ver las verificadas', async () => {
+  for (const ruta of ['/', '/brechas/', '/empresas/', '/no-verificadas/']) {
+    const pagina = await delServidor(ruta)
+    const pestanas = [...pagina.querySelectorAll('#vistas a')]
+    expect(pestanas.map((a) => a.textContent!.replace(/\s*\d+$/, ''))).toEqual([
+      'Verificadas',
+      'No verificadas',
+    ])
+    const actual = ruta === '/no-verificadas/' ? 1 : 0
+    expect(pestanas.map((a) => a.getAttribute('aria-current'))[actual]).toBe('true')
+    const maneras = [...pagina.querySelectorAll('.agrupar a')].map((a) => a.getAttribute('href'))
+    expect(maneras).toEqual(actual ? [] : ['/brechas/', '/empresas/'])
+  }
 })

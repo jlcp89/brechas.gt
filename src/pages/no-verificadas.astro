@@ -11,17 +11,31 @@ import Referencias from '../components/Referencias.astro'
 import Vistas from '../components/Vistas.astro'
 import type { Fuente } from '../data/apa'
 import { quienLoDice } from '../data/casos'
-import { totales } from '../data/consultas'
+import { patronPersonal, pareceDatoPersonal } from '../data/busqueda'
+import { filtrar } from '../data/consultas'
+import { tipoDe } from '../data/filtros'
+import { buscarCasos, leerFiltrosCasos, nombresTipo, type TipoCaso } from '../data/filtros-casos'
 import { diaLocal } from '../data/lectores'
 import { leerRecogido } from '../data/no-verificadas'
-import { origenes, ultimaLectura } from '../data/origenes'
+import { callado, origenes, ultimaLectura } from '../data/origenes'
 import { fecha } from '../data/registro'
+import { avisoPersonal } from '../data/sin-resultados'
 import { idioma } from '../data/sitio'
 
 export const prerender = false
 
-const [{ brechas, empresas }, recogido] = await Promise.all([totales(), leerRecogido()])
-const { casos, lecturas } = recogido ?? { casos: [], lecturas: [] }
+const filtros = leerFiltrosCasos(Astro.url.searchParams)
+// Un DPI o un teléfono no se busca: se explica dónde mirar.
+const personal = !!filtros.q && pareceDatoPersonal(filtros.q)
+if (personal) delete filtros.q
+const filtrada = !!(filtros.q || filtros.anio || filtros.tipo)
+const [verificadas, recogido] = await Promise.all([
+  filtrar({ ...filtros, tipo: tipoDe(filtros.tipo) }),
+  leerRecogido(),
+])
+const { casos: todos, lecturas } = recogido ?? { casos: [], lecturas: [] }
+const casos = personal ? [] : buscarCasos(todos, filtros)
+const anios = [...new Set(todos.map(({ dia }) => dia.slice(0, 4)))]
 const porAnio = [...Map.groupBy(casos, ({ dia }) => dia.slice(0, 4))]
 const hora = new Intl.DateTimeFormat(idioma, {
   timeZone: 'America/Guatemala',
@@ -38,7 +52,10 @@ const leidos = origenes.flatMap((origen): Fuente[] => {
       titulo: origen.nombre,
       url: `https://${origen.dominio}/`,
       recuperada: diaLocal(momento),
-      aporta: 'Última lectura: ' + hora.format(momento),
+      aporta:
+        'Última lectura: ' +
+        hora.format(momento) +
+        (callado(leida, new Date()) ? '. Desde entonces no responde.' : ''),
     },
   ]
 })
@@ -49,6 +66,7 @@ else Astro.response.status = 503
 <Layout
   title="Brechas de seguridad no verificadas en Guatemala"
   description="Lo que anuncian los grupos de atacantes y publica la prensa sobre ataques a entidades de Guatemala, recogido de forma automática, sin verificar y con sus fuentes."
+  noindex={filtrada || personal}
 >
   <article>
     <a class="back" href="/">
@@ -57,7 +75,7 @@ else Astro.response.status = 503
     </a>
     <h1>Brechas no verificadas</h1>
     <div class="toolbar">
-      <Vistas vista="no-verificadas" {brechas} {empresas} noVerificadas={casos.length} />
+      <Vistas {filtros} brechas={verificadas.length} noVerificadas={casos.length} />
     </div>
     <p class="aviso">
       <strong>Que una entidad esté aquí no prueba que la hayan atacado.</strong> Un programa lee varias veces al
@@ -70,9 +88,58 @@ else Astro.response.status = 503
       es la tuya o ves un error, <a href="/avisar/">escríbenos</a>.
     </p>
     {!recogido && <p>Ahora mismo no podemos leer la lista. Vuelve a probar en unos minutos.</p>}
-    {casos.length > 0 && (
-      <p>
-        Son {casos.length}, de la más reciente a la más antigua. La fecha es la de la primera publicación.
+    {todos.length > 0 && (
+      <form id="filtrar-casos" action="/no-verificadas/" role="search">
+        <label>
+          Entidad
+          <input
+            name="q"
+            type="search"
+            value={filtros.q}
+            maxlength="100"
+            placeholder="Nombre de la entidad"
+            autocomplete="off"
+            data-personal={patronPersonal}
+          />
+        </label>
+        <label>
+          Tipo
+          <select name="tipo">
+            <option value="">Todas</option>
+            {(Object.keys(nombresTipo) as TipoCaso[]).map((tipo) => (
+              <option value={tipo} selected={tipo === filtros.tipo}>
+                {{ publicas: 'Públicas', privadas: 'Privadas', 'sin-clasificar': 'Sin clasificar' }[tipo]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Año
+          <select name="anio">
+            <option value="">Todos</option>
+            {anios.map((anio) => (
+              <option value={anio} selected={anio === filtros.anio}>
+                {anio}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button class="boton">Filtrar</button>
+      </form>
+    )}
+    <div id="aviso-personal" hidden={!personal} set:html={avisoPersonal.html} />
+    {todos.length > 0 && !personal && (
+      <p id="recuento">
+        {filtrada ? (
+          <>
+            {casos.length ? `Coinciden ${casos.length} de ${todos.length}.` : 'Ningún caso coincide.'}{' '}
+            <a href="/no-verificadas/">Quitar los filtros</a>
+          </>
+        ) : (
+          `Son ${casos.length}, de la más reciente a la más antigua.`
+        )}{' '}
+        La fecha es la de la primera publicación.
+        {!filtros.tipo && ' «Sin clasificar» quiere decir que no sabemos si la entidad es pública o privada.'}
       </p>
     )}
     {porAnio.map(([anio, suyos]) => (
@@ -83,7 +150,8 @@ else Astro.response.status = 503
             <li id={caso.id}>
               <h3>{caso.nombre}</h3>
               <small>
-                <time datetime={caso.dia}>{fecha(caso.dia)}</time> · <span class="sello">No verificada</span>
+                <time datetime={caso.dia}>{fecha(caso.dia)}</time> · {nombresTipo[caso.tipo]} ·{' '}
+                <span class="sello">No verificada</span>
               </small>
               <p>
                 {quienLoDice(caso)}.{' '}
@@ -101,15 +169,17 @@ else Astro.response.status = 503
       <Externo href="https://ransomware.live/">Ransomware.live</Externo>, un proyecto independiente que vigila
       sus páginas. De cada anuncio solo tomamos a quién nombra, quién lo dice y cuándo. No enlazamos a las
       páginas de los atacantes ni contamos qué dicen tener. Las noticias son de los medios que permiten leer sus
-      titulares.
+      titulares. El país de cada entidad que nombran los atacantes es el que indica Ransomware.live.
     </p>
     <Referencias fuentes={leidos} />
     <h2 id="como">Cómo elige el programa</h2>
     <p>
       Compara las palabras de cada titular con una lista de ataques y otra de entidades del país. No usa
       inteligencia artificial ni redacta nada: el título, la firma y la fecha son los de la fuente. Si un
-      titular no nombra a ninguna entidad conocida, no aparece aquí.{' '}
+      titular no nombra a ninguna entidad conocida, no aparece aquí. Tampoco si solo cuenta que la entidad lo
+      niega, si avisa de una estafa o si recuerda un ataque antiguo.{' '}
       <a href="/criterios/#no-verificadas">Más sobre esta lista</a>
     </p>
   </article>
 </Layout>
+<script src="../filtrar-casos.ts"></script>

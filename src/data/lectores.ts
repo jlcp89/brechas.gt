@@ -59,12 +59,15 @@ function diaDe(url: string, fecha: string) {
   return Number.isNaN(+momento) ? undefined : diaLocal(momento)
 }
 
-/** Sin los parámetros con los que un medio cuenta de dónde llegan sus lectores. */
+/**
+ * Sin los parámetros que no forman parte de la dirección: los que cuentan de dónde llegan los lectores y los del
+ * buscador de Prensa Libre, que cambian en cada lectura y guardarían la misma noticia muchas veces.
+ */
 function enlace(texto: string) {
   if (!URL.canParse(texto)) return ''
   const url = new URL(texto)
   for (const clave of [...url.searchParams.keys()])
-    if (clave.startsWith('utm_')) url.searchParams.delete(clave)
+    if (/^(?:utm_|swpmtx)/.test(clave)) url.searchParams.delete(clave)
   return url.href
 }
 

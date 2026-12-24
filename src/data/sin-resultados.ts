@@ -40,12 +40,12 @@ function atacada(q: string) {
  */
 export function sinResultados(
   vista: Vista,
-  { q, anio, riesgo, sector, publicas, reiteradas }: Filtros,
+  { q, anio, riesgo, sector, tipo, reiteradas }: Filtros,
   empresas: { id: string; nombre: string }[],
   { sinFiltros, noVerificadas }: { sinFiltros: number; noVerificadas: number },
 ) {
   if (q && pareceDatoPersonal(q)) return avisoPersonal.html
-  const filtrada = !!(anio || riesgo || sector || publicas || reiteradas)
+  const filtrada = !!(anio || riesgo || sector || tipo || reiteradas)
   const sugeridas = q && !sinFiltros ? parecidos(q, empresas) : []
   const enlaces = sugeridas.map((e) => `<a href="/empresa/${e.id}/">${esc(e.nombre)}</a>`)
   const lista =

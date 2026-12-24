@@ -1,7 +1,8 @@
 import type { Fuente } from './apa.ts'
 import { normalizar } from './busqueda.ts'
+import type { TipoCaso } from './filtros-casos.ts'
 import { claveSector } from './filtros.ts'
-import { instituciones, nombreDe } from './instituciones.ts'
+import { esPublica, instituciones, nombreDe } from './instituciones.ts'
 import { diaLocal } from './lectores.ts'
 import { origenDe } from './origenes.ts'
 
@@ -13,6 +14,8 @@ export interface Fila {
   titulo: string
   autor: string | null
   grupo: string | null
+  /** El de la entidad, si lo da el grupo. */
+  dominio: string | null
   entidades: string
   visto: string
 }
@@ -22,6 +25,7 @@ export interface Caso {
   /** «renap-2026-04-28». Es su ancla en la página. */
   id: string
   nombre: string
+  tipo: TipoCaso
   /** Día en que se publicó por primera vez. */
   dia: string
   /** Los grupos que dicen haberla atacado. */
@@ -66,16 +70,23 @@ const margen = 60
 const margenPrensa = 180
 
 const negacion =
-  /\b(?:niegan?|descartan?|desmienten?) (?:(?:un|el|la|algun|ningun|posibles?|supuest[oa]s?|haber (?:sido|sufrido)) )*(?:hacke|jaque|ciber|ataque|intrusion|filtracion|incidente|vulner)|\bno (?:sufrio|sufrieron|(?:fue|fueron|ha sido|han sido) (?:vulnerad|atacad|hackead))|\bbase de datos (?:se encuentra|esta) integra\b/
+  /\b(?:niegan?|descartan?|desmienten?) (?:(?:un|el|la|algun|ningun|posibles?|supuest[oa]s?|haber (?:sido|sufrido)) )*(?:hacke|jaque|ciber|ataque|intrusion|filtracion|incidente|vulner)|\bno (?:sufrio|sufrieron|(?:fue|fueron|ha sido|han sido) (?:vulnerad|atacad|hackead))|\bbase de datos (?:se encuentra|esta) integra\b|^falso:|\bes falso (?:el |la |que )?(?:(?:supuest[oa]|presunt[oa]|posible) )?(?:hacke|jaque|ciber|ataque|filtracion|vulner)|\b(?:hacke|jaque|ciber|ataque|filtracion)[^.,:;?]{0,30} es falso\b/
 // «Sin afectación a sus clientes» no dice nada de los sistemas.
 const ileso = /\b(?:no (?:hay|hubo)|sin) afectacion(?:es)?\b(?! (?:a|para) )/
 
-/** La respuesta de la entidad que cuentan los titulares. Si uno la niega y otro no, se dice que la niega. */
-function respuestaDe(titulos: string[]) {
-  const limpios = titulos.map((titulo) => normalizar(titulo).replace(/["'“”«»]/g, ''))
-  if (limpios.some((titulo) => negacion.test(titulo))) return 'La entidad lo niega'
-  return limpios.some((titulo) => ileso.test(titulo)) ? 'Según el titular, no hubo afectación' : null
+/** Lo que responde la entidad en un titular. */
+function respuestaEn(titular: string) {
+  const limpio = normalizar(titular).replace(/["'“”«»]/g, '')
+  if (negacion.test(limpio)) return 'La entidad lo niega'
+  return ileso.test(limpio) ? 'Según el titular, no hubo afectación' : null
 }
+/** Si un titular la niega y otro no, se dice que la niega. */
+function respuestaDe(titulos: string[]) {
+  const respuestas = titulos.map(respuestaEn)
+  return respuestas.find((r) => r?.includes('niega')) ?? respuestas.find(Boolean) ?? null
+}
+/** ¿Alguien dice que hubo un ataque? Si solo se ha publicado que no lo hubo, no hay caso que contar. */
+const alguienLoDice = (filas: Fila[]) => filas.some(({ grupo, titulo }) => grupo || !respuestaEn(titulo))
 
 const citar = ({ url, origen, dia, titulo, autor, grupo, visto }: Fila): Fuente => {
   const medio = origenDe(origen)?.nombre ?? new URL(url).hostname
@@ -99,6 +110,8 @@ function partir(filas: Fila[]) {
 const unicos = (valores: string[]) => [...new Set(valores)]
 function formar(clave: string, filas: Fila[]): Caso {
   const nombre = nombreDe(clave) ?? filas[0].titulo
+  const dominio = filas.find((fila) => fila.dominio)?.dominio ?? null
+  const publica = esPublica(clave, dominio)
   const grupos = unicos(filas.flatMap(({ grupo }) => grupo ?? []))
   const noticias = filas.filter(({ grupo }) => !grupo)
   const medios = unicos(
@@ -107,6 +120,7 @@ function formar(clave: string, filas: Fila[]): Caso {
   return {
     id: `${clave}-${filas[0].dia}`,
     nombre,
+    tipo: publica === undefined ? 'sin-clasificar' : publica ? 'publicas' : 'privadas',
     dia: filas[0].dia,
     grupos,
     medios,
@@ -118,7 +132,7 @@ function formar(clave: string, filas: Fila[]): Caso {
 
 /**
  * Junta por entidad y fecha lo recogido, del caso más reciente al más antiguo. Deja fuera los comprobados:
- * cuando un caso entra en el registro, sale solo de aquí.
+ * cuando un caso entra en el registro, sale solo de aquí. También los que solo cuentan un desmentido.
  */
 export function agruparCasos(filas: Fila[], comprobados: Comprobado[]): Caso[] {
   const porEntidad = new Map<string, Fila[]>()
@@ -145,7 +159,7 @@ export function agruparCasos(filas: Fila[], comprobados: Comprobado[]): Caso[] {
   return [...porEntidad]
     .flatMap(([entidad, suyas]) =>
       partir(suyas)
-        .filter((parte) => !comprobado(entidad, parte))
+        .filter((parte) => alguienLoDice(parte) && !comprobado(entidad, parte))
         .map((parte) => formar(entidad, parte)),
     )
     .sort((a, b) => b.dia.localeCompare(a.dia) || a.nombre.localeCompare(b.nombre))

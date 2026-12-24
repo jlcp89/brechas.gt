@@ -11,7 +11,8 @@ import Layout from './Layout.astro'
 import Logo from './Logo.astro'
 import NoVerificadas from './NoVerificadas.astro'
 import * as datos from '../data/consultas'
-import { buscarCasos, casosALaVista, ruta, textosLista, type Filtros, type Vista } from '../data/filtros'
+import { agrupacion, ruta, textosLista, type Filtros, type Vista } from '../data/filtros'
+import { buscarCasos, casosALaVista } from '../data/filtros-casos'
 import { noVerificadas } from '../data/no-verificadas'
 import { fecha, slug } from '../data/registro'
 import { sinResultados } from '../data/sin-resultados'
@@ -44,8 +45,8 @@ const { titulo, total, descripcion } = textosLista(vista, filtros, sectores, {
   entidades: ids.size,
 })
 // Cada filtro tiene su tarjeta; con varios, la del primero.
-const { anio, riesgo, sector, publicas } = filtros
-const tarjeta = anio ? { anio } : riesgo ? { riesgo } : sector ? { sector } : { publicas }
+const { anio, riesgo, sector, tipo } = filtros
+const tarjeta = anio ? { anio } : riesgo ? { riesgo } : sector ? { sector } : { tipo }
 ---
 
 <Layout
@@ -73,10 +74,12 @@ const tarjeta = anio ? { anio } : riesgo ? { riesgo } : sector ? { sector } : { 
       {filtros}
       {reiteradas}
       brechas={brechas.length}
-      empresas={ids.size}
       noVerificadas={buscarCasos(casos, filtros).length}
     />
     <div id="resultados">
+      {brechas.length > 0 && (
+        <Fragment set:html={agrupacion(vista, filtros, { brechas: brechas.length, entidades: ids.size })} />
+      )}
       {!brechas.length ? (
         <Fragment set:html={vacio} />
       ) : porEmpresa ? (

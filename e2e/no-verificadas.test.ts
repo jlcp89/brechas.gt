@@ -1,5 +1,5 @@
 import { Database } from 'bun:sqlite'
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { origenes, type Lectura } from '../src/data/origenes'
 import { versionReglas } from '../src/data/titulares'
 import { baseLocal } from './base-local'
@@ -34,6 +34,14 @@ insertar({
   dia: '2019-03-03',
   titulo: 'Conap niega hackeo <img src=x onerror=alert(1)> inventado',
   autor: 'Pérez, A.',
+  entidades: 'conap',
+})
+insertar({
+  ...comun,
+  url: 'https://agn.gt/alerta' + marca,
+  origen: 'agn',
+  dia: '2019-03-03',
+  titulo: 'Alertan de hackeo inventado al Conap',
   entidades: 'conap',
 })
 afterAll(() => {
@@ -73,11 +81,14 @@ describe('la página', () => {
   })
   test('avisa si la entidad lo niega', () => {
     const conap = $('#conap-2019-03-03', pagina)
-    expect(texto(conap)).toContain('Lo publicó La Hora. La entidad lo niega.')
+    expect(texto(conap)).toMatch(
+      /Lo publicaron (?:La Hora y la AGN|la AGN y La Hora)\. La entidad lo niega\./,
+    )
     expect(texto($('#' + ancla, pagina))).not.toContain('lo niega')
   })
   test('lo que escriben otros no puede meter etiquetas en la página', () => {
     expect($('#conap-2019-03-03 .sources', pagina).innerHTML).toContain('&lt;img src=x')
+    expect($('#conap-2019-03-03 .sello', pagina)).not.toBeNull()
     expect(pagina.querySelector('img[onerror]')).toBeNull()
   })
   test('van del más reciente al más antiguo y el recuento es el de la pestaña', () => {
@@ -102,6 +113,48 @@ describe('la página', () => {
         true,
       ])
     }
+  })
+  test('se filtra por el nombre de la entidad y por si es pública o privada', async () => {
+    const ids = async (query: string) => {
+      const filtrada = await delServidor('/no-verificadas/' + query)
+      expect($('meta[name="robots"]', filtrada).getAttribute('content')).toBe('noindex')
+      const casos = [...filtrada.querySelectorAll('.ataques > li')].map(({ id }) => id)
+      expect(texto($('#vistas [aria-current]', filtrada))).toBe(`No verificadas ${casos.length}`)
+      return casos
+    }
+    expect(await ids('?q=zapateria')).toEqual([ancla])
+    expect(await ids('?q=conap&tipo=publicas')).toEqual(['conap-2019-03-03'])
+    expect(await ids('?q=conap&tipo=privadas')).toEqual([])
+    expect(await ids('?tipo=sin-clasificar&anio=2026')).toContain(ancla)
+    expect(await ids('?tipo=publicas')).not.toContain(ancla)
+  })
+  test('al pasar de una pestaña a la otra se conservan la búsqueda y el tipo', async () => {
+    const enlaces = async (ruta: string) =>
+      [...(await delServidor(ruta)).querySelectorAll('#vistas a')].map((a) => a.getAttribute('href'))
+    const esperados = [
+      '/brechas/instituciones-publicas/?q=conap',
+      '/no-verificadas/?q=conap&tipo=publicas',
+    ]
+    expect(await enlaces(esperados[0])).toEqual(esperados)
+    expect(await enlaces(esperados[1])).toEqual(esperados)
+  })
+  test('un DPI no se busca ni llega a la dirección', async () => {
+    const buscada = await delServidor('/no-verificadas/?q=1234567890101')
+    expect($('#aviso-personal', buscada).hidden).toBe(false)
+    expect(buscada.querySelectorAll('.ataques > li')).toHaveLength(0)
+    await abrir('/no-verificadas/')
+    const ir = spyOn(location, 'assign').mockImplementation(() => {})
+    const formulario = $<HTMLFormElement>('#filtrar-casos')
+    $<HTMLInputElement>('[name="q"]', formulario).value = '1234567890101'
+    formulario.requestSubmit()
+    expect(ir).not.toHaveBeenCalled()
+    expect($('#aviso-personal').hidden).toBe(false)
+    $<HTMLInputElement>('[name="q"]', formulario).value = 'conap'
+    const tipo = $<HTMLSelectElement>('[name="tipo"]', formulario)
+    tipo.value = 'publicas'
+    tipo.dispatchEvent(new Event('change', { bubbles: true }))
+    expect(ir).toHaveBeenLastCalledWith('/no-verificadas/?q=conap&tipo=publicas')
+    ir.mockRestore()
   })
   test('sin la barra final lleva a la dirección buena', async () => {
     const res = await Bun.fetch(process.env.E2E_URL + '/no-verificadas', { redirect: 'manual' })
@@ -159,13 +212,18 @@ test('la tarea programada se ejecuta en el Worker y vuelve a clasificar lo antig
     for (const { urls, historial = [] } of origenes)
       for (const url of [...urls, ...historial]) anotar.run(url, ahora, ahora, null)
     base.query('UPDATE hallazgos SET entidades = ?, reglas = 0 WHERE url LIKE ?').run('sat', '%' + marca)
-    const res = await Bun.fetch(process.env.E2E_URL + '/cdn-cgi/local/scheduled?format=json')
-    expect(await res.json()).toMatchObject({ outcome: 'ok' })
+    // Va por tandas: si las reglas acaban de cambiar, la base local tiene cientos de titulares antiguos.
+    const pendientes = base.query('SELECT 1 FROM hallazgos WHERE reglas < ? LIMIT 1')
+    for (let turno = 0; turno < 10 && pendientes.get(versionReglas); turno++) {
+      const res = await Bun.fetch(process.env.E2E_URL + '/cdn-cgi/local/scheduled?format=json')
+      expect(await res.json()).toMatchObject({ outcome: 'ok' })
+    }
     expect(
       base
         .query('SELECT entidades, reglas FROM hallazgos WHERE url LIKE ? ORDER BY origen')
         .all('%' + marca),
     ).toEqual([
+      { entidades: 'conap', reglas: versionReglas },
       { entidades: 'conap', reglas: versionReglas },
       { entidades: '', reglas: versionReglas },
     ])

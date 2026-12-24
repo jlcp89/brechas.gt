@@ -58,7 +58,7 @@ campo<HTMLButtonElement>('limpiar').addEventListener('click', () => {
   usar((m) => m.actualizar())
 })
 
-// Cambiar de pestaña (Brechas ↔ Empresas) u orden (por fecha o por riesgo) en cliente sin tocar el Worker.
+// Cambiar entre casos y entidades u orden (por fecha o por riesgo) en cliente sin tocar el Worker.
 document.addEventListener('click', (event) => {
   if (
     event.defaultPrevented ||
@@ -70,7 +70,9 @@ document.addEventListener('click', (event) => {
   )
     return
   if (!(event.target instanceof Element)) return
-  const enlace = event.target.closest<HTMLAnchorElement>('#vistas a, .orden')
+  const enlace = event.target.closest<HTMLAnchorElement>(
+    '#vistas a[href^="/brechas/"], .agrupar a, .orden',
+  )
   if (!enlace) return
   event.preventDefault()
   usar(

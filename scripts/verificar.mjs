@@ -175,7 +175,8 @@ if (host) {
       { sector },
       casos,
     ]),
-    [{ publicas: true }, brechas.filter((b) => publicas.has(b.empresa))],
+    [{ tipo: 'publicas' }, brechas.filter((b) => publicas.has(b.empresa))],
+    [{ tipo: 'privadas' }, brechas.filter((b) => !publicas.has(b.empresa))],
   ]
   const listas = new Map([
     ['/', Math.min(10, brechas.length)],
@@ -235,6 +236,10 @@ if (host) {
     assert(!politica.includes('nonce-'), 'La política lleva un nonce: ' + ruta)
     assert.equal(politica.includes('challenges'), antibots, 'Turnstile en ' + ruta)
   }
+  // Si una fuente deja de responder, nadie lo notaría: las demás siguen llenando la lista.
+  const recogidas = await (await pedir('/no-verificadas/')).text()
+  const mudas = contar(recogidas, /Desde entonces no responde/g)
+  if (mudas) console.warn(`Fuentes sin leer desde hace más de tres días: ${mudas}`)
   // Los lectores de RSS no vuelven a descargar lo que no ha cambiado.
   const canal = await pedir('/rss.xml')
   await canal.body.cancel()
@@ -414,7 +419,7 @@ if (host) {
     ['/brechas/?anio=2026&riesgo=alto&q=dpi', combinada],
     ['/brechas/riesgo-alto/2026/?q=dpi', combinada],
     ['/empresas/?anio=&riesgo=&reiteradas=1&q=', ruta('empresas', { reiteradas: true })],
-    ['/brechas/?anio=2026&publicas=1', ruta('brechas', { anio: '2026', publicas: true })],
+    ['/brechas/?anio=2026&tipo=publicas', ruta('brechas', { anio: '2026', tipo: 'publicas' })],
     ['/brechas/?anio=&riesgo=&sector=salud&q=', ruta('brechas', { sector: 'salud' })],
   ]) {
     const res = await pedir(origen)

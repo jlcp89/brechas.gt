@@ -5,6 +5,8 @@ export interface Institucion {
   nombre: string
   /** Los nombres que le da la prensa, en minúsculas y sin tildes, separados por «|». */
   alias: string
+  /** Del Estado o de lo que depende de él. */
+  publica: boolean
   /** Un nombre que solo vale delante de un verbo: «Salud confirma…», pero no «datos de salud». */
   sujeto?: string
   dominio?: string
@@ -21,27 +23,19 @@ type Fila = [
 ]
 const interviene = true as const
 
+// Con ficha en el registro, el id es el suyo. Al añadir una, comprueba si es del Estado: la página lo dice.
 // prettier-ignore
-const filas: Fila[] = [
-  // Con ficha en el registro: el id es el suyo.
+const publicas: Fila[] = [
   ['cc', 'Corte de Constitucionalidad', 'corte de constitucionalidad|cc', 'cc.gob.gt'],
-  ['cemaco', 'Cemaco', 'cemaco', 'cemaco.com'],
-  ['claro', 'Claro', 'claro|claro guatemala', 'claro.com.gt'],
   ['defensa', 'Ministerio de la Defensa', 'ministerio de la defensa|mindef|ejercito', 'mindef.mil.gt', { interviene }],
   ['digecam', 'Digecam', 'digecam', 'digecam.mil.gt'],
   ['embajadamexico', 'Embajada de México', 'embajada de mexico'],
-  ['incan', 'Instituto de Cancerología', 'incan|instituto de cancerologia|instituto nacional de cancerologia|liga contra el cancer|liga nacional contra el cancer', 'ligacancerguate.org'],
-  ['kingo', 'Kingo', 'kingo', 'kingoenergy.com'],
-  ['landivar', 'Universidad Rafael Landívar', 'landivar|rafael landivar|universidad landivar|universidad rafael landivar', 'url.edu.gt', { sujeto: 'url' }],
   ['lns', 'Laboratorio Nacional de Salud', 'laboratorio nacional|laboratorio nacional de salud|lns', 'lns.gob.gt'],
   ['mineduc', 'Ministerio de Educación', 'mineduc|ministerio de educacion', 'mineduc.gob.gt', { sujeto: 'educacion' }],
   ['minex', 'Ministerio de Relaciones Exteriores', 'minex|ministerio de relaciones exteriores|cancilleria', 'minex.gob.gt'],
   ['minfin', 'Ministerio de Finanzas Públicas', 'minfin|ministerio de finanzas|guatecompras|sicoin|rgae|registro general de adquisiciones', 'minfin.gob.gt', { sujeto: 'finanzas' }],
   ['mintrab', 'Ministerio de Trabajo', 'mintrab|ministerio de trabajo|tu empleo|tuempleo', 'mintrabajo.gob.gt'],
-  ['pronico', 'CGN-Pronico', 'pronico|cgn-pronico|solway|mina fenix'],
   ['usac', 'Universidad de San Carlos', 'usac|universidad de san carlos', 'usac.edu.gt'],
-
-  // Estado
   ['banguat', 'Banco de Guatemala', 'banguat|banco de guatemala', 'banguat.gob.gt'],
   ['cgc', 'Contraloría General de Cuentas', 'cgc|contraloria|contraloria general de cuentas', 'contraloria.gob.gt', { interviene }],
   ['civ', 'Ministerio de Comunicaciones', 'civ|ministerio de comunicaciones|covial|provial', 'civ.gob.gt'],
@@ -75,7 +69,7 @@ const filas: Fila[] = [
   ['pdh', 'Procuraduría de los Derechos Humanos', 'pdh|procuraduria de derechos humanos|procuraduria de los derechos humanos', 'pdh.org.gt', { interviene }],
   ['pgn', 'Procuraduría General de la Nación (PGN)', 'pgn|procuraduria general de la nacion', 'pgn.gob.gt', { interviene }],
   ['pnc', 'Policía Nacional Civil', 'pnc|policia nacional civil', 'pnc.gob.gt', { interviene }],
-  ['portuaria', 'Empresa Portuaria Quetzal', 'empresa portuaria quetzal|puerto quetzal|apm terminals', 'puerto-quetzal.com'],
+  ['portuaria', 'Empresa Portuaria Quetzal', 'empresa portuaria quetzal|puerto quetzal', 'puerto-quetzal.com'],
   ['presidencia', 'Presidencia de la República', 'presidencia|presidencia de la republica', 'presidencia.gob.gt', { interviene }],
   ['registromercantil', 'Registro Mercantil', 'registro mercantil', 'registromercantil.gob.gt'],
   ['rgp', 'Registro General de la Propiedad', 'registro de la propiedad|registro general de la propiedad', 'rgp.org.gt'],
@@ -87,25 +81,30 @@ const filas: Fila[] = [
   ['tse', 'Tribunal Supremo Electoral (TSE)', 'tse|tribunal supremo electoral', 'tse.org.gt'],
   ['villanueva', 'Municipalidad de Villa Nueva', 'municipalidad de villa nueva', 'villanueva.gob.gt'],
   ['xela', 'Municipalidad de Quetzaltenango', 'municipalidad de quetzaltenango|municipalidad de xela'],
-
-  // Salud, educación y servicios
+  ['roosevelt', 'Hospital Roosevelt', 'hospital roosevelt', 'hospitalroosevelt.gob.gt'],
+  ['sanjuandedios', 'Hospital General San Juan de Dios', 'hospital general san juan de dios|hospital san juan de dios', 'hospitalsanjuandedios.gob.gt'],
+  ['chn', 'Crédito Hipotecario Nacional', 'chn|credito hipotecario nacional', 'chn.com.gt'],
+]
+// prettier-ignore
+const privadas: Fila[] = [
+  ['cemaco', 'Cemaco', 'cemaco', 'cemaco.com'],
+  ['claro', 'Claro', 'claro|claro guatemala', 'claro.com.gt'],
+  ['incan', 'Instituto de Cancerología', 'incan|instituto de cancerologia|instituto nacional de cancerologia|liga contra el cancer|liga nacional contra el cancer', 'ligacancerguate.org'],
+  ['kingo', 'Kingo', 'kingo', 'kingoenergy.com'],
+  ['landivar', 'Universidad Rafael Landívar', 'landivar|rafael landivar|universidad landivar|universidad rafael landivar', 'url.edu.gt', { sujeto: 'url' }],
+  ['pronico', 'CGN-Pronico', 'pronico|cgn-pronico|solway|mina fenix'],
   ['eegsa', 'Empresa Eléctrica de Guatemala (EEGSA)', 'eegsa|empresa electrica de guatemala', 'eegsa.com'],
   ['energuate', 'Energuate', 'energuate', 'energuate.com'],
   ['galileo', 'Universidad Galileo', 'universidad galileo', 'galileo.edu'],
   ['marianogalvez', 'Universidad Mariano Gálvez', 'mariano galvez', 'umg.edu.gt'],
-  ['roosevelt', 'Hospital Roosevelt', 'hospital roosevelt', 'hospitalroosevelt.gob.gt'],
-  ['sanjuandedios', 'Hospital General San Juan de Dios', 'hospital general san juan de dios|hospital san juan de dios', 'hospitalsanjuandedios.gob.gt'],
   ['tigo', 'Tigo', 'tigo', 'tigo.com.gt'],
   ['ufm', 'Universidad Francisco Marroquín', 'ufm|francisco marroquin', 'ufm.edu'],
   ['uvg', 'Universidad del Valle de Guatemala', 'uvg|universidad del valle', 'uvg.edu.gt'],
-
-  // Banca y comercio
   ['bac', 'BAC', 'bac|bac credomatic', 'baccredomatic.com'],
   ['bam', 'Banco Agromercantil (BAM)', 'banco agromercantil|bam', 'bam.com.gt'],
   ['banrural', 'Banrural', 'banrural', 'banrural.com.gt'],
   ['bantrab', 'Bantrab', 'bantrab|banco de los trabajadores', 'bantrab.com.gt'],
   ['bi', 'Banco Industrial', 'banco industrial', 'corporacionbi.com'],
-  ['chn', 'Crédito Hipotecario Nacional', 'chn|credito hipotecario nacional', 'chn.com.gt'],
   ['gyt', 'Banco G&T Continental', 'g&t|gyt', 'gtc.com.gt'],
   ['interbanco', 'Banco Internacional (Interbanco)', 'interbanco', 'interbanco.com.gt'],
   ['promerica', 'Banco Promerica', 'promerica', 'bancopromerica.com.gt'],
@@ -114,16 +113,22 @@ const filas: Fila[] = [
   ['unisuper', 'Unisuper (supermercados La Torre)', 'unisuper|supermercados la torre', 'supermercadoslatorre.com'],
 ]
 
-export const instituciones: Institucion[] = filas.map(([id, nombre, alias, dominio, extra]) => ({
-  id,
-  nombre,
-  alias,
-  dominio,
-  ...extra,
-}))
+const formar = (filas: Fila[], publica: boolean) =>
+  filas.map(([id, nombre, alias, dominio, extra]): Institucion => ({
+    id,
+    nombre,
+    alias,
+    publica,
+    dominio,
+    ...extra,
+  }))
+export const instituciones = [...formar(publicas, true), ...formar(privadas, false)]
 
 const porId = new Map(instituciones.map((i) => [i.id, i]))
 export const nombreDe = (id: string) => porId.get(id)?.nombre
+/** Si no es una entidad conocida, solo un dominio del Estado dice de qué tipo es. */
+export const esPublica = (id: string, dominio: string | null) =>
+  porId.get(id)?.publica ?? (/\.(?:gob|mil)\.gt$/.test(dominio ?? '') || undefined)
 
 /** El dominio sin «www.» ni ruta: «https://www.mineduc.gob.gt/portal» queda en «mineduc.gob.gt». */
 export const soloDominio = (web: string) =>

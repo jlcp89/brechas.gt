@@ -221,6 +221,7 @@ export async function tarjetas({ dir }) {
   const sectores = new Map(empresas.map((e) => [e.id, e.sector]))
   const publicas = new Set(empresas.filter((e) => e.publica).map((e) => e.id))
   const delEstado = brechas.filter((b) => publicas.has(b.empresa))
+  const delResto = brechas.filter((b) => !publicas.has(b.empresa))
 
   const tareas = [
     ...brechas.map((b) => ({
@@ -268,9 +269,19 @@ export async function tarjetas({ dir }) {
         ),
       ]
     }),
-    resumen(ruta('brechas', { publicas: true }), 'Brechas en instituciones públicas', contar(delEstado)),
     resumen(
-      ruta('empresas', { publicas: true }),
+      ruta('brechas', { tipo: 'publicas' }),
+      'Brechas en instituciones públicas',
+      contar(delEstado),
+    ),
+    resumen(ruta('brechas', { tipo: 'privadas' }), 'Brechas en entidades privadas', contar(delResto)),
+    resumen(
+      ruta('empresas', { tipo: 'privadas' }),
+      'Entidades privadas con brechas',
+      entidades(delResto),
+    ),
+    resumen(
+      ruta('empresas', { tipo: 'publicas' }),
       'Instituciones públicas con brechas',
       entidades(delEstado),
     ),

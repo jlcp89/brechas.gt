@@ -11,7 +11,6 @@ interface Props {
   anios: string[]
   sectores: string[]
   brechas: number
-  empresas: number
   /** Casos sin verificar que coinciden con la búsqueda. */
   noVerificadas: number
   /** Alguna entidad tiene más de una brecha: si no, el filtro que las separa no se ofrece. */
@@ -19,9 +18,9 @@ interface Props {
   filtros?: Filtros
 }
 const { vista, anios, sectores, reiteradas: hayReiteradas, filtros = {} } = Astro.props
-const { brechas, empresas, noVerificadas } = Astro.props
-const { anio, riesgo, sector, publicas, reiteradas, q, orden } = filtros
-const activos = !!(anio || riesgo || sector || publicas || reiteradas)
+const { brechas, noVerificadas } = Astro.props
+const { anio, riesgo, sector, tipo, reiteradas, q, orden } = filtros
+const activos = !!(anio || riesgo || sector || tipo || reiteradas)
 
 interface Grupo {
   /** id del desplegable, que también enlaza su fila de fichas. */
@@ -62,6 +61,18 @@ const grupos: Grupo[] = [
     elegido: sector ?? '',
     opciones: sectores.map((s) => ({ valor: claveSector(s), texto: s })),
   },
+  {
+    id: 'tipo',
+    name: 'tipo',
+    titulo: 'Tipo de entidad',
+    icono: 'publica',
+    todos: 'Públicas y privadas',
+    elegido: tipo ?? '',
+    opciones: [
+      { valor: 'publicas', texto: 'Solo públicas' },
+      { valor: 'privadas', texto: 'Solo privadas' },
+    ],
+  },
 ]
 const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level' + o.nivel
 ---
@@ -69,7 +80,7 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
 <form id="buscador" action={ruta(vista)}>
   {orden && <input type="hidden" name="orden" value={orden} />}
   <div class="toolbar">
-    <Vistas {vista} {filtros} {brechas} {empresas} {noVerificadas} />
+    <Vistas verificadas {filtros} {brechas} {noVerificadas} />
     <div class="tools">
       <div class="search" role="search">
         <label for="buscar">
@@ -168,10 +179,6 @@ const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level'
           </div>
         </div>
       ))}
-      <label class="opcion">
-        <input id="publicas" name="publicas" type="checkbox" value="1" checked={publicas} /> Solo
-        instituciones públicas
-      </label>
       <label class="opcion" hidden={!hayReiteradas && !reiteradas}>
         <input id="repite" name="reiteradas" type="checkbox" value="1" checked={reiteradas} /> Con más de
         una brecha

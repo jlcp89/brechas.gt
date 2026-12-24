@@ -1,4 +1,3 @@
-import { contiene, palabras } from './busqueda.ts'
 import { riesgos, type Riesgo } from './registro.ts'
 
 const ordenes = ['antiguas', 'mayor-riesgo', 'menor-riesgo'] as const
@@ -12,13 +11,20 @@ export interface Filtros {
   riesgo?: Riesgo
   /** Clave del sector, como «salud». */
   sector?: string
-  /** Solo las del Estado: ningún sector las reúne todas. */
-  publicas?: boolean
+  /** Del Estado o privadas: ningún sector las separa. */
+  tipo?: Tipo
   reiteradas?: boolean
   q?: string
   orden?: Orden
 }
 export type Vista = 'brechas' | 'empresas'
+
+/** Cómo va en la URL cada tipo de entidad. */
+const tipos = { publicas: 'instituciones-publicas', privadas: 'entidades-privadas' } as const
+export type Tipo = keyof typeof tipos
+const tipoDeRuta = (parte: string) => (Object.keys(tipos) as Tipo[]).find((t) => tipos[t] === parte)
+export const tipoDe = (valor?: string | null) =>
+  (Object.keys(tipos) as Tipo[]).find((tipo) => tipo === valor)
 
 export const clave = (riesgo: Riesgo) => riesgo.toLowerCase().replace(' ', '-')
 /** El sector tal como va en la URL: sin tildes, espacios ni mayúsculas. */
@@ -34,19 +40,16 @@ const riesgoDe = (valor?: string | null) => riesgos.find((r) => clave(r) === val
 const esAnio = (valor?: string | null) => /^20\d\d$/.test(valor ?? '')
 
 /** El formulario envía los filtros como parámetros; la página los redirige a su camino. */
-const parametros = ['anio', 'riesgo', 'sector', 'publicas', 'reiteradas']
+const parametros = ['anio', 'riesgo', 'sector', 'tipo', 'reiteradas']
 export const llevaParametros = (query: URLSearchParams) => parametros.some((campo) => query.has(campo))
 
-export function ruta(
-  vista: Vista,
-  { anio, riesgo, sector, publicas, reiteradas, q, orden }: Filtros = {},
-) {
+export function ruta(vista: Vista, { anio, riesgo, sector, tipo, reiteradas, q, orden }: Filtros = {}) {
   const partes = [
     vista,
     anio,
     riesgo && 'riesgo-' + clave(riesgo),
     sector && 'sector-' + sector,
-    publicas && 'instituciones-publicas',
+    tipo && tipos[tipo],
     reiteradas && 'reiteradas',
   ]
   const query = new URLSearchParams()
@@ -67,14 +70,14 @@ export function leer(camino: string | undefined, query: URLSearchParams): Filtro
     if (esAnio(parte) && !filtros.anio) filtros.anio = parte
     else if (riesgo && !filtros.riesgo) filtros.riesgo = riesgo
     else if (sector && esSector(sector) && !filtros.sector) filtros.sector = sector
-    else if (parte === 'instituciones-publicas' && !filtros.publicas) filtros.publicas = true
+    else if (tipoDeRuta(parte) && !filtros.tipo) filtros.tipo = tipoDeRuta(parte)
     else if (parte === 'reiteradas' && !filtros.reiteradas) filtros.reiteradas = true
     else return null
   }
   if (esAnio(query.get('anio'))) filtros.anio = query.get('anio')!
   filtros.riesgo = riesgoDe(query.get('riesgo')) ?? filtros.riesgo
   if (esSector(query.get('sector'))) filtros.sector = query.get('sector')!
-  filtros.publicas ||= query.has('publicas') || undefined
+  filtros.tipo = tipoDe(query.get('tipo')) ?? filtros.tipo
   filtros.reiteradas ||= query.has('reiteradas') || undefined
   return filtros
 }
@@ -87,23 +90,6 @@ export const esCanonica = (url: URL, vista: Vista, filtros: Filtros) => {
     !llevaParametros(url.searchParams) &&
     url.searchParams.get('q') !== ''
   )
-}
-
-interface Buscable {
-  dia: string
-  /** Por lo que se encuentra, ya normalizado. */
-  texto: string
-}
-/** Los casos sin verificar de un año y con esas palabras. De ellos no se sabe el riesgo ni el sector. */
-export function buscarCasos<T extends Buscable>(casos: T[], { q, anio }: Filtros) {
-  const buscadas = palabras(q)
-  return casos.filter(({ dia, texto }) => (!anio || dia.startsWith(anio)) && contiene(texto, buscadas))
-}
-/** Los que se ven debajo de la lista: los cinco últimos o, al buscar, todos los que coinciden. */
-export function casosALaVista<T extends Buscable>(casos: T[], filtros: Filtros) {
-  const { q, anio, riesgo, sector, publicas, reiteradas } = filtros
-  if (riesgo || sector || publicas || reiteradas) return []
-  return q || anio ? buscarCasos(casos, filtros) : casos.slice(0, 5)
 }
 
 /** Recibe la lista de la más reciente a la más antigua: con el mismo riesgo se conserva ese orden. */
@@ -134,16 +120,30 @@ export function cabecera(filtros: Filtros) {
   return `<div class="head grid">${fecha}<span>Entidad</span><span class="data">Datos afectados</span><span class="col-riesgo">${riesgo}<button type="button" class="ayuda" popovertarget="ayuda-riesgo" aria-label="Qué significa el riesgo">?</button></span></div>`
 }
 
+export const atributos = (href: string, actual: boolean) =>
+  `href="${href.replaceAll('&', '&amp;')}"${actual ? ' aria-current="true"' : ''}`
+
+/** Las verificadas se listan por caso o por entidad. Es otra forma de ver lo mismo, no otra categoría. */
+export const agrupacion = (
+  vista: Vista,
+  filtros: Filtros,
+  total: { brechas: number; entidades: number },
+) =>
+  `<nav class="agrupar" aria-label="Cómo se listan">Ver por ` +
+  `<a ${atributos(ruta('brechas', filtros), vista === 'brechas')}>caso (${total.brechas})</a> ` +
+  `<a ${atributos(ruta('empresas', { ...filtros, orden: undefined }), vista === 'empresas')}>entidad (${total.entidades})</a></nav>`
+
+const nombresTipo = { publicas: 'instituciones públicas', privadas: 'entidades privadas' }
 /** Los nombres de los sectores permiten escribirlos con sus tildes y mayúsculas. */
 function titular(vista: Vista, filtros: Filtros, sectores: string[]) {
-  const { anio, riesgo, sector, publicas, reiteradas, q } = filtros
+  const { anio, riesgo, sector, tipo, reiteradas, q } = filtros
   const porEntidad = vista === 'empresas'
-  const quienes = publicas ? 'instituciones públicas' : 'entidades'
+  const quienes = tipo ? nombresTipo[tipo] : 'entidades'
   const detalle = [
     riesgo && 'de riesgo ' + riesgo.toLowerCase(),
     anio && (riesgo ? 'en ' : 'de ') + anio,
     sector && 'del sector ' + (sectores.find((s) => claveSector(s) === sector) ?? sector),
-    !porEntidad && (publicas || reiteradas) && 'en ' + quienes,
+    !porEntidad && (tipo || reiteradas) && 'en ' + quienes,
     reiteradas && (porEntidad ? 'en más de una ocasión' : 'con varios casos'),
   ].filter(Boolean)
   const sujeto = porEntidad

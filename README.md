@@ -8,7 +8,7 @@ Registro público de brechas de seguridad y exposición de datos personales en G
 
 ## Qué incluye
 
-- **Registro:** brechas y entidades con buscador y filtros por año y riesgo. Los [criterios](https://brechasgt.d3sarrollo.dev/criterios/) explican cómo se verifican los casos.
+- **Registro:** brechas y entidades con buscador y filtros por año, riesgo, sector y tipo de entidad. Los [criterios](https://brechasgt.d3sarrollo.dev/criterios/) explican cómo se verifican los casos.
 - **No verificadas:** lo que anuncian los grupos de atacantes y publica la prensa, con su fuente. El sitio lo recoge, lo clasifica y lo publica solo, sin que nadie lo revise.
 - **Ciberataques confirmados:** los ataques al Estado, la salud y las telecomunicaciones que la propia entidad ha reconocido, con enlaces a sus fuentes oficiales.
 - **Estándares:** qué protege hoy tus datos en Guatemala y qué piden los textos internacionales cuando hay una brecha, con enlaces a los originales.

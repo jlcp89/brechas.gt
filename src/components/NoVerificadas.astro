@@ -3,7 +3,8 @@ import '../styles/no-verificadas.css'
 import Externo from './Externo.astro'
 import Icon from './Icon.astro'
 import { quienLoDice, type Caso } from '../data/casos'
-import { casosALaVista, type Filtros } from '../data/filtros'
+import type { Filtros } from '../data/filtros'
+import { casosALaVista } from '../data/filtros-casos'
 import { iniciales } from '../data/nombres'
 import { fecha } from '../data/registro'
 
@@ -33,6 +34,7 @@ const aLaVista = new Set(casosALaVista(casos, filtros))
           href={`/no-verificadas/#${caso.id}`}
           data-dia={caso.dia}
           data-texto={caso.texto}
+          data-tipo={caso.tipo}
           hidden={!aLaVista.has(caso)}
         >
           <time datetime={caso.dia}>{fecha(caso.dia, true)}</time>

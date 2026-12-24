@@ -16,9 +16,13 @@ export const aEntidad = (nombre: string) => ('a ' + conArticulo(nombre)).replace
 
 const menores = new Set(['de', 'del', 'el', 'la', 'las', 'los', 'y', 'contra', 'para'])
 
-/** Una o dos iniciales para el monograma: «MT» para Ministerio de Trabajo y «C» para Cemaco. */
+/**
+ * Una o dos iniciales para el monograma: «MT» para Ministerio de Trabajo y «C» para Cemaco. Lo que va entre
+ * paréntesis es una aclaración, no parte del nombre.
+ */
 export const iniciales = (nombre: string) =>
   nombre
+    .replace(/ \([^)]*\)/g, '')
     .split(/\s+/)
     .filter((palabra) => !menores.has(palabra.toLowerCase()))
     .slice(0, 2)

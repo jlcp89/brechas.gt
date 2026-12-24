@@ -134,7 +134,8 @@ Los textos de `/estandares/` y de «Qué te protege hoy en Guatemala» están en
 - `lectores.ts`: convierte un canal RSS, un mapa del sitio o la lista de Ransomware.live en hallazgos.
 - `titulares.ts` e `instituciones.ts`: deciden, por las palabras del titular, si habla de un ataque y a quién.
 - `recoger.ts`: un turno de la tarea. Si un origen falla, lo anota, conserva lo que había y sigue con otro.
-- `casos.ts`: agrupa los hallazgos por entidad y fecha, y quita los ya comprobados.
+- `casos.ts`: agrupa los hallazgos por entidad y fecha, y quita los ya comprobados y los que solo cuentan un desmentido.
+- `filtros-casos.ts`: los filtros de la página: nombre, año y si la entidad es pública, privada o sin clasificar.
 - `no-verificadas.ts`: los lee para la página, la portada y las listas.
 
 Para probarlo en local, ejecuta `bun run preview` y pide `http://localhost:4321/cdn-cgi/local/scheduled?format=json`. Cada petición es un turno y lee una fuente de verdad. En producción, esta consulta dice cuándo se leyó cada dirección y qué falló:
@@ -143,10 +144,11 @@ Para probarlo en local, ejecuta `bun run preview` y pide `http://localhost:4321/
 bunx cf d1 query <baseDatos> --sql="SELECT url, leida, error FROM lecturas ORDER BY intento DESC"
 ```
 
-- **Cambiar las reglas o añadir una entidad.** Escribe en `e2e/titulares.test.ts` el titular que fallaba, cambia `titulares.ts` o `instituciones.ts` y sube `versionReglas`: el recolector vuelve a clasificar lo que ya tenía. Ante la duda, una regla deja fuera el titular.
+- **Cambiar las reglas o añadir una entidad.** Escribe en `e2e/titulares.test.ts` el titular que fallaba, cambia `titulares.ts` o `instituciones.ts` y sube `versionReglas`: el recolector vuelve a clasificar lo que ya tenía. Ante la duda, una regla deja fuera el titular. En `instituciones.ts`, cada entidad va en la lista de las públicas o en la de las privadas: la página lo dice, así que compruébalo.
 - **Verificar un caso.** [Añade su ficha](#añadir-un-incidente) y saldrá solo de la lista. Se reconoce si la fecha de la ficha está a menos de 60 días de lo publicado. La prensa sigue contando un ataque durante meses: para sus noticias son 180.
 - **Retirar un caso.** Si es falso o no se refiere a esa entidad, añádelo a `retirados` en `casos.ts`, con su fecha y el motivo, y publica.
 - **Añadir un origen.** Solo sirven los que ofrecen un canal o un mapa del sitio y lo permiten en su `robots.txt` y en sus condiciones. Google Noticias, por ejemplo, no lo permite.
+- **Un origen que no responde.** Si lleva más de tres días así, la página lo dice y `bun run verificar <dirección>` avisa.
 - **Ransomware.live** es gratuito para proyectos no comerciales. Pide un enlace en cada página que use sus datos y no consultarlo más de una vez cada 30 minutos. No permite volver a distribuirlos en un archivo, un canal o una API: por eso estos casos no están en las descargas, el RSS ni el MCP.
 - **El plan gratuito** da diez milisegundos de procesador por turno. Por eso cada uno lee una sola dirección y guarda todas las filas con una consulta.
 
@@ -180,7 +182,7 @@ Lo que parece un DPI, un teléfono o un correo no se busca ni se pone en la dire
 
 En Chrome de escritorio, `public/precarga.json` prepara la página siguiente al pulsar un enlace. En el móvil no se usa, porque cada toque para desplazarse pediría una ficha.
 
-Cada combinación de filtros tiene su propia URL, como `/brechas/2026/riesgo-alto/`, `/brechas/instituciones-publicas/` o `/empresas/2026/?q=dpi`. `src/data/filtros.ts` las genera, las interpreta y escribe el título, la descripción y el recuento de cada lista. El orden va aparte, en `?orden=` (`antiguas`, `mayor-riesgo` o `menor-riesgo`), y no cambia la URL canónica. Las búsquedas y las listas vacías no se indexan.
+Cada combinación de filtros tiene su propia URL, como `/brechas/2026/riesgo-alto/`, `/brechas/instituciones-publicas/`, `/brechas/entidades-privadas/` o `/empresas/2026/?q=dpi`. `src/data/filtros.ts` las genera, las interpreta y escribe el título, la descripción y el recuento de cada lista. El orden va aparte, en `?orden=` (`antiguas`, `mayor-riesgo` o `menor-riesgo`), y no cambia la URL canónica. Las búsquedas y las listas vacías no se indexan. Solo hay dos categorías, verificadas y no verificadas: `/empresas/` es otra forma de ver las verificadas.
 
 Los títulos y las descripciones de las fichas se generan en `src/data/textos.ts`. Se elige la versión más completa que no pasa de 65 y 165 caracteres. `bun run verificar` falla si alguno se pasa o se repite.
 

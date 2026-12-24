@@ -13,7 +13,7 @@ const vigencia = 5 * 60_000
 let memoria: { hora: number; recogido: Recogido } | undefined
 
 const sqlHallazgos =
-  'SELECT url, origen, dia, titulo, autor, grupo, entidades, visto FROM hallazgos ' +
+  'SELECT url, origen, dia, titulo, autor, grupo, dominio, entidades, visto FROM hallazgos ' +
   "WHERE entidades <> '' OR grupo IS NOT NULL"
 
 /** Los ataques confirmados que no tienen ficha. Los demás ya están en el registro. */

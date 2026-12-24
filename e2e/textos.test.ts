@@ -31,6 +31,7 @@ describe('nombres de las entidades', () => {
   test('el monograma se salta las palabras de enlace', () => {
     expect(iniciales('Ministerio de Trabajo')).toBe('MT')
     expect(iniciales('Cemaco')).toBe('C')
+    expect(iniciales('Unisuper (supermercados La Torre)')).toBe('U')
   })
 
   test('aparecen con su artículo en los títulos y los resúmenes', () => {

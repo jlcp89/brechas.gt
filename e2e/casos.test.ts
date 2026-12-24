@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { enTexto } from '../src/data/apa'
 import { agruparCasos, idDe, quienLoDice, retirados, type Fila } from '../src/data/casos'
-import { buscarCasos, casosALaVista } from '../src/data/filtros'
+import { buscarCasos, casosALaVista, leerFiltrosCasos, rutaCasos } from '../src/data/filtros-casos'
 import { instituciones } from '../src/data/instituciones'
 
 // Todo inventado: ni las noticias ni los anuncios existen.
@@ -13,6 +13,7 @@ const noticia = (dia: string, titulo: string, entidades = 'sat', origen = 'lahor
   titulo,
   autor: 'Pérez, A.',
   grupo: null,
+  dominio: null,
   entidades,
   visto: '2026-03-10T03:00:00.000Z',
 })
@@ -100,6 +101,25 @@ describe('los ya comprobados no salen', () => {
   })
 })
 
+describe('ante la duda, no se acusa a nadie', () => {
+  test('lo que solo se ha publicado para desmentirlo no es un caso', () => {
+    const niega = noticia('2026-01-05', 'SAT descarta hackeo a sus sistemas')
+    const ileso = noticia('2026-01-06', 'SAT detecta ciberataque, sin afectación')
+    expect(agruparCasos([niega, ileso], [])).toEqual([])
+    const [caso] = agruparCasos([niega, noticia('2026-01-04', 'Alertan de hackeo a la SAT')], [])
+    expect([caso.fuentes.length, caso.respuesta]).toEqual([2, 'La entidad lo niega'])
+    expect(agruparCasos([niega, anuncio('2026-01-04', 'sat.gob.gt', 'sat')], [])).toHaveLength(1)
+  })
+  test('de una entidad desconocida solo un dominio del Estado dice de qué tipo es', () => {
+    const tipo = (fila: Fila) => agruparCasos([fila], [])[0].tipo
+    expect(tipo(noticia('2026-01-05', 'Hackeo a la SAT'))).toBe('publicas')
+    expect(tipo(noticia('2026-01-05', 'Hackeo a Tigo', 'tigo'))).toBe('privadas')
+    expect(tipo(anuncio('2026-01-05', 'La Tuerca'))).toBe('sin-clasificar')
+    expect(tipo({ ...anuncio('2026-01-05', 'Muni'), dominio: 'muni.gob.gt' })).toBe('publicas')
+    expect(tipo({ ...anuncio('2026-01-05', 'Otra'), dominio: 'gob.gt.com' })).toBe('sin-clasificar')
+  })
+})
+
 describe('quién lo dice', () => {
   const frase = (...filas: Fila[]) => quienLoDice(agruparCasos(filas, [])[0])
   test('un grupo', () => {
@@ -135,17 +155,22 @@ test.each([
   ['SAT descarta un ciberataque', true],
   ['Renap asegura que no fue hackeado', true],
   ['SAT dice que su base de datos se encuentra íntegra tras hackeo', true],
+  ['Es falso el supuesto hackeo a la SAT, aclara la institución', true],
+  ['Circulan correos falsos tras el ciberataque a la SAT', false],
   ['SAT confirma hackeo', false],
   ['SAT niega haber pagado por el hackeo', false],
   ['SAT descarta pagar tras el ciberataque', false],
 ])('«%s»: ¿la entidad lo niega? %p', (titulo, negado) => {
-  expect(agruparCasos([noticia('2026-01-05', titulo)], [])[0].respuesta).toBe(
+  const alerta = noticia('2026-01-04', 'Alertan de hackeo')
+  expect(agruparCasos([alerta, noticia('2026-01-05', titulo)], [])[0].respuesta).toBe(
     negado ? 'La entidad lo niega' : null,
   )
 })
 
 test('si la entidad reconoce el intento pero no daños, también se dice', () => {
-  const respuesta = (titulo: string) => agruparCasos([noticia('2026-01-05', titulo)], [])[0].respuesta
+  const alerta = noticia('2026-01-04', 'Alertan de hackeo')
+  const respuesta = (titulo: string) =>
+    agruparCasos([alerta, noticia('2026-01-05', titulo)], [])[0].respuesta
   expect(respuesta('INE confirma intentos de ciberataque pero no hay afectación en los sistemas')).toBe(
     'Según el titular, no hubo afectación',
   )
@@ -173,7 +198,22 @@ describe('debajo de la lista del registro', () => {
   const casos = Array.from({ length: 8 }, (_, i) => ({
     dia: i < 6 ? '2026-01-0' + (i + 1) : '2025-01-01',
     texto: i % 2 ? 'renap grupo uno' : 'sat grupo dos',
+    tipo: i % 2 ? ('publicas' as const) : ('sin-clasificar' as const),
   }))
+  test('se separan por tipo de entidad, y las que no se sabe no salen en ninguno de los dos', () => {
+    expect(casosALaVista(casos, { tipo: 'publicas' })).toHaveLength(4)
+    expect(casosALaVista(casos, { tipo: 'privadas' })).toEqual([])
+    expect(buscarCasos(casos, { tipo: 'sin-clasificar', anio: '2026' })).toHaveLength(3)
+  })
+  test('cada filtro de la página tiene su dirección, y lo que no existe se ignora', () => {
+    const url = rutaCasos({ q: 'la tuerca', anio: '2026', tipo: 'sin-clasificar' })
+    expect(url).toBe('/no-verificadas/?q=la+tuerca&anio=2026&tipo=sin-clasificar')
+    const query = new URLSearchParams(url.split('?')[1])
+    expect(rutaCasos(leerFiltrosCasos(query))).toBe(url)
+    expect(rutaCasos(leerFiltrosCasos(new URLSearchParams('q=&anio=99&tipo=otras')))).toBe(
+      '/no-verificadas/',
+    )
+  })
   test('sin buscar nada se ven los cinco últimos', () => {
     expect(casosALaVista(casos, {})).toEqual(casos.slice(0, 5))
     expect(casosALaVista(casos, { orden: 'antiguas' })).toHaveLength(5)
@@ -184,8 +224,8 @@ describe('debajo de la lista del registro', () => {
     expect(casosALaVista(casos, { q: 'grupo dos', anio: '2025' })).toHaveLength(1)
   })
   test('con un filtro que no se les puede aplicar no se ve ninguno, pero se cuentan los que coinciden', () => {
-    for (const filtro of [{ riesgo: 'Alto' }, { sector: 'salud' }, { publicas: true }] as const)
+    for (const filtro of [{ riesgo: 'Alto' }, { sector: 'salud' }, { reiteradas: true }] as const)
       expect(casosALaVista(casos, { ...filtro, q: 'renap' })).toEqual([])
-    expect(buscarCasos(casos, { riesgo: 'Alto', q: 'renap' })).toHaveLength(4)
+    expect(buscarCasos(casos, { q: 'renap' })).toHaveLength(4)
   })
 })

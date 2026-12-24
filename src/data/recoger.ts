@@ -23,11 +23,15 @@ async function descargar(pedir: Pedir, url: string) {
   if (!res.ok) throw new Error(`Respondió ${res.status}`)
   if (Number(res.headers.get('Content-Length')) > maximo)
     throw new Error('La respuesta es demasiado grande')
-  return res.text()
+  // Muchos canales no dicen cuánto ocupan.
+  const texto = await res.text()
+  if (texto.length > maximo) throw new Error('La respuesta es demasiado grande')
+  return texto
 }
 
-// En «/internacional/» y «/deportes/» las siglas son de otros: el SAT de México, el INE de España.
-const seccionAjena = /\/(?:inter\w*|mundo|deportes|espectaculos|farandula)\//
+// En «/internacional/» y «/deportes/» las siglas son de otros: el SAT de México, el INE de España. En
+// «/opinion/» se comenta lo que ya pasó o lo que podría pasar.
+const seccionAjena = /\/(?:inter\w*|mundo|deportes|espectaculos|farandula|opinion|columnas?|blogs?)\//
 /** Las entidades de un hallazgo. A un grupo de atacantes solo se le cree el dominio que nombra. */
 const clasificar = ({
   url,

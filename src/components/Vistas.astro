@@ -1,26 +1,15 @@
 ---
-import { ruta, type Filtros, type Vista } from '../data/filtros'
+import type { Filtros } from '../data/filtros'
+import { pestanas, type FiltrosCasos } from '../data/filtros-casos'
 
-/** Las pestañas del registro. La última no es otra vista de la misma lista: lleva a lo que nadie ha verificado. */
 interface Props {
-  vista: Vista | 'no-verificadas'
+  /** Si se está viendo lo verificado o lo que nadie ha verificado. */
+  verificadas?: boolean
   brechas: number
-  empresas: number
   noVerificadas: number
-  filtros?: Filtros
+  filtros?: Filtros | FiltrosCasos
 }
-const { vista, brechas, empresas, noVerificadas, filtros = {} } = Astro.props
-const actual = (nombre: Props['vista']) => (vista === nombre ? 'true' : undefined)
+const { verificadas = false, brechas, noVerificadas, filtros = {} } = Astro.props
 ---
 
-<nav id="vistas" aria-label="Vista del registro">
-  <a href={ruta('brechas', filtros)} aria-current={actual('brechas')}>
-    Brechas <span>{brechas}</span>
-  </a>
-  <a href={ruta('empresas', { ...filtros, orden: undefined })} aria-current={actual('empresas')}>
-    Entidades <span>{empresas}</span>
-  </a>
-  <a href="/no-verificadas/" aria-current={actual('no-verificadas')}>
-    No verificadas <span>{noVerificadas}</span>
-  </a>
-</nav>
+<nav id="vistas" aria-label="Brechas verificadas y sin verificar" set:html={pestanas(verificadas, filtros, { brechas, noVerificadas })} />

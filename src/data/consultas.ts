@@ -67,7 +67,7 @@ export async function filtrar({
   anio,
   riesgo,
   sector: clave,
-  publicas,
+  tipo,
   reiteradas,
   q,
   orden,
@@ -77,7 +77,7 @@ export async function filtrar({
   const sector = clave && idx.sectores().find((s) => claveSector(s) === clave)
   if (clave && !sector) return []
   const origen = anio ? (idx.porAnio().get(anio) ?? []) : idx.brechas
-  if (!riesgo && !sector && !publicas && !reiteradas && !buscadas.length) return ordenar(origen, orden)
+  if (!riesgo && !sector && !tipo && !reiteradas && !buscadas.length) return ordenar(origen, orden)
 
   const repetidas = reiteradas ? idx.reiteradas() : undefined
   const sectorDe = (b: Entrada) => idx.entidades.get(b.empresa)!.sector
@@ -85,7 +85,7 @@ export async function filtrar({
     (b) =>
       (!riesgo || b.riesgo === riesgo) &&
       (!sector || sectorDe(b) === sector) &&
-      (!publicas || b.publica) &&
+      (!tipo || (tipo === 'publicas') === !!b.publica) &&
       (!repetidas || repetidas.has(b.empresa)) &&
       contiene(textoDe(b, sectorDe(b)), buscadas),
   )

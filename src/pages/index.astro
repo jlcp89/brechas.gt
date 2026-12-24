@@ -13,6 +13,7 @@ import Icon from '../components/Icon.astro'
 import Huella from '../components/Huella.astro'
 import NoVerificadas from '../components/NoVerificadas.astro'
 import * as datos from '../data/consultas'
+import { agrupacion } from '../data/filtros'
 import { noVerificadas } from '../data/no-verificadas'
 import { slug } from '../data/registro'
 import { marca } from '../data/sitio'
@@ -79,11 +80,11 @@ const [{ brechas, empresas, revision }, ultimas, graves, anios, sectores, reiter
       {anios}
       {sectores}
       {brechas}
-      {empresas}
       noVerificadas={casos.length}
       {reiteradas}
     />
     <div id="resultados">
+      <Fragment set:html={agrupacion('brechas', {}, { brechas, entidades: empresas })} />
       <Filas brechas={ultimas} eager={0} />
     </div>
     <AyudaRiesgo />

@@ -105,15 +105,25 @@ test('separa las brechas de las instituciones públicas, sean del sector que sea
   const delEstado = [...document.querySelectorAll('#resultados a.row')]
     .filter((fila) => fila.querySelector('.publica-organismo, .publica-empresa'))
     .map((fila) => fila.getAttribute('href'))
-  const casilla = $<HTMLInputElement>('#publicas')
-  casilla.click()
+  const todas = fichas()
+  const tipo = $<HTMLSelectElement>('#tipo')
+  const elegir = (valor: string) => {
+    tipo.value = valor
+    tipo.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+  elegir('publicas')
   await hasta(() => location.pathname === '/brechas/instituciones-publicas/')
   expect(fichas()).toEqual(delEstado)
   expect($('#titulo').textContent).toBe('Brechas de seguridad en instituciones públicas')
   await comoElServidor()
+  elegir('privadas')
+  await hasta(() => location.pathname === '/brechas/entidades-privadas/')
+  expect(fichas()).toEqual(todas.filter((ficha) => !delEstado.includes(ficha)))
+  expect($('#titulo').textContent).toBe('Brechas de seguridad en entidades privadas')
+  await comoElServidor()
   $('#limpiar').click()
   await hasta(() => location.pathname === '/brechas/')
-  expect(casilla.checked).toBe(false)
+  expect(tipo.value).toBe('')
 })
 
 test('sin resultados propone la entidad parecida', async () => {

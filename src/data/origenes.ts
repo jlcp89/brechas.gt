@@ -149,3 +149,6 @@ export const ultimaLectura = ({ urls }: Origen, lecturas: Lectura[]) =>
     .flatMap(({ url, leida }) => (leida && urls.includes(url) ? leida : []))
     .sort()
     .at(-1)
+
+/** Todos se leen al menos una vez al día: con tres días de retraso, ya no es un fallo pasajero. */
+export const callado = (leida: string, ahora: Date) => horas(leida, ahora) > 72

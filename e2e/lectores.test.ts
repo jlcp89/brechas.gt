@@ -47,6 +47,14 @@ describe('canales RSS', () => {
       dia: '2026-03-02',
     })
   })
+  test('los parámetros que cambian en cada lectura no guardan dos veces la misma noticia', () => {
+    const nota = (clave: string) =>
+      '<item><title>Hackeo a un banco</title>' +
+      `<link>https://medio.gt/nota/?swpmtx=${clave}&#038;swpmtxnonce=${clave}</link>` +
+      '<pubDate>Tue, 03 Mar 2026 15:00:00 +0000</pubDate></item>'
+    const direcciones = leer(rss(nota('a1'), nota('b2'))).map(({ url }) => url)
+    expect(direcciones).toEqual(['https://medio.gt/nota/', 'https://medio.gt/nota/'])
+  })
   test('sin dirección o sin fecha no hay nada que citar', () => {
     const sinFecha = '<item><title>Hackeo a un banco</title><link>https://medio.gt/nota/</link></item>'
     const sinDireccion = '<item><title>Hackeo a un banco</title><link>nota</link></item>'
