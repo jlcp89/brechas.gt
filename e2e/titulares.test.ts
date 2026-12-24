@@ -1,11 +1,12 @@
 import { Database } from 'bun:sqlite'
 import { describe, expect, test } from 'bun:test'
 import { instituciones } from '../src/data/instituciones'
-import { pareceIncidente } from '../src/data/marcas'
-import { respuestaEn } from '../src/data/respuestas'
-import { afectadas, cuentaUnoNuevo, hablaDeSi } from '../src/data/titulares'
+import { marcar, pareceIncidente } from '../src/data/marcas'
+import { respuestasDe } from '../src/data/respuestas'
+import { afectadas, cuentaUnoNuevo, diceQueEsOtro, respuestasA } from '../src/data/titulares'
 import { baseLocal } from './base-local'
 import { ajenas, aludidas, atacadas } from './titulares-ejemplos'
+import { abren, noAbren } from './titulares-revisados'
 
 const elegidas = (titular: string) => afectadas(titular, '2026-05-04').sort().join()
 
@@ -20,6 +21,18 @@ describe('qué entidad presenta un titular como atacada', () => {
     expect(elegidas(titular)).toBe('')
   })
 
+  test.each(abren)('revisado: %s', (titular, ids) => {
+    expect(afectadas(titular, '2026-12-23').sort().join()).toBe(ids)
+  })
+  test('ninguno de los que se inventaron para engañarlas abre un caso', () => {
+    const acusan = noAbren.flatMap(({ titular, dia, admite }) => {
+      const abiertos = afectadas(titular, dia).filter(
+        (id) => !id.startsWith('(') && !admite.includes(id),
+      )
+      return abiertos.length ? [`${abiertos}: ${titular}`] : []
+    })
+    expect(acusan).toEqual([])
+  })
   test('un titular con el año en que se publica habla de ahora', () => {
     expect(afectadas('Hackeo a la SAT en 2026', '2026-05-04')).toEqual(['sat'])
     expect(afectadas('Hackeo a la SAT en 2026', '2027-01-04')).toEqual(['(sat)'])
@@ -50,27 +63,58 @@ describe('qué dice un titular en contra del ataque', () => {
     ['SAT niega hackeo a sus sistemas', 'niega'],
     ['SAT descarta un ciberataque', 'niega'],
     ['Renap asegura que no fue hackeado', 'niega'],
-    ['SAT dice que su base de datos se encuentra íntegra tras hackeo', 'niega'],
+    ['SAT dice que su base de datos se encuentra íntegra tras hackeo', 'ileso'],
     ['Es falso el supuesto hackeo a la SAT, aclara la institución', 'niega'],
     ['Hackeo a la SAT: el superintendente lo descarta', 'niega'],
     ['Caída del portal de la SAT no fue por un ciberataque', 'niega'],
     ['Mindef afirma no tener evidencia de hackeo', 'niega'],
     ['SAT opera con normalidad y sin hackeos', 'niega'],
-    ['INE confirma intentos de ciberataque pero no hay afectación en los sistemas', 'ileso'],
+    ['INE confirma intentos de ciberataque pero no hay afectación en los sistemas', 'ileso,intento'],
     ['Frustran ciberataque a la SAT', 'intento'],
-    ['INE sufre ciberataque sin afectación a sus usuarios', undefined],
-    ['Circulan correos con virus tras el ciberataque a la SAT', undefined],
-    ['SAT confirma hackeo', undefined],
-    ['Renap confirma hackeo, pero descarta robo de datos', undefined],
-    ['SAT niega haber pagado por el hackeo', undefined],
-    ['SAT descarta pagar tras el ciberataque', undefined],
-    ['MP no investiga el hackeo a la SAT', undefined],
+    ['INE sufre ciberataque sin afectación a sus usuarios', ''],
+    ['Circulan correos con virus tras el ciberataque a la SAT', ''],
+    ['SAT confirma hackeo', ''],
+    ['Renap confirma hackeo, pero descarta robo de datos', 'sinRobo'],
+    ['SAT no descarta hackeo a sus sistemas', ''],
+    ['Hackeo a la SAT no fue falso', ''],
+    ['SAT niega haber pagado por el hackeo', ''],
+    ['SAT descarta pagar tras el ciberataque', ''],
+    ['MP no investiga el hackeo a la SAT', ''],
   ])('«%s»: %p', (titular, respuesta) => {
-    expect(respuestaEn(titular)).toBe(respuesta as ReturnType<typeof respuestaEn>)
+    expect(respuestasDe(marcar(titular)).join()).toBe(respuesta)
   })
   test('se sabe si lo dice la propia entidad', () => {
-    expect(hablaDeSi('SAT y Renap niegan un hackeo', 'renap')).toBe(true)
-    expect(hablaDeSi('Gobierno niega el hackeo a la SAT', 'sat')).toBe(false)
+    expect(respuestasA('SAT y Renap niegan un hackeo', 'renap').hablaElla).toBe(true)
+    expect(respuestasA('Gobierno niega el hackeo a la SAT', 'sat').hablaElla).toBe(false)
+  })
+  test.each([
+    ['Banco Industrial niega que hackeo a Banrural afectara a sus clientes', 'banrural'],
+    ['MP descarta que hackeo al TSE afectara investigación', 'tse'],
+    ['Renap niega que datos filtrados de la SAT provengan de su base', 'sat'],
+    ['Claro niega haber filtrado datos del Renap', 'renap'],
+    ['Detenido niega haber hackeado a la SAT', 'sat'],
+    ['Capturado niega hackeo a la SAT', 'sat'],
+  ])('quien niega otra cosa no niega el ataque: %s', (titular, id) => {
+    expect(respuestasA(titular, id).respuestas).toEqual([])
+  })
+  test.each([
+    'SAT niega haber sido hackeada',
+    'SAT niega que el hackeo a la SAT haya ocurrido',
+    'Es falso que la SAT haya sido hackeada',
+  ])('este sí lo niega: %s', (titular) => {
+    expect(respuestasA(titular, 'sat').respuestas).toEqual(['niega'])
+    expect(afectadas(titular)).toEqual(['(sat)'])
+  })
+  test('lo que se niega de otra es de la otra', () => {
+    const titular = 'SIB descarta que Banrural haya sufrido ciberataque'
+    expect(afectadas(titular)).toEqual(['(banrural)'])
+    expect(respuestasA(titular, 'sib').respuestas).toEqual([])
+    expect(respuestasA(titular, 'banrural').respuestas).toEqual(['niega'])
+  })
+  test('el desmentido de una entidad no se le atribuye a otra', () => {
+    const titular = 'Renap niega hackeo; SAT confirma ataque a sus sistemas'
+    expect(respuestasA(titular, 'renap').respuestas).toEqual(['niega'])
+    expect(respuestasA(titular, 'sat')).toMatchObject({ respuestas: [], loConfirma: true })
   })
 })
 
@@ -78,6 +122,12 @@ test('«el hackeo a la SAT» puede ser uno que ya se conoce; «hackean la SAT»,
   expect(cuentaUnoNuevo('Hackeo a la SAT: qué se sabe')).toBe(false)
   for (const titular of ['Hackean la SAT', 'Nuevo hackeo a la SAT', 'SAT confirma un hackeo'])
     expect(cuentaUnoNuevo(titular)).toBe(true)
+})
+
+test('«nuevo hackeo» y «hackean por segunda vez» hablan de otro ataque', () => {
+  for (const titular of ['Nuevo hackeo a la SAT', 'Hackean por segunda vez la SAT'])
+    expect(diceQueEsOtro(titular)).toBe(true)
+  expect(diceQueEsOtro('SAT confirma hackeo')).toBe(false)
 })
 
 describe('las instituciones que se reconocen', () => {

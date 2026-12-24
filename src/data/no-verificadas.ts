@@ -1,8 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { leerIndice } from './almacen'
-import { ataques, sinDocumento } from './ataques'
-import { agruparCasos, retirados, type Caso, type Comprobado, type Fila } from './casos'
-import { porNombre } from './instituciones'
+import { agruparCasos, retirados, type Caso, type Fila } from './casos'
+import { confirmados } from './comprobados'
 import type { Lectura } from './origenes'
 
 export interface CasoRecogido extends Caso {
@@ -17,18 +16,13 @@ interface Recogido {
 const vigencia = 5 * 60_000
 let memoria: { hora: number; recogido: Recogido } | undefined
 
+/** Solo lo que ha aprobado una persona (`scripts/revisar.mjs`). */
 const sqlHallazgos =
   'SELECT url, origen, dia, titulo, autor, grupo, dominio, entidades, datos, visto FROM hallazgos ' +
-  "WHERE entidades <> '' OR grupo IS NOT NULL"
-
-/** Los ataques confirmados que no tienen ficha. Los demás ya están en el registro. */
-const confirmados = [...ataques, ...sinDocumento].flatMap(({ entidad, fecha }): Comprobado[] => {
-  const id = porNombre(entidad)
-  return id ? [{ entidad: id, fecha }] : []
-})
+  "WHERE decision = 'si' AND (entidades <> '' OR grupo IS NOT NULL)"
 
 /**
- * Lo que ha recogido el sistema y nadie ha verificado. Si la base de datos no responde, no devuelve nada: el
+ * Lo que ha recogido el sistema y una persona ha dejado publicar, sin verificar. Si la base de datos no responde, no devuelve nada: el
  * registro se sigue viendo sin esta parte.
  */
 export async function leerRecogido(): Promise<Recogido | undefined> {

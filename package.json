@@ -11,6 +11,7 @@
     "comprobar": "bun lint && bun run datos && bun run build && bun run e2e",
     "publicar": "bun run build:ci && bun run deploy:ci && bun run datos --remoto",
     "datos": "node scripts/datos.mjs",
+    "revisar": "node scripts/revisar.mjs",
     "avisos": "node scripts/avisos.mjs",
     "logos": "node scripts/logos.mjs",
     "verificar": "node scripts/verificar.mjs",

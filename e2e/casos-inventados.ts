@@ -21,7 +21,7 @@ export function inventarCasos() {
     base
       .query(`INSERT INTO hallazgos (${Object.keys(fila)}) VALUES (${Object.keys(fila).map(() => '?')})`)
       .run(...Object.values(fila))
-  const comun = { reglas: versionReglas, visto: '2026-12-21T03:00:00.000Z' }
+  const comun = { decision: 'si', reglas: versionReglas, visto: '2026-12-21T03:00:00.000Z' }
   limpiar()
   insertar({
     ...comun,

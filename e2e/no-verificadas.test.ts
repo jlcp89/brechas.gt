@@ -316,10 +316,12 @@ test('la tarea programada se ejecuta en el Worker y vuelve a clasificar lo antig
   try {
     for (const { urls, historial = [] } of origenes)
       for (const url of [...urls, ...historial]) anotar.run(url, ahora, ahora, null)
-    base.query('UPDATE hallazgos SET entidades = ?, reglas = 0 WHERE url LIKE ?').run('sat', '%' + marca)
+    base
+      .query('UPDATE hallazgos SET entidades = ?, reglas = 0, decision = NULL WHERE url LIKE ?')
+      .run('sat', '%' + marca)
     // Va por tandas: si las reglas acaban de cambiar, la base local tiene cientos de titulares antiguos.
     const pendientes = base.query('SELECT 1 FROM hallazgos WHERE reglas < ? LIMIT 1')
-    for (let turno = 0; turno < 10 && pendientes.get(versionReglas); turno++) {
+    for (let turno = 0; turno < 25 && pendientes.get(versionReglas); turno++) {
       const res = await Bun.fetch(process.env.E2E_URL + '/cdn-cgi/local/scheduled?format=json')
       expect(await res.json()).toMatchObject({ outcome: 'ok' })
     }

@@ -73,7 +73,7 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300')
       Eso no prueba que haya habido un ataque.{' '}
       {grupos.length > 0
         ? 'Nadie lo ha comprobado, y los atacantes a veces mienten para cobrar un rescate. No enlazamos a sus páginas.'
-        : 'Nadie lo ha comprobado. Un programa eligió la noticia por su titular, y puede haberse equivocado.'}
+        : 'Nadie lo ha comprobado. Un programa eligió la noticia por su titular y una persona aprobó publicarla, pero pueden haberse equivocado.'}
     </p>
     <h2>Qué datos pudieron quedar expuestos</h2>
     {segun.map(({ quien, datos }) => (
@@ -117,7 +117,7 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300')
       </a>
     )}
     <p class="note">
-      Este caso lo recogió un programa y nadie lo revisó antes de publicarlo. Si es tu entidad o ves un error,{' '}
+      Este caso lo recogió un programa y una persona aprobó publicarlo, sin comprobar si es cierto. Si es tu entidad o ves un error,{' '}
       <a href={`/avisar/#caso=${id}`}>pide una corrección</a>.{' '}
       <a href="/aviso-legal/#correcciones">Cómo las atendemos</a>
     </p>

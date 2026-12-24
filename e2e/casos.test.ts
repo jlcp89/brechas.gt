@@ -81,6 +81,27 @@ describe('agrupar lo recogido en casos', () => {
     const repetida = [noticia('2026-01-05', 'Hackeo a la SAT'), noticia('2026-01-05', 'Hackeo a la SAT')]
     expect(agruparCasos(repetida, [])[0].fuentes).toHaveLength(1)
   })
+  test('un ataque más abre otro caso', () => {
+    const dias = (...filas: Fila[]) => agruparCasos(filas, []).map(({ dia }) => dia)
+    const primero = noticia('2026-01-05', 'Hackean la SAT')
+    const otro = (dia: string) => noticia(dia, 'Nuevo hackeo a la SAT')
+    expect(dias(primero, otro('2026-01-12'))).toEqual(['2026-01-05'])
+    expect(dias(primero, otro('2026-01-25'))).toEqual(['2026-01-25', '2026-01-05'])
+    const grupo = (dia: string, nombre: string) => anuncio(dia, 'sat.gob.gt', 'sat.gob.gt', nombre)
+    expect(dias(grupo('2026-01-05', 'Uno'), grupo('2026-02-20', 'Dos'))).toHaveLength(2)
+    expect(dias(grupo('2026-01-05', 'Uno'), grupo('2026-02-20', 'Uno'))).toHaveLength(1)
+  })
+  test('que hackeen su cuenta de X no se junta con lo que anuncia un grupo ni con su página', () => {
+    const cuenta = noticia('2026-01-05', 'Hackean cuenta de X de la SAT')
+    const dias = (...filas: Fila[]) => agruparCasos(filas, []).map(({ dia }) => dia)
+    expect(dias(cuenta, anuncio('2026-01-09', 'sat.gob.gt', 'sat.gob.gt', 'Uno'))).toHaveLength(2)
+    expect(dias(cuenta, noticia('2026-02-05', 'Hackean página web de la SAT'))).toHaveLength(2)
+    expect(dias(cuenta, noticia('2026-01-08', 'Hackean la SAT'))).toHaveLength(1)
+  })
+  test('dos grupos que anuncian lo mismo el mismo día se nombran los dos', () => {
+    const filas = ['Uno', 'Dos'].map((g) => anuncio('2026-01-05', 'sat.gob.gt', 'sat.gob.gt', g))
+    expect(agruparCasos(filas, [])[0].grupos).toEqual(['Uno', 'Dos'])
+  })
   test('el mismo nombre escrito de otra forma es la misma entidad', () => {
     const filas = [
       anuncio('2026-01-05', 'La Tuerca'),
@@ -282,6 +303,41 @@ describe('lo que se dice en contra', () => {
       respuesta('SAT confirma intentos de ciberataque pero no hay afectación en los sistemas'),
     ).toBe('Según un titular, no hubo afectación')
     expect(respuesta('Frustran ciberataque a la SAT')).toBe('Según un titular, fue un intento')
+  })
+  test('si solo niega que robaran datos, no se dice que niegue el ataque', () => {
+    expect(respuesta('SAT niega robo de datos tras hackeo')).toBe(
+      'Según un titular, no hubo robo de datos',
+    )
+  })
+  test('si después lo reconoce, ya no se cuenta que lo negó', () => {
+    const filas = [
+      alerta,
+      noticia('2026-01-05', 'SAT niega hackeo', '(sat)'),
+      noticia('2026-01-08', 'SAT confirma hackeo a sus sistemas'),
+    ]
+    expect(agruparCasos(filas, [])[0].respuesta).toBeNull()
+    const alReves = [alerta, noticia('2026-01-03', 'SAT confirma hackeo'), filas[1]]
+    expect(agruparCasos(alReves, [])[0].respuesta).toBe('La entidad lo niega')
+  })
+  test('si después reconoce el robo, ya no se cuenta que lo negó', () => {
+    const niega = noticia('2026-01-05', 'SAT niega robo de datos')
+    const robo = noticia('2026-01-08', 'SAT admite filtración de datos')
+    const sinRobo = 'Según un titular, no hubo robo de datos'
+    expect(agruparCasos([alerta, { ...niega, entidades: '(sat)' }], [])[0].respuesta).toBe(sinRobo)
+    expect(agruparCasos([alerta, { ...niega, entidades: '(sat)' }, robo], [])[0].respuesta).toBeNull()
+  })
+  test('si la entidad lo reconoce y otro lo niega, se cuentan las dos cosas', () => {
+    const filas = [
+      noticia('2026-01-05', 'SAT confirma hackeo'),
+      noticia('2026-01-06', 'Gobierno descarta hackeo a la SAT', '(sat)'),
+    ]
+    expect(agruparCasos(filas, [])[0].respuesta).toBe(
+      'La entidad lo reconoce, pero según un titular no hubo ataque',
+    )
+  })
+  test('lo que se negó semanas antes habla de otro', () => {
+    const [caso] = agruparCasos([noticia('2025-12-10', 'SAT niega hackeo', '(sat)'), alerta], [])
+    expect([caso.fuentes.length, caso.respuesta]).toEqual([1, null])
   })
   test('lo demás no responde nada', () => {
     expect(respuesta('Circulan correos con virus tras el ciberataque a la SAT')).toBeNull()

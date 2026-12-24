@@ -21,8 +21,8 @@ const dato = patron('clave', 'g')
 const duda = 'un|el|duda|otro|vario|cantidad'
 const dudas = `(${duda})*`
 const cosa =
-  'a|el|un|su|de|en|pagina|web|sistema|servidor|portal|cosa|servicio|datos|registro|rasgo|digital'
-const delante = `(${duda}|su|de|por|datos|informacion|registro|rasgo|secreto|digital)*`
+  'a|el|un|su|de|en|pagina|web|sistema|servidor|portal|cosa|servicio|datos|registro|rasgo|bancario|medico|digital'
+const delante = `(${duda}|su|de|por|sobre|datos|informacion|registro|rasgo|secreto|bancario|medico|digital)*`
 const gente = '(de|el|su|cantidad|gente|personal|guatemala)*'
 const suya = (preposicion: string) => `(${preposicion}) (${cosa}|gente|personal|cantidad)* entidad`
 const deLaEntidad = suya('de|en')
@@ -33,15 +33,15 @@ const otrosDespues = `(coma? y? ${delante} clave)*`
 const ataque = '(hackeo|(golpe|incidente|vulneracion) cibernetico) duda?'
 /** Quién se los lleva o quién lo cuenta. Con cualquier otra palabra podrían ser los datos de otros. */
 const quien =
-  `(${dudas} (hackers|grupo (de hackers)?)|(${cosa})* entidad (sufre ${dudas} ${ataque} y)?` +
+  `(${dudas} (hackers|pirata cibernetico|grupo (de hackers)?)|(${cosa})* entidad (sufre ${dudas} ${ataque} y)?` +
   `|${dudas} ${ataque} (${cosa})* entidad ((coma|y) (${cosa})* entidad)*` +
-  `|((hackers|entidad)? (alerta|detecta|investiga|denuncia|reporta|confirma|consta|explica|adjudica|reivindica|hubo)` +
+  `|((hackers|entidad)? (alerta|detecta|investiga|asegura|denuncia|reporta|confirma|consta|explica|adjudica|reivindica|hubo)` +
   ` (de|que|${duda})*))`
 const robo =
   '(robo|fuga|extraccion|vulneracion|hackeo|golpe|brecha) (cibernetico|ilegal|duda)* (de|en|a)'
 /** «Roban», «habría expuesto»… No «afecta»: puede ser solo un servicio que se interrumpe. */
 const roban =
-  '(se|hubo|podria|fue|fueron|duda|mente|que)* (expone|expuesto|filtran|filtrado|roban|vulneran|vulnerado|hackean|accede a) mente?'
+  '(se|hubo|haber|podria|fue|fueron|duda|mente|que)* (expone|expuesto|filtran|venden|filtrado|roban|vulneran|vulnerado|hackean|accede a) mente?'
 const llevado = patron(
   `(^|coma|punto|y|que) ${quien}? (${roban}|${dudas} ${robo}) ${delante} ${otrosAntes}$`,
 )
@@ -61,11 +61,11 @@ const sinDueno = patron(
 /** «Datos médicos del IGSS a la venta». */
 const alPrincipio = patron(`(^|coma|punto|que) ${delante} ${otrosAntes}$`)
 const seFiltran = patron(
-  `^${otrosDespues} ${deLaEntidad} (coma|se|fue|fueron|sido|mente)* (expuesto|filtrado|vulnerado|circula|(a el|en) venta)`,
+  `^${otrosDespues} ${deLaEntidad} (coma|se|fue|fueron|sido|mente)* (expuesto|filtrado|vulnerado|circula|venden|(a el|en) venta)`,
 )
 /** Lo que se niega, se teme o se aconseja no ha pasado. */
 const dudoso = patron(
-  'no|sin|niega|riesgo|consejo|como|para|estafa|fraude|suplantacion|ajeno|falso|bulo|abre',
+  'no|ni|sin|niega|descartado|conjetura|riesgo|consejo|como|si|para|estafa|fraude|suplantacion|ajeno|falso|bulo|abre',
 )
 /** «A la Usac y la URL»: lo que se dice de una se dice de todas. */
 const juntas = patron('^[^entidad]* entidad ((coma|y|a|en|de|el)* entidad)* [^entidad]*$')

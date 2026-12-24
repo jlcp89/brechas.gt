@@ -122,7 +122,7 @@ export function textosCasos({ q, anio, riesgo, tipo }: FiltrosCasos, cuantos: nu
     /** El de la pestaña del navegador y los buscadores. */
     pagina: filtrada ? titulo : 'Brechas de seguridad no verificadas en Guatemala',
     descripcion:
-      'Lo que anuncian los grupos de atacantes y publica la prensa sobre ataques a entidades de Guatemala, recogido de forma automática, sin verificar y con sus fuentes.',
+      'Lo que anuncian los grupos de atacantes y publica la prensa sobre ataques a entidades de Guatemala, elegido por una persona, sin verificar y con sus fuentes.',
     total: cuantos === 1 ? '1 brecha no verificada' : `${cuantos} brechas no verificadas`,
     /** Las listas filtradas no se indexan. */
     filtrada,

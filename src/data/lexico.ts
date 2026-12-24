@@ -7,13 +7,15 @@ import { instituciones, type Institucion } from './instituciones.ts'
 
 type Conocida = keyof typeof palabras
 /** Además de esas: los signos y las palabras desconocidas, según cómo empiezan o acaban. */
-const demas = ['coma', 'punto', 'abre', 'anio', 'adjetivo', 'mente', 'seria', 'propio', 'otra'] as const
-type Clase = Conocida | (typeof demas)[number] | 'entidad' | 'ataque' | 'ataques' | 'atacan' | 'atacado'
+const demas = [
+  ...['coma', 'punto', 'abre', 'cierra', 'ciento'],
+  ...['anio', 'adjetivo', 'mente', 'seria', 'propio', 'otra'],
+] as const
+/** Un nombre y las señales que pone marcas.ts. */
+const especiales = { entidad: '@', ataque: '#', saqueo: '%', ataques: '&', atacan: '=', atacado: '~' }
+type Clase = Conocida | (typeof demas)[number] | keyof typeof especiales
 
-const letra = { entidad: '@', ataque: '#', ataques: '&', atacan: '=', atacado: '~' } as Record<
-  Clase,
-  string
->
+const letra = { ...especiales } as Record<Clase, string>
 ;[...(Object.keys(palabras) as Conocida[]), ...demas].forEach((clase, i) => {
   letra[clase] = String.fromCharCode(0x100 + i)
 })
@@ -52,7 +54,8 @@ const signos: Record<string, string> = {
   '(': letra.coma,
   ')': letra.coma,
   '¿': letra.abre,
-  '%': letra.aumenta,
+  '?': letra.cierra,
+  '%': letra.ciento,
 }
 
 // Los nombres de cada entidad, por su primera palabra y del más largo al más corto.
@@ -68,8 +71,19 @@ for (const institucion of instituciones) {
     )
   }
 }
-/** «Salud» solo es el Ministerio si empieza la frase: no en «datos de salud». */
+/** «Salud» solo es el Ministerio si empieza la frase y habla: no en «datos de salud» ni en «salud y hackers». */
 const empieza = new RegExp(`(?:^|${letra.coma}|${letra.punto}|@${letra.y})$`)
+const deHablar: Conocida[] = [
+  ...(['se', 'confirma', 'niega', 'alerta', 'detecta', 'investiga', 'asegura'] as const),
+  ...(['denuncia', 'reporta', 'explica', 'suspende', 'restablece', 'sufre'] as const),
+]
+const habla = new Set(deHablar.map((clase) => letra[clase]))
+/** Instituciones de otros países cuyo nombre empieza igual que el de una de aquí. */
+const deFuera = [
+  'instituto nacional de estadistica y censos',
+  'instituto nacional de estadistica y geografia',
+  'instituto nacional de estadisticas',
+].map((nombre) => nombre.split(' '))
 
 /** Un titular, con una letra por palabra. */
 export interface Titular {
@@ -79,26 +93,38 @@ export interface Titular {
   /** Las que nombra, en orden: la primera es la primera «@» de `letras`. */
   entidades: Institucion[]
   anios: string[]
+  /** «El 'hackeo' de la SAT»: entre comillas, puede ser una ironía. */
+  entrecomillado: boolean
 }
 
 /** Sin su tilde, «hackeó» se confundiría con «un hackeo». En plural dice lo mismo y no se confunde. */
 export const enPlural = (titulo: string) =>
   titulo.replace(/(hacke|jaque|filtr|rob|vulner)ó(?!\p{L})/giu, '$1aron')
+/** «Sí hubo un hackeo» lo afirma. Sin su tilde, «si hubo un hackeo» parecería una duda. */
+const sinSi = (titulo: string) => titulo.replace(/(?<!\p{L})sí (?=\p{L})/giu, '')
 const limpiar = (titulo: string) =>
-  enPlural(titulo)
+  sinSi(enPlural(titulo))
     .normalize('NFD')
     .replace(/[\p{M}"'“”«»‘’]/gu, '')
     .replace(/\bee\.? ?uu\b\.?/gi, 'eeuu')
     .replace(/\bciber[ -](?=ataque|incidente)/gi, 'ciber')
 
-/** El nombre de una entidad que empieza en esa palabra, si es que empieza alguno. */
-const nombreEn = (trozos: string[], i: number, letras: string) =>
-  porNombre
+/**
+ * El nombre de una entidad que empieza en esa palabra, si es que empieza alguno. Lleva alguna mayúscula: es «el
+ * Congreso», no «un congreso de odontólogos» ni «un claro mensaje».
+ */
+function nombreEn(trozos: string[], originales: string[], i: number, letras: string) {
+  if (deFuera.some((nombre) => nombre.every((palabra, n) => trozos[i + n] === palabra))) return
+  return porNombre
     .get(trozos[i])
     ?.find(
       ({ resto, corto }) =>
-        resto.every((palabra, n) => trozos[i + 1 + n] === palabra) && (!corto || empieza.test(letras)),
+        resto.every((palabra, n) => trozos[i + 1 + n] === palabra) &&
+        originales.slice(i, i + 1 + resto.length).some((palabra) => /^[A-Z]/.test(palabra)) &&
+        (!corto || (empieza.test(letras) && habla.has(claseDe(trozos[i + 1] ?? '')))),
     )
+}
+const hackeoEntreComillas = /["'“”«»‘’](?:hacke|jaque|ciberataqu?)\p{L}*["'“”«»‘’]/iu
 
 /** Traduce un titular. Los más largos se cortan: ninguno de verdad pasa de 300 caracteres. */
 export function traducir(titulo: string): Titular {
@@ -109,7 +135,7 @@ export function traducir(titulo: string): Titular {
   let letras = ''
   for (let i = 0; i < trozos.length; i++) {
     const trozo = trozos[i]
-    const nombre = nombreEn(trozos, i, letras)
+    const nombre = nombreEn(trozos, originales, i, letras)
     if (nombre) {
       entidades.push(nombre.institucion)
       // «Portal Tu Empleo» es un nombre, pero también dice que es un portal.
@@ -124,6 +150,7 @@ export function traducir(titulo: string): Titular {
     letras,
     entidades,
     anios: trozos.filter((t) => /^(?:19|20)\d\d$/.test(t)),
+    entrecomillado: hackeoEntreComillas.test(titulo),
   }
 }
 
