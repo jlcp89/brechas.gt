@@ -75,8 +75,28 @@ test('avisa, antes del recuento, de que el registro no recoge todas las brechas'
   expect($('#registro > .note').textContent).toContain('¿Falta un caso?')
 })
 
-test('lo primero que ofrece es mirar si te afecta', () => {
-  expect($('.intro .accesos a').getAttribute('href')).toBe('/mis-empresas/')
+test('lo que más interesa está arriba, antes de los casos: mis entidades, guías, preguntar y avisar', async () => {
+  const accesos = $('.intro .accesos')
+  const rutas = [...accesos.querySelectorAll('a')].map((a) => a.getAttribute('href')!)
+  expect(rutas).toEqual(['/mis-empresas/', '/guias/', '/guias/#preguntar', '/avisar/'])
+  for (const caso of ['.tira', '#vistas']) {
+    const posicion = accesos.compareDocumentPosition($(caso))
+    expect(posicion & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  }
+  for (const ruta of rutas) {
+    const [, ancla] = ruta.split('#')
+    const pagina = await delServidor(ruta)
+    expect(pagina.querySelector('h1')).not.toBeNull()
+    if (ancla) expect(pagina.getElementById(ancla)).not.toBeNull()
+  }
+})
+
+test('el menú de todas las páginas lleva a mis entidades, a las guías y a avisar', async () => {
+  for (const ruta of ['/', '/brechas/', '/avisar/']) {
+    const pagina = await delServidor(ruta)
+    const menu = [...pagina.querySelectorAll('header nav a')].map((a) => a.getAttribute('href'))
+    expect(menu).toEqual(['/mis-empresas/', '/guias/', '/estandares/', '/avisar/'])
+  }
 })
 
 test('explica qué protege hoy en Guatemala y enlaza a los estándares', () => {
@@ -87,12 +107,12 @@ test('explica qué protege hoy en Guatemala y enlaza a los estándares', () => {
 })
 
 test('en un teléfono la fecha no llega a tocar el menú', async () => {
-  // En una pantalla de 390 quedaban 4 px entre la fecha y el primer enlace: el menú baja a otra línea.
+  // Con cuatro enlaces no caben juntos en ningún teléfono: el menú baja a otra línea.
   const cabecera = () => {
     const { fontSize, flexWrap } = getComputedStyle($('header'))
     return [fontSize, flexWrap === 'wrap']
   }
-  expect(await conEstilos([360, 390, 393, 412], cabecera)).toEqual([
+  expect(await conEstilos([360, 430, 540, 760], cabecera)).toEqual([
     ['13px', true],
     ['13px', true],
     ['13px', true],

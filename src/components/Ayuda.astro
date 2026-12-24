@@ -1,14 +1,6 @@
 ---
 import '../styles/portada-ayuda.css'
-import Icon from './Icon.astro'
 import { datos, datosConGuia } from '../data/guias'
-
-const paginas = [
-  ['/mis-empresas/', 'Mis entidades', 'Marca dónde tienes datos y mira cuáles pudieron salir.'],
-  ['/guias/#preguntar', 'Pregunta qué tienen de ti', 'Un texto listo para una institución pública o una empresa.'],
-  ['/estandares/', 'Estándares internacionales', 'Qué dice la ley en Guatemala y qué se pide en otros países.'],
-  ['/avisar/', 'Avisar de una brecha', 'Un formulario cifrado, sin dar tu nombre ni tu correo.'],
-]
 ---
 
 <section class="tus-datos" aria-labelledby="tus-datos">
@@ -18,18 +10,6 @@ const paginas = [
     {datos.map((d) => (
       <li>
         <a href={datosConGuia[d].ruta}>{datosConGuia[d].nombre}</a>
-      </li>
-    ))}
-  </ul>
-  <ul class="paginas">
-    {paginas.map(([ruta, titulo, texto]) => (
-      <li>
-        <a href={ruta}>
-          <strong>
-            {titulo} <Icon name="arrow" size={17} />
-          </strong>
-          <span>{texto}</span>
-        </a>
       </li>
     ))}
   </ul>

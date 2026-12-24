@@ -68,7 +68,7 @@ describe('ciberataques confirmados', () => {
   })
 
   test('se llega desde la portada y desde el pie de cualquier página', async () => {
-    expect($('.accesos a[href="/ataques/"]', await delServidor('/'))).not.toBeNull()
+    expect($('.intro a[href="/ataques/"]', await delServidor('/'))).not.toBeNull()
     expect($('footer a[href="/ataques/"]', await delServidor('/criterios/'))).not.toBeNull()
   })
 })

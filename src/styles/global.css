@@ -511,20 +511,12 @@ footer a:hover {
     padding: 8px 0;
   }
 }
-/* En el móvil no caben los iconos y los tres nombres. El logo ya lleva a la portada. */
-@media (max-width: 520px) {
+/* En el móvil no caben los iconos y los nombres. El logo ya lleva a la portada. */
+@media (max-width: 560px) {
   header .action > :is(svg, .ic) {
     display: none;
   }
-  header nav {
-    flex: none;
-    gap: 14px;
-    white-space: nowrap;
-  }
-}
-/* Hasta 400 y no 380: en los teléfonos de 390 y 393, la fecha de la portada tocaba el primer enlace.
-   El menú baja a su propia línea en lugar de encoger la letra. */
-@media (max-width: 400px) {
+  /* Con cuatro enlaces, el menú baja a su propia línea en lugar de encoger la letra o tocar la fecha. */
   header {
     flex-wrap: wrap;
     height: auto;
@@ -533,7 +525,8 @@ footer a:hover {
   }
   header nav {
     flex: 1 0 100%;
-    gap: 22px;
+    gap: 20px;
+    white-space: nowrap;
   }
 }
 @media (max-width: 380px) {

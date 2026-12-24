@@ -1,4 +1,43 @@
 .accesos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.accesos a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  align-items: center;
+  gap: 6px 9px;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid #c9c6c0;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.accesos a:hover {
+  border-color: var(--red);
+}
+.accesos a:hover strong {
+  color: var(--red);
+}
+.accesos strong {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.accesos a > span:not(.ic) {
+  grid-column: 1 / 3;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.mas-accesos {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -104,6 +143,11 @@
   text-decoration: none;
   border-bottom: 1px solid var(--line);
 }
+@media (max-width: 940px) {
+  .accesos {
+    grid-template-columns: 1fr 1fr;
+  }
+}
 @media (max-width: 760px) {
   .intro {
     padding: 34px 0 40px;
@@ -122,6 +166,22 @@
     margin: 12px auto 0;
   }
   .accesos {
+    gap: 10px;
+    margin-top: 22px;
+  }
+  .accesos a {
+    padding: 13px;
+  }
+  .accesos strong {
+    font-size: 15px;
+  }
+  .mas-accesos {
     margin-top: 18px;
+  }
+}
+/* En el teléfono, el título basta: así las cuatro caben en la primera pantalla. */
+@media (max-width: 520px) {
+  .accesos a > span:not(.ic) {
+    display: none;
   }
 }

@@ -38,47 +38,9 @@
 .guias-portada a:hover {
   border-color: var(--red);
 }
-.tus-datos .paginas {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 28px;
-  margin-top: 40px;
-}
-.paginas a {
-  display: block;
-}
-.paginas strong {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 16px;
-  font-weight: 600;
-}
-.paginas a:hover strong {
-  color: var(--red);
-}
-.paginas a > span {
-  display: block;
-  margin-top: 4px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--muted);
-  text-wrap: pretty;
-}
-@media (max-width: 940px) {
-  .tus-datos .paginas {
-    grid-template-columns: 1fr 1fr;
-  }
-}
 @media (max-width: 760px) {
   .tus-datos {
     margin-top: 60px;
     padding-top: 34px;
-  }
-}
-@media (max-width: 480px) {
-  .tus-datos .paginas {
-    grid-template-columns: 1fr;
-    gap: 20px;
   }
 }

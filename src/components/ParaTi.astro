@@ -1,0 +1,24 @@
+---
+import Icon from './Icon.astro'
+import type { IconName } from '../data/iconos'
+
+/** Lo que más busca quien llega: va arriba del todo, antes del registro. */
+const accesos: [string, IconName, string, string][] = [
+  ['/mis-empresas/', 'marcador', 'Mis entidades', 'Marca dónde tienes datos y mira cuáles pudieron salir.'],
+  ['/guias/', 'guia', 'Se filtraron mis datos', 'Elige qué dato salió y te decimos por dónde empezar.'],
+  ['/guias/#preguntar', 'pendiente', 'Preguntar qué tienen', 'Un texto listo para saber qué guardan de ti.'],
+  ['/avisar/', 'mail', 'Avisar de una brecha', 'Un formulario cifrado, sin dar tu nombre ni tu correo.'],
+]
+---
+
+<ul class="accesos">
+  {accesos.map(([ruta, icono, titulo, texto]) => (
+    <li>
+      <a href={ruta}>
+        <Icon name={icono} />
+        <strong>{titulo}</strong>
+        <span>{texto}</span>
+      </a>
+    </li>
+  ))}
+</ul>

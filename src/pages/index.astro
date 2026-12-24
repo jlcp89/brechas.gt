@@ -13,6 +13,7 @@ import Icon from '../components/Icon.astro'
 import Huella from '../components/Huella.astro'
 import CreditoAnuncios from '../components/CreditoAnuncios.astro'
 import OtrosCasos from '../components/OtrosCasos.astro'
+import ParaTi from '../components/ParaTi.astro'
 import * as datos from '../data/consultas'
 import { contar, enLinea, explicacion } from '../data/linea'
 import { noVerificadas } from '../data/no-verificadas'
@@ -51,6 +52,7 @@ const aniosTodos = [...new Set([...anios, ...casos.map(({ dia }) => dia.slice(0,
       {marca}{' '}
       <span>Registro público de brechas de seguridad y&nbsp;exposición de datos personales en Guatemala</span>
     </h1>
+    <ParaTi />
     <p class="parcial">
       <strong>No están todas.</strong> En el registro solo entran los casos que hemos podido comprobar.{' '}
       {casos.length ? (
@@ -62,13 +64,7 @@ const aniosTodos = [...new Set([...anios, ...casos.map(({ dia }) => dia.slice(0,
         <a href="/criterios/#registro">Cómo los elegimos</a>
       )}
     </p>
-    <div class="accesos">
-      <a class="manifest" href="/mis-empresas/">
-        Mira si pudo afectarte <Icon name="arrow" size={17} />
-      </a>
-      <a class="manifest" href="/guias/">
-        Qué hacer si se filtraron tus datos <Icon name="arrow" size={17} />
-      </a>
+    <div class="mas-accesos">
       <a class="manifest" href="/estandares/">
         Qué te protege en Guatemala <Icon name="arrow" size={17} />
       </a>
