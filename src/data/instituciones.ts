@@ -1,3 +1,5 @@
+import { normalizar } from './busqueda.ts'
+
 /** Una entidad que el sistema sabe reconocer en un titular o por su dominio. */
 export interface Institucion {
   /** El del registro, si tiene ficha. */
@@ -38,7 +40,7 @@ const publicas: Fila[] = [
   ['usac', 'Universidad de San Carlos', 'usac|universidad de san carlos', 'usac.edu.gt'],
   ['banguat', 'Banco de Guatemala', 'banguat|banco de guatemala', 'banguat.gob.gt'],
   ['cgc', 'Contraloría General de Cuentas', 'cgc|contraloria|contraloria general de cuentas', 'contraloria.gob.gt', { interviene }],
-  ['civ', 'Ministerio de Comunicaciones', 'civ|ministerio de comunicaciones', 'civ.gob.gt'],
+  ['civ', 'Ministerio de Comunicaciones', 'civ|micivi|ministerio de comunicaciones|ministerio de comunicaciones , infraestructura y vivienda', 'civ.gob.gt'],
   ['conap', 'Consejo Nacional de Áreas Protegidas', 'conap|consejo nacional de areas protegidas', 'conap.gob.gt'],
   ['congreso', 'Congreso de la República', 'congreso|congreso de la republica', 'congreso.gob.gt', { interviene }],
   ['covial', 'Covial', 'covial', 'covial.gob.gt'],
@@ -55,7 +57,7 @@ const publicas: Fila[] = [
   ['ine', 'Instituto Nacional de Estadística (INE)', 'ine|instituto nacional de estadistica', 'ine.gob.gt'],
   ['inguat', 'Inguat', 'inguat', 'inguat.gob.gt'],
   ['intecap', 'Intecap', 'intecap', 'intecap.edu.gt'],
-  ['maga', 'Ministerio de Agricultura', 'ministerio de agricultura', 'maga.gob.gt'],
+  ['maga', 'Ministerio de Agricultura', 'ministerio de agricultura|ministerio de agricultura , ganaderia y alimentacion', 'maga.gob.gt'],
   ['marn', 'Ministerio de Ambiente', 'marn|ministerio de ambiente|ministerio de ambiente y recursos naturales', 'marn.gob.gt'],
   ['mcd', 'Ministerio de Cultura y Deportes', 'ministerio de cultura|ministerio de cultura y deportes', 'mcd.gob.gt'],
   ['mem', 'Ministerio de Energía y Minas', 'mem|ministerio de energia y minas', 'mem.gob.gt'],
@@ -65,7 +67,7 @@ const publicas: Fila[] = [
   ['mp', 'Ministerio Público', 'mp|ministerio publico', 'mp.gob.gt', { interviene }],
   ['mspas', 'Ministerio de Salud', 'mspas|ministerio de salud|ministerio de salud publica|ministerio de salud publica y asistencia social', 'mspas.gob.gt', { sujeto: 'salud' }],
   ['mixco', 'Municipalidad de Mixco', 'municipalidad de mixco', 'munimixco.gob.gt'],
-  ['muniguate', 'Municipalidad de Guatemala', 'municipalidad de guatemala|muniguate', 'muniguate.com'],
+  ['muniguate', 'Municipalidad de Guatemala', 'municipalidad de guatemala|muniguate|comuna capitalina', 'muniguate.com'],
   ['emetra', 'Emetra', 'emetra'],
   ['empagua', 'Empagua', 'empagua'],
   ['oj', 'Organismo Judicial', 'oj|organismo judicial|corte suprema de justicia|csj', 'oj.gob.gt'],
@@ -97,7 +99,7 @@ const privadas: Fila[] = [
   ['incan', 'Instituto de Cancerología', 'incan|instituto de cancerologia|instituto nacional de cancerologia|liga contra el cancer|liga nacional contra el cancer', 'ligacancerguate.org'],
   ['kingo', 'Kingo', 'kingo', 'kingoenergy.com'],
   ['landivar', 'Universidad Rafael Landívar', 'landivar|rafael landivar|universidad landivar|universidad rafael landivar', 'url.edu.gt', { sujeto: 'url' }],
-  ['pronico', 'CGN-Pronico', 'pronico|cgn-pronico|solway|mina fenix'],
+  ['pronico', 'CGN-Pronico', 'pronico|cgn-pronico|mina fenix'],
   ['eegsa', 'Empresa Eléctrica de Guatemala (EEGSA)', 'eegsa|empresa electrica de guatemala', 'eegsa.com'],
   ['energuate', 'Energuate', 'energuate', 'energuate.com'],
   ['galileo', 'Universidad Galileo', 'universidad galileo', 'galileo.edu'],
@@ -107,7 +109,7 @@ const privadas: Fila[] = [
   ['uvg', 'Universidad del Valle de Guatemala', 'uvg|universidad del valle', 'uvg.edu.gt'],
   ['bac', 'BAC', 'bac|bac credomatic', 'baccredomatic.com'],
   ['bam', 'Banco Agromercantil (BAM)', 'banco agromercantil|bam', 'bam.com.gt'],
-  ['banrural', 'Banrural', 'banrural', 'banrural.com.gt'],
+  ['banrural', 'Banrural', 'banrural|banco de desarrollo rural', 'banrural.com.gt'],
   ['bantrab', 'Bantrab', 'bantrab|banco de los trabajadores', 'bantrab.com.gt'],
   ['bi', 'Banco Industrial', 'banco industrial', 'corporacionbi.com'],
   ['gyt', 'Banco G&T Continental', 'g&t|gyt|g&t continental|banco g&t|banco g&t continental', 'gtc.com.gt'],
@@ -116,6 +118,18 @@ const privadas: Fila[] = [
   ['campero', 'Pollo Campero', 'pollo campero', 'campero.com'],
   ['progreso', 'Cementos Progreso', 'cementos progreso', 'cempro.com'],
   ['unisuper', 'Unisuper (supermercados La Torre)', 'unisuper|supermercados la torre', 'supermercadoslatorre.com'],
+  // Las que han nombrado los atacantes. El id es el que ya llevaba la dirección de su caso.
+  ['aicsacorp-com', 'Corporación Aicsa', 'aicsa|corporacion aicsa', 'aicsacorp.com'],
+  ['albavision-tv', 'Albavisión', 'albavision', 'albavision.tv'],
+  ['bmw-guatemala', 'BMW Guatemala', 'bmw guatemala|bmw de guatemala', 'bmw.com.gt'],
+  ['casamedica-com-gt', 'Casa Médica', 'casa medica', 'casamedica.com.gt'],
+  ['decrolyamericano-edu-gt', 'Colegio Decroly Americano', 'decroly americano|colegio decroly americano', 'decrolyamericano.edu.gt'],
+  ['ferretornillos-gt', 'Ferretornillos', 'ferretornillos', 'ferretornillos.gt'],
+  ['granjazul-com', 'Granjazul', 'granjazul', 'granjazul.com'],
+  ['liztex-guatemala', 'Liztex Guatemala', 'liztex', 'liztex.com'],
+  ['transbras-com-gt', 'Transbras', 'transbras', 'transbras.com.gt'],
+  ['truckslogic', 'Truckslogic', 'truckslogic', 'truckslogic.com'],
+  ['vitatrac-com-gt', 'Vitatrac', 'vitatrac', 'vitatrac.com.gt'],
 ]
 
 const formar = (filas: Fila[], publica: boolean) =>
@@ -151,3 +165,15 @@ export const porDominio = (web: string) => {
     (i) => i.dominio && (dominio === i.dominio || dominio.endsWith('.' + i.dominio)),
   )?.id
 }
+
+const igual = (nombre: string) => normalizar(nombre.replace(/ \([^)]*\)$/, ''))
+/** La institución que se llama así. La aclaración entre paréntesis no cuenta, ni tampoco las siglas solas. */
+export const porNombre = (nombre: string) =>
+  instituciones.find((i) => igual(i.nombre) === igual(nombre))?.id
+
+/**
+ * La institución que nombra un grupo de atacantes. Solo se le cree el dominio: «SAT», con otro dominio, es otra.
+ * Si no da ninguno, vale la que se llama igual.
+ */
+export const deAnuncio = (nombre: string, dominio?: string | null) =>
+  dominio ? porDominio(dominio) : (porDominio(nombre) ?? porNombre(nombre))

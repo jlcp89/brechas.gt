@@ -8,4 +8,5 @@ dist/
 *.pem
 *.key
 config.local.json
+CLAUDE.local.md
 scripts/filtro.local.mjs

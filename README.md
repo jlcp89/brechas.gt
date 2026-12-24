@@ -37,6 +37,8 @@ Es una iniciativa independiente, publicada por [d3sarrollo.dev](https://d3sarrol
 
 Cada cinco minutos, una tarea programada lee una dirección. Así pasa al menos una vez al día por [Ransomware.live](https://www.ransomware.live/), que reúne los anuncios de los grupos, y por medios guatemaltecos como la Agencia Guatemalteca de Noticias, La Hora o Prensa Libre. La web dice [qué fuentes lee y cuándo fue la última vez](https://brechasgt.d3sarrollo.dev/no-verificadas/#fuentes).
 
+Nada de eso se publica solo: espera hasta que una persona lo aprueba. Aprobarlo no quiere decir que el ataque esté comprobado.
+
 Un titular solo abre un caso si dice con claridad a quién atacaron. Quedan fuera los que avisan de una estafa, hablan de otro país o recuerdan un ataque antiguo. Un caso sale de la lista cuando se comprueba y pasa al registro, o cuando el anuncio desaparece de su fuente.
 
 En DEVELOPMENT.md están [las reglas](DEVELOPMENT.md#cómo-se-lee-un-titular) y [de dónde salen los datos afectados y el riesgo](DEVELOPMENT.md#de-dónde-salen-los-datos-afectados-y-el-riesgo).
@@ -88,9 +90,8 @@ Necesitas [Bun](https://bun.sh) 1.5.0 y [Node.js](https://nodejs.org) 26. No hac
 git clone https://github.com/jlcp89/brechas.gt.git
 cd brechas.gt
 bun install
-bun run datos      # crea la base de datos local
-bun run build
-bun run preview    # http://localhost:4321
+bun run datos    # crea la base de datos local
+bun run dev      # http://localhost:4321
 ```
 
 En tu equipo, la lista de no verificadas empieza vacía: [así se llena](DEVELOPMENT.md#casos-no-verificados).

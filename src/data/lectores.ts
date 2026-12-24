@@ -1,5 +1,5 @@
 import { datosEnAnuncio } from './datos-nombrados.ts'
-import { soloDominio } from './instituciones.ts'
+import { porDominio, soloDominio } from './instituciones.ts'
 import { pareceIncidente } from './marcas.ts'
 
 // Convierten lo que publica cada origen en una lista con la misma forma. Todo es texto de otros: se limpia
@@ -140,6 +140,14 @@ type Reclamo = Partial<
 // Terminaciones de país que también usan empresas de cualquier sitio, como «.co» o «.tv».
 const deOtroPais =
   /\.(?:com|net|org|gob|gov|edu)\.(?!gt$)[a-z]{2}$|\.(?!(?:gt|ai|cc|co|io|la|me|tv)$)[a-z]{2}$/
+/**
+ * ¿La entidad es de Guatemala o trabaja aquí? El país con el que llega el anuncio a veces está mal: una cooperativa de
+ * Puerto Rico y una aseguradora de Bolivia figuraban como de aquí. Tiene que decirlo algo más: su dominio, el propio
+ * anuncio o que ya la conozcamos.
+ */
+const esDeAqui = (dominio: string, anuncio: string) =>
+  !deOtroPais.test(dominio) &&
+  (dominio.endsWith('.gt') || /guatemal/i.test(anuncio) || !!porDominio(dominio))
 
 /** La página de Ransomware.live sobre un anuncio. Allí las capturas están tapadas y no hay enlaces al grupo. */
 const paginaDe = ({ post_title, group_name }: Reclamo) => {
@@ -163,9 +171,8 @@ const leerReclamos = (texto: string) =>
     const grupo = limpio(r.group_name ?? '')
     const anuncio = new Date(r.discovered ?? '')
     if (r.country !== 'GT' || !titulo || !grupo || Number.isNaN(+anuncio)) return []
-    // El país a veces está mal: una aseguradora de Bolivia figuraba como de Guatemala.
     const dominio = soloDominio(r.website ?? '')
-    if (deOtroPais.test(dominio)) return []
+    if (!esDeAqui(dominio || soloDominio(titulo), `${titulo} ${r.description}`)) return []
     return [
       {
         url: paginaDe(r),

@@ -121,6 +121,21 @@ function sinModulePreloadPlugin() {
   }
 }
 
+// En desarrollo, el complemento de Cloudflare no deja leer lo que importa cloudflare.config.ts. sitio.ts es
+// público y lo usan todas las páginas: sin esto, `bun run dev` responde siempre con un error.
+function sitioEnDesarrolloPlugin() {
+  return {
+    name: 'sitio-en-desarrollo',
+    config: {
+      order: 'post',
+      handler({ server }) {
+        if (!server?.fs?.deny) return
+        server.fs.deny = server.fs.deny.filter((ruta) => !ruta.endsWith('/src/data/sitio.ts'))
+      },
+    },
+  }
+}
+
 export default defineConfig({
   site: direccion,
   // No usamos astro:assets en runtime: evita empaquetar el endpoint /_image y ~43 KB muertos en el Worker.
@@ -165,7 +180,12 @@ export default defineConfig({
   ],
   build: { inlineStylesheets: 'never' },
   vite: {
-    plugins: [registroEstaticoPlugin(), ataquesSinFichaPlugin(), sinModulePreloadPlugin()],
+    plugins: [
+      registroEstaticoPlugin(),
+      ataquesSinFichaPlugin(),
+      sinModulePreloadPlugin(),
+      sitioEnDesarrolloPlugin(),
+    ],
     build: { assetsInlineLimit: 0, modulePreload: false },
     define: {
       'import.meta.env.BRECHAS_BUILD': JSON.stringify(Date.now().toString(36)),

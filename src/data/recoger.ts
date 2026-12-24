@@ -1,4 +1,3 @@
-import { porDominio } from './instituciones.ts'
 import { leer, leerNota, type Hallazgo } from './lectores.ts'
 import { siguiente, type Lectura, type Origen, type Tarea } from './origenes.ts'
 import { afectadas, versionReglas } from './titulares.ts'
@@ -32,11 +31,9 @@ async function descargar(pedir: Pedir, url: string) {
 // En «/internacional/» y «/deportes/» las siglas son de otros: el SAT de México, el INE de España. En
 // «/opinion/» se comenta lo que ya pasó o lo que podría pasar.
 const seccionAjena = /\/(?:inter\w*|mundo|deportes|espectaculos|farandula|opinion|columnas?|blogs?)\//
-/** Las entidades de un hallazgo. A un grupo de atacantes solo se le cree el dominio que nombra. */
-const clasificar = ({ url, dia, titulo, grupo, dominio }: Omit<Hallazgo, 'autor' | 'provisional'>) => {
-  if (grupo) return porDominio(dominio ?? titulo) ?? ''
-  return seccionAjena.test(url) ? '' : afectadas(titulo, dia).join(',')
-}
+/** Las entidades de una noticia. La de un anuncio la busca `casos.ts`. */
+const clasificar = ({ url, dia, titulo, grupo }: Pick<Hallazgo, 'url' | 'dia' | 'titulo' | 'grupo'>) =>
+  grupo || seccionAjena.test(url) ? '' : afectadas(titulo, dia).join(',')
 
 const esDe = ({ dominio }: Origen, { url }: Hallazgo) => {
   const { protocol, hostname } = new URL(url)
@@ -68,6 +65,11 @@ async function completar(db: Base, pedir: Pedir, hallazgos: Hallazgo[]) {
   return completos
 }
 
+// Lo aprobado vale para lo que se vio. Si su origen lo cambia, vuelve a esperar una decisión; si no, tampoco lo
+// cambian unas reglas nuevas.
+const igual = ['dia', 'titulo', 'autor', 'grupo', 'dominio', 'datos']
+  .map((columna) => `hallazgos.${columna} IS excluded.${columna}`)
+  .join(' AND ')
 // Todas las filas van en un solo parámetro: el plan gratuito limita las consultas de cada turno.
 const guardar =
   'INSERT INTO hallazgos (url, origen, dia, titulo, autor, grupo, dominio, datos, entidades, reglas, visto) ' +
@@ -75,7 +77,10 @@ const guardar =
   "value ->> 'dominio', value ->> 'datos', value ->> 'entidades', ?3, ?4 FROM json_each(?1) WHERE true " +
   'ON CONFLICT (url) DO UPDATE SET dia = excluded.dia, ' +
   'titulo = excluded.titulo, autor = excluded.autor, grupo = excluded.grupo, dominio = excluded.dominio, ' +
-  'datos = excluded.datos, entidades = excluded.entidades, reglas = excluded.reglas, visto = excluded.visto'
+  'datos = excluded.datos, ' +
+  `entidades = iif(decision IS NOT NULL AND ${igual}, entidades, excluded.entidades), ` +
+  `decision = iif(${igual}, decision, NULL), decidido = iif(${igual}, decidido, NULL), ` +
+  'reglas = excluded.reglas, visto = excluded.visto'
 // Un anuncio que desaparece de su origen se retira, porque a veces los quitan por falsos. Si faltan la mitad de
 // golpe, es más probable un fallo del origen. Las noticias se quedan: los canales solo dan las últimas.
 const retirar =
@@ -98,16 +103,16 @@ async function leerTarea(db: Base, pedir: Pedir, { origen, url }: Tarea, momento
   ])
 }
 
-/** Vuelve a clasificar lo guardado con unas reglas anteriores, por tandas. */
+/** Vuelve a clasificar lo guardado con unas reglas anteriores, por tandas. Lo ya decidido se queda como estaba. */
 async function reclasificar(db: Base) {
   const { results } = await db
-    .prepare('SELECT url, dia, titulo, grupo, dominio FROM hallazgos WHERE reglas < ? LIMIT 100')
+    .prepare('SELECT url, dia, titulo, grupo FROM hallazgos WHERE reglas < ? LIMIT 40')
     .bind(versionReglas)
     .all<Hallazgo>()
   if (!results.length) return
   const filas = results.map((fila) => ({ url: fila.url, entidades: clasificar(fila) }))
   const cambiar =
-    "UPDATE hallazgos SET entidades = fila.value ->> 'entidades', reglas = ?2 " +
+    "UPDATE hallazgos SET entidades = iif(decision IS NULL, fila.value ->> 'entidades', entidades), reglas = ?2 " +
     "FROM json_each(?1) AS fila WHERE url = fila.value ->> 'url'"
   await db.batch([db.prepare(cambiar).bind(JSON.stringify(filas), versionReglas)])
 }

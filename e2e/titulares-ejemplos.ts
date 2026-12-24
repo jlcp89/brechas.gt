@@ -19,7 +19,6 @@ export const atacadas: [titular: string, ids: string][] = [
   ['Ransomware en el IGSS: qué se sabe del ataque', 'igss'],
   ['Roban datos de cuentahabientes de Banrural', 'banrural'],
   ['Roban datos de 20 mil clientes de Banco Industrial', 'bi'],
-  ['“Hackeo” al Inguat: tres claves', 'inguat'],
   ['Filtración de datos en la Universidad Galileo', 'galileo'],
   ['Filtran base de datos del Renap en foro de hackers', 'renap'],
   ['Filtran datos de 5 millones de guatemaltecos del Renap', 'renap'],
@@ -110,6 +109,8 @@ export const aludidas: [titular: string, ids: string][] = [
   ['Renap no fue hackeado, asegura director', '(renap)'],
   ['Renap refuerza seguridad tras hackeo a la SAT', '(sat)'],
   ['Debate en el Congreso por hackeo a la SAT', '(sat)'],
+  // Entre comillas, puede ser una ironía.
+  ['“Hackeo” al Inguat: tres claves', '(inguat)'],
   ['Salud investiga un ciberataque', ''],
   ['Usac se pronuncia por un ciberataque', '(usac)'],
   ['Inde, tras ciberataque, trabaja para recuperar el servicio', '(inde)'],

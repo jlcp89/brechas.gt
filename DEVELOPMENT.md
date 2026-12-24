@@ -24,7 +24,7 @@ GitHub repite estas comprobaciones en cada propuesta de cambio y en cada envío 
 
 Formatea el código con `bun fmt`. La configuración está en `bunfig.toml`. Bun no formatea ni analiza los archivos `.astro`: sus tipos se comprueban con `bun run check`.
 
-Los tests de extremo a extremo de `e2e/` usan `bun test` y happy-dom en lugar de un navegador. Necesitan la base de datos local (`bun run datos`) y una compilación reciente. `bun run e2e` ejecuta `bun test --isolate`: sin aislarlos, las páginas compartirían el motor de búsqueda. Arrancan la vista previa de esa compilación, abren cada página con su HTML y sus scripts compilados y comprueban la búsqueda, los filtros, «Mis entidades», los botones de las fichas, los estándares y el envío cifrado de avisos.
+Los tests de extremo a extremo de `e2e/` usan `bun test` y happy-dom en lugar de un navegador. Necesitan la base de datos local (`bun run datos`) y una compilación reciente. `bun run e2e` ejecuta `bun test --isolate`: sin aislarlos, las páginas compartirían el motor de búsqueda. Arrancan la vista previa de esa compilación, abren cada página con su HTML y sus scripts compilados y comprueban la búsqueda, los filtros, «Mis entidades», los botones de las fichas, los estándares y el envío cifrado de avisos. Solo `desarrollo.test.ts` arranca `bun run dev`, para comprobar que sus páginas también responden.
 
 ## Publicar
 
@@ -54,7 +54,7 @@ bun run verificar https://brechasgt.d3sarrollo.dev    # media hora después
    - `nombre`: el más conocido. `src/data/nombres.ts` le pone el artículo en los textos («del Ministerio de Trabajo»).
    - `sigla`: cómo se la conoce, si no es por su nombre, como «USAC» o «Mintrab». Sale en el título de su página. Si no, `NULL`.
    - `sector`: uno de estos, si encaja: Banca, Comercio, Educación, Energía, Gobierno, Justicia, Minería, Salud, Tecnología, Telecomunicaciones.
-   - `publica`: `organismo` si es el Estado o depende de él y `empresa` si es una sociedad con mayoría pública. Si no, `NULL`. Los sectores Gobierno y Justicia la llevan siempre. Si es de otro país, añade su ley en `leyExtranjera` (`src/data/pregunta.ts`): la guatemalteca no la obliga a responder.
+   - `publica`: `organismo` si es el Estado o depende de él y `empresa` si es una sociedad con mayoría pública. Si no, `NULL`. Los sectores Gobierno y Justicia la llevan siempre. Si es de otro país, añade su ley en `leyExtranjera` (`src/data/pregunta.ts`): la guatemalteca no la obliga a responder. Si deja que cada persona descargue sus datos en línea, añade esa página en `descargas`, en el mismo archivo.
    - `participacion_publica`: qué parte del capital tiene el Estado si es menos de la mitad.
    - `privacidad`: el correo para datos personales o información pública que publica la entidad.
    - Ejecuta `bun run logos` para dibujar su monograma en `public/logos`. No usamos los logotipos de las entidades.
@@ -129,18 +129,20 @@ Los textos de `/estandares/` y de «Qué te protege hoy en Guatemala» están en
 
 ## Casos no verificados
 
-`/no-verificadas/` se hace sola. Cada cinco minutos, la tarea programada de `cloudflare.config.ts` lee una dirección, guarda en D1 lo que habla de un ataque (tabla `hallazgos`) y anota cómo fue (tabla `lecturas`). Nadie escribe ni revisa esos casos, y no interviene ningún modelo de IA. Estos archivos de `src/data` se reparten el trabajo:
+`/no-verificadas/` se recoge sola, pero [nada se publica hasta que una persona lo aprueba](#aprobar-lo-recogido). Cada cinco minutos, la tarea programada de `cloudflare.config.ts` lee una dirección, guarda en D1 lo que habla de un ataque (tabla `hallazgos`) y anota cómo fue (tabla `lecturas`). Nadie escribe esos casos, y no los elige ningún modelo de IA. Estos archivos de `src/data` se reparten el trabajo:
 
 - `origenes.ts`: qué direcciones se leen y cada cuánto.
-- `lectores.ts`: convierte un canal RSS, un mapa del sitio o la lista de Ransomware.live en hallazgos.
+- `lectores.ts`: convierte un canal RSS, un mapa del sitio o la lista de Ransomware.live en hallazgos. De los anuncios, deja fuera los que [no se ve que sean de Guatemala](#de-qué-país-es-un-anuncio).
 - `instituciones.ts`: las entidades que se reconocen y los nombres que les da la prensa.
-- `titulares.ts`: decide, por las palabras del titular, [a quién atacaron](#cómo-se-lee-un-titular).
+- `titulares.ts`: decide, por las palabras del titular, [a quién atacaron](#cómo-se-lee-un-titular), con `objeto.ts`, `sujeto.ts`, `reservas.ts`, `respuestas.ts` y `descartes.ts`.
 - `datos-nombrados.ts`: saca del titular o del anuncio [qué datos se llevaron](#de-dónde-salen-los-datos-afectados-y-el-riesgo).
 - `datos-casos.ts`: la tabla de esos datos, con el riesgo que da cada uno, su guía y cómo lo escriben la prensa y los grupos.
 - `recoger.ts`: un turno de la tarea. Si un origen falla, lo anota, conserva lo que había y sigue con otro.
 - `casos.ts`: agrupa los hallazgos por entidad y fecha, quita los ya comprobados y los que solo cuentan un desmentido, y escribe el título y la dirección de cada uno.
 - `filtros-casos.ts`: los filtros y los textos de la lista: nombre, año, riesgo, orden y si la entidad es pública, privada o sin clasificar.
-- `no-verificadas.ts`: los lee para sus páginas, la portada y las listas.
+- `dichos.ts`: qué se cuenta en contra de un ataque cuando las fuentes no coinciden.
+- `comprobados.ts`: los ataques confirmados, para no repetirlos.
+- `no-verificadas.ts`: lee los aprobados para sus páginas, la portada y las listas.
 
 Las dos pestañas, «Verificadas» y «No verificadas», tienen que verse igual: `MarcoLista.astro`, `Buscador.astro` y `src/styles/registro.css` son los mismos en las dos y `e2e/dos-listas.test.ts` lo comprueba. Si cambias las filas de una (`Filas.astro`), cambia las de la otra (`FilasCasos.astro`). Cada caso tiene su página en `/no-verificadas/<id>/`, que no se indexa. Si cambia de fecha, su dirección anterior lleva a la nueva; si pasa al registro, a la página de la entidad.
 
@@ -150,29 +152,56 @@ Para probarlo en local, ejecuta `bun run preview` y pide `http://localhost:4321/
 bunx cf d1 query <baseDatos> --sql="SELECT url, leida, error FROM lecturas ORDER BY intento DESC"
 ```
 
-- **Cambiar las reglas o añadir una entidad.** Escribe en `e2e/titulares-ejemplos.ts` el titular que fallaba, cambia [las reglas](#cómo-se-lee-un-titular) o `instituciones.ts` y sube `versionReglas`: el recolector vuelve a clasificar lo que ya tenía. En `instituciones.ts`, cada entidad va en la lista de las públicas o en la de las privadas: la página lo dice, así que compruébalo.
+- **Cambiar las reglas o añadir una entidad.** Escribe en `e2e/titulares-ejemplos.ts` el titular que fallaba, cambia [las reglas](#cómo-se-lee-un-titular) o `instituciones.ts` y sube `versionReglas`: el recolector vuelve a clasificar lo que espera una decisión. Lo ya decidido no cambia. En `instituciones.ts`, cada entidad va en la lista de las públicas o en la de las privadas: la página lo dice, así que compruébalo.
 - **Verificar un caso.** [Añade su ficha](#añadir-un-incidente) y saldrá solo de la lista. Se reconoce si la fecha de la ficha está a menos de 60 días de lo publicado. La prensa sigue contando un ataque durante meses: para sus noticias son 180.
-- **Retirar un caso.** Si es falso o no se refiere a esa entidad, añádelo a `retirados` en `casos.ts`, con su fecha y el motivo, y publica.
+- **Retirar un caso.** `bun run revisar --remoto --retirar <id>` lo quita. Si además no debe volver a proponerse nada de esa entidad en esas semanas, añádelo a `retirados` en `casos.ts`, con su fecha y el motivo, y publica.
 - **Añadir un origen.** Solo sirven los que ofrecen un canal o un mapa del sitio y lo permiten en su `robots.txt` y en sus condiciones. Google Noticias, por ejemplo, no lo permite.
 - **Un origen que no responde.** Si lleva más de tres días así, la página lo dice y `bun run verificar <dirección>` avisa.
 - **Ransomware.live** es gratuito para proyectos no comerciales. Pide un enlace en cada página que use sus datos y no consultarlo más de una vez cada 30 minutos. No permite volver a distribuirlos en un archivo, un canal o una API: por eso estos casos no están en las descargas, el RSS ni el MCP.
-- **El plan gratuito** da diez milisegundos de procesador por turno. Por eso cada uno lee una sola dirección, guarda todas las filas con una consulta y no vuelve a clasificar más de cien.
+- **El plan gratuito** da diez milisegundos de procesador por turno. Por eso cada uno lee una sola dirección, guarda todas las filas con una consulta y no vuelve a clasificar más de cuarenta.
+
+### Aprobar lo recogido
+
+Cada fila de `hallazgos` tiene una `decision`: vacía si espera, `si` si se publica y `no` si no. El sitio solo lee las que dicen `si`. Desde Claude Code, en la carpeta de trabajo, `/revisar` enseña lo pendiente y guarda lo que decidas. Sin él:
+
+```bash
+bun run revisar --remoto                                    # lo que espera, con el código de cada caso
+bun run revisar --remoto --aprobar sat-2026-05-01:3fa9c1    # o --rechazar
+bun run revisar --remoto --publicados                       # lo que se ve en el sitio
+bun run revisar --remoto --retirar sat-2026-05-01
+```
+
+- Se aprueban fuentes, no solo casos: otra noticia sobre un caso ya publicado también espera. Si una noticia nombra a dos entidades, la decisión vale para las dos.
+- El código cambia si cambian las fuentes pendientes. Así no se aprueba nada que no se haya visto.
+- Si el origen cambia el título, la fecha, la firma o los datos de algo aprobado, deja de verse y vuelve a esperar.
+- Aprobar no es verificar: el caso sigue diciendo que nadie lo ha comprobado.
+- Sin `--remoto` se usa la base local.
+
+### De qué país es un anuncio
+
+El país que da Ransomware.live no siempre es el de la entidad: de los 23 anuncios que daba por guatemaltecos en diciembre de 2026, seis eran de otros países, como Puerto Rico, Honduras o Bolivia. Por eso `lectores.ts` pide que lo diga algo más: un dominio `.gt`, que el nombre o el texto del anuncio mencionen a Guatemala, o que el dominio sea de una entidad de `instituciones.ts`. Los que acaban en el código de otro país quedan fuera siempre.
+
+Alguno de aquí puede quedarse fuera: compara de vez en cuando la lista con [la de Ransomware.live](https://www.ransomware.live/map/GT). Si falta uno, mira en la web de la entidad dónde está y si es pública o privada, y añádela a `instituciones.ts` con su dominio.
+
+A un grupo solo se le cree el dominio. Si dice «SAT» y da el dominio de otra, el caso no se mezcla con los de la SAT. Si no da ninguno, vale la entidad que se llame exactamente igual.
 
 ### Cómo se lee un titular
 
-Nadie revisa lo que se publica aquí, así que un titular solo abre un caso si está escrito de una de las pocas formas que dicen sin duda a quién atacaron. Una palabra inesperada entre el ataque y el nombre basta para dejarlo fuera. Es mejor perder un caso que acusar a quien no es.
+Lo que sale de aquí es lo que se propone para aprobar, así que un titular solo abre un caso si está escrito de una de las pocas formas que dicen sin duda a quién atacaron. Una palabra inesperada entre el ataque y el nombre basta para dejarlo fuera. Es mejor perder un caso que proponer acusar a quien no es.
 
 1. `lexico.ts` cambia cada palabra por su clase, según la tabla de `clases.ts`: «Hackeo a la página de la SAT» es `hackeo a el pagina de el entidad`. Las que no conoce son `otra`.
-2. `marcas.ts` cambia por una señal lo que habla de un ataque: `ataque`, `ataques`, `atacan` o `atacado`. Si no hay ninguna, la noticia no se guarda.
-3. `respuestas.ts` mira si el titular lo niega, dice que no causó daños o que no pasó de un intento.
+2. `marcas.ts` cambia por una señal lo que habla de un ataque: `ataque`, `saqueo` (se llevaron datos), `ataques`, `atacan` o `atacado`. Si no hay ninguna, la noticia no se guarda.
+3. `respuestas.ts` mira si el titular lo niega, dice que no causó daños, que no pasó de un intento o que no se llevaron datos. En «Renap niega hackeo; SAT confirma ataque», el desmentido es solo del Renap.
 4. `descartes.ts` quita las estafas, los rumores, los otros países y los ataques antiguos.
-5. `titulares.ts` busca a la entidad atacada. Devuelve `sat` si el titular cuenta el ataque y `(sat)` si lo niega o lo recuerda de paso: ese se añade a las fuentes de un caso, pero no abre uno.
+5. `objeto.ts` busca a la entidad detrás del ataque («hackeo a la SAT») y `sujeto.ts`, delante («la SAT sufre un hackeo»). `piezas.ts` tiene los trozos de frase que comparten.
+6. `reservas.ts` aparta lo que queda en el aire: preguntas, hipótesis, estadísticas, algo que lo desmiente detrás del nombre o alguien a quien no se le cree sin más.
+7. `titulares.ts` lo junta. Devuelve `sat` si el titular cuenta el ataque y `(sat)` si lo niega, lo deja en el aire o lo recuerda de paso: ese se añade a las fuentes de un caso, pero no abre uno.
 
 Las reglas se escriben con los nombres de las clases, como `patron('(robo|fuga) de datos')`. Para reconocer una palabra nueva, añádela a su clase en `clases.ts`. Para admitir una forma nueva, añade también a los ejemplos los titulares parecidos que no deben entrar.
 
 ### De dónde salen los datos afectados y el riesgo
 
-La lista tiene las mismas columnas que la del registro, pero nadie revisa lo que pone. Por eso solo dice lo que nombra la fuente y, ante la duda, «Sin detallar» y «Sin estimar».
+La lista tiene las mismas columnas que la del registro, pero nadie comprueba lo que pone. Por eso solo dice lo que nombra la fuente y, ante la duda, «Sin detallar» y «Sin estimar».
 
 - **En una noticia** se leen del titular al mostrar el caso, y solo de los que abren uno. La frase tiene que decir que se los llevaron («roban», «filtran», «habría expuesto»…) y de quién eran: «roban datos personales de la SAT». No cuenta lo que se niega, se teme o se aconseja, ni un servicio que se interrumpe.
 - **En un anuncio** se leen al recogerlo, de la lista que da el grupo detrás de una frase como `Leaked data:`. En la columna `datos` de `hallazgos` solo se guardan sus claves (`salud,contacto`), nunca el mensaje. Lo que Ransomware.live escribe con una IA no se lee.

@@ -133,8 +133,24 @@ describe('anuncios de los grupos de atacantes', () => {
   })
   test('descarta los de otros países, aunque el origen los dé por guatemaltecos', () => {
     expect(leerUno({ country: 'MX' })).toEqual([])
-    expect(leerUno({ website: 'seguros.com.bo' })).toEqual([])
-    expect(leerUno({ website: 'latuerca.com' })).toHaveLength(1)
+    const description = 'Offices in Guatemala'
+    expect(leerUno({ website: 'seguros.com.bo', description })).toEqual([])
+    expect(leerUno({ post_title: 'seguros.hn', website: '', description })).toEqual([])
+  })
+  test('tiene que verse que son de Guatemala: por el dominio, el nombre, el anuncio o porque se conocen', () => {
+    const sinDominio = { website: '' }
+    const generico = { website: 'latuerca.com' }
+    for (const dudoso of [sinDominio, generico, { ...generico, description: null }])
+      expect(leerUno(dudoso)).toEqual([])
+    for (const claro of [
+      { ...sinDominio, post_title: 'latuerca.com.gt' },
+      { ...sinDominio, description: 'La Tuerca tiene su sede en Ciudad de Guatemala' },
+      { ...generico, description: 'A leading Guatemalan hardware store' },
+      { ...generico, post_title: 'La Tuerca GUATEMALA' },
+      { website: 'https://www.granjazul.com/' },
+      { ...sinDominio, post_title: 'granjazul.com' },
+    ])
+      expect(leerUno(claro)).toHaveLength(1)
   })
   test('descarta los nombres tapados con asteriscos', () => {
     expect(leerUno({ post_title: 'F**** L* T*****' })).toEqual([])

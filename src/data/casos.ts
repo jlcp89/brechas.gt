@@ -4,13 +4,13 @@ import { datosGuardados, enOrden, nombrarDatos, riesgoPor, type DatoCaso } from 
 import { datosEnTitular } from './datos-nombrados.ts'
 import { ordenarCasos, type TipoCaso } from './filtros-casos.ts'
 import { claveSector } from './filtros.ts'
-import { esPublica, instituciones, nombreDe } from './instituciones.ts'
+import { deAnuncio, esPublica, nombreDe } from './instituciones.ts'
 import { diaLocal } from './lectores.ts'
 import { aEntidad, enumerar } from './nombres.ts'
 import { origenDe } from './origenes.ts'
 import type { Riesgo } from './registro.ts'
-import { respuestaEn, type Respuesta } from './respuestas.ts'
-import { cuentaUnoNuevo, hablaDeSi } from './titulares.ts'
+import { respuestaA, type Dicho } from './dichos.ts'
+import { cuentaUnoNuevo, diceQueEsOtro, esDeRedes, loImpide, respuestasA } from './titulares.ts'
 
 /** Una fila de la tabla `hallazgos`, sin lo que solo usa el recolector. */
 export interface Fila {
@@ -22,7 +22,7 @@ export interface Fila {
   grupo: string | null
   /** El de la entidad, si lo da el grupo. */
   dominio: string | null
-  /** Las que da `afectadas`, separadas por comas. */
+  /** Las que da `afectadas`, separadas por comas. Los anuncios no las tienen. */
   entidades: string
   /** Los que da `datosEnAnuncio`, separados por comas. Las noticias no los tienen. */
   datos: string | null
@@ -75,10 +75,11 @@ export const retirados: Comprobado[] = [
 /** Une lo que los grupos escriben de varias formas, como «La Tuerca» y «LA TUERCA», y sirve de ancla. */
 const claveDe = (entidad: string) => claveSector(entidad) || entidad
 
-const sinSigla = (nombre: string) => nombre.replace(/ \([^)]*\)$/, '')
-/** El `id` de una entidad de /ataques/, por su nombre. */
-export const idDe = (nombre: string) =>
-  instituciones.find((i) => sinSigla(i.nombre) === sinSigla(nombre))?.id
+/** De un grupo se publica el nombre que da, sin mezclarlo con una entidad conocida que solo se llame igual. */
+function claveDeAnuncio({ titulo, dominio, grupo }: Fila) {
+  const clave = claveDe(titulo)
+  return deAnuncio(titulo, dominio) ?? (nombreDe(clave) ? `${clave}-${claveDe(grupo!)}` : clave)
+}
 
 const dias = (desde: string, hasta: string) => (Date.parse(hasta) - Date.parse(desde)) / 86_400_000
 /** Lo publicado con menos de estos días de diferencia sobre una entidad se toma por el mismo caso. */
@@ -88,21 +89,8 @@ const margen = 60
  * mientras no diga que hay otro. Los grupos anuncian ataques nuevos.
  */
 const margenPrensa = 180
-
-const respuestas: Record<Respuesta, string> = {
-  niega: 'Según un titular, no hubo ataque',
-  ileso: 'Según un titular, no hubo afectación',
-  intento: 'Según un titular, fue un intento',
-}
-/** Lo que se dice en contra. Si lo dice la propia entidad, eso es lo que se cuenta. */
-function respuestaA(clave: string, dichos: Dicho[]) {
-  if (dichos.some(({ fila, respuesta }) => respuesta === 'niega' && hablaDeSi(fila.titulo, clave)))
-    return 'La entidad lo niega'
-  const dada = (['niega', 'ileso', 'intento'] as const).find((r) =>
-    dichos.some((d) => d.respuesta === r),
-  )
-  return dada ? respuestas[dada] : null
-}
+/** «Hackeo a la SAT: qué se sabe» no dice si es uno nuevo. Pasados tres años, ya no puede ser el comprobado. */
+const margenRecuerdo = 3 * 365
 
 const citar = ({ url, origen, dia, titulo, autor, grupo, visto }: Fila): Fuente => {
   const medio = origenDe(origen)?.nombre ?? new URL(url).hostname
@@ -112,13 +100,6 @@ const citar = ({ url, origen, dia, titulo, autor, grupo, visto }: Fila): Fuente 
     : { autor, publicada: dia, titulo, medio, url, recuperada }
 }
 
-/** Una fila y lo que dice de una entidad. */
-interface Dicho {
-  fila: Fila
-  /** Cuenta un ataque. Si no, lo niega o lo recuerda de paso: solo acompaña a otra. */
-  abre: boolean
-  respuesta?: Respuesta
-}
 /** Lo que se dice de una entidad en unas mismas semanas. */
 interface Parte {
   /** Los días de la primera y la última fila que cuentan un ataque. */
@@ -127,22 +108,40 @@ interface Parte {
   dichos: Dicho[]
 }
 
+/** Un ataque más: «nuevo hackeo a la SAT» semanas después, u otro grupo que lo anuncia mucho más tarde. */
+function esOtroAtaque({ desde, dichos }: Parte, { dia, grupo, titulo }: Fila) {
+  const pasados = dias(desde, dia)
+  // Que un grupo anuncie a la SAT no tiene que ver con que hackearan su cuenta de X, ni esto con su página.
+  const conGrupo = grupo || dichos.some(({ fila }) => fila.grupo)
+  const deRedes = (titular: string, anuncio: string | null) => !anuncio && esDeRedes(titular)
+  const deLoMismo = dichos.some(
+    ({ abre, fila }) => abre && deRedes(fila.titulo, fila.grupo) === deRedes(titulo, grupo),
+  )
+  if (!deLoMismo && pasados >= (conGrupo ? 1 : 15)) return true
+  if (!grupo) return pasados >= 15 && diceQueEsOtro(titulo)
+  const grupos = dichos.flatMap(({ fila }) => fila.grupo ?? [])
+  return pasados > 30 && grupos.length > 0 && !grupos.includes(grupo)
+}
+/** Lo que niega un ataque más de una semana antes habla de otro. */
+const margenDesmentido = 7
+
 /** Lo que se ha dicho de una entidad, de lo más antiguo a lo más reciente, partido en casos. */
 function partir(dichos: Dicho[]) {
   const partes: Parte[] = []
   for (const dicho of dichos.filter(({ abre }) => abre)) {
     const { dia } = dicho.fila
-    const ultima = partes.at(-1)
-    if (!ultima || dias(ultima.hasta, dia) > margen)
-      partes.push({ desde: dia, hasta: dia, dichos: [dicho] })
-    else {
-      ultima.hasta = dia
-      ultima.dichos.push(dicho)
-    }
+    const suya = partes.findLast(
+      (parte) => dias(parte.hasta, dia) <= margen && !esOtroAtaque(parte, dicho.fila),
+    )
+    if (suya) {
+      suya.hasta = dia
+      suya.dichos.push(dicho)
+    } else partes.push({ desde: dia, hasta: dia, dichos: [dicho] })
   }
   for (const dicho of dichos.filter(({ abre }) => !abre)) {
     const { dia } = dicho.fila
-    const cerca = ({ desde, hasta }: Parte) => dias(dia, desde) <= margen && dias(hasta, dia) <= margen
+    const antes = dicho.respuestas.length ? margenDesmentido : margen
+    const cerca = ({ desde, hasta }: Parte) => dias(dia, desde) <= antes && dias(hasta, dia) <= margen
     partes.findLast(cerca)?.dichos.push(dicho)
   }
   return partes
@@ -185,7 +184,7 @@ function formar(clave: string, { desde, dichos }: Parte): Caso {
     dia: desde,
     grupos,
     medios,
-    respuesta: respuestaA(clave, dichos),
+    respuesta: respuestaA(dichos),
     datos,
     segun,
     riesgo: riesgoPor(datos),
@@ -196,13 +195,12 @@ function formar(clave: string, { desde, dichos }: Parte): Caso {
 
 /** Las entidades de una fila y si cuenta un ataque a cada una. */
 function dichosDe(fila: Fila): [entidad: string, dicho: Dicho][] {
-  // De un grupo se publica el nombre que da, aunque no sea de una entidad conocida.
-  if (fila.grupo) return [[claveDe(fila.entidades || fila.titulo), { fila, abre: true }]]
+  if (fila.grupo) return [[claveDeAnuncio(fila), { fila, abre: true, respuestas: [] }]]
   if (!fila.entidades) return []
-  const respuesta = respuestaEn(fila.titulo)
   return fila.entidades.split(',').map((entidad) => {
-    const abre = !entidad.startsWith('(') && !respuesta
-    return [entidad.replace(/[()]/g, ''), { fila, abre, respuesta }]
+    const id = entidad.replace(/[()]/g, '')
+    const suyo = respuestasA(fila.titulo, id)
+    return [id, { fila, abre: !entidad.startsWith('(') && !loImpide(suyo.respuestas), ...suyo }]
   })
 }
 
@@ -218,7 +216,10 @@ export function agruparCasos(filas: Fila[], comprobados: Comprobado[]): Caso[] {
       const suyos = porEntidad.get(entidad) ?? []
       // Algunos medios publican la misma noticia en dos direcciones.
       const repetida = ({ fila: f }: Dicho) =>
-        f.origen === fila.origen && f.titulo === fila.titulo && f.dia === fila.dia
+        f.origen === fila.origen &&
+        f.titulo === fila.titulo &&
+        f.dia === fila.dia &&
+        f.grupo === fila.grupo
       if (!suyos.some(repetida)) porEntidad.set(entidad, [...suyos, dicho])
     }
   }
@@ -228,7 +229,7 @@ export function agruparCasos(filas: Fila[], comprobados: Comprobado[]): Caso[] {
       ? margen
       : cuentan.some(({ titulo }) => cuentaUnoNuevo(titulo))
         ? margenPrensa
-        : Infinity
+        : margenRecuerdo
     return comprobados.some(
       (c) =>
         claveDe(c.entidad) === entidad &&

@@ -23,8 +23,8 @@ const aLaVista = new Set(casosALaVista(casos, filtros))
   <section id="no-verificadas" aria-labelledby="titulo-no-verificadas" hidden={!aLaVista.size}>
     <h2 id="titulo-no-verificadas">No verificadas</h2>
     <p>
-      Lo que anuncian los grupos de atacantes y publica la prensa. Se recoge de forma automática y nadie lo ha
-      comprobado: puede ser falso. El riesgo es el que tendría cada brecha si fuera cierta.
+      Lo que anuncian los grupos de atacantes y publica la prensa. Lo recoge un programa y una persona decide
+      qué se publica, pero nadie lo ha comprobado: puede ser falso. El riesgo es el que tendría cada brecha si fuera cierta.
     </p>
     <div class="casos">
       <FilasCasos {casos} {aLaVista} />

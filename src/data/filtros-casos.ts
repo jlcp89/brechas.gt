@@ -16,11 +16,6 @@ import type { Riesgo } from './registro.ts'
 
 /** De muchas entidades que nombran los atacantes solo se sabe el nombre: antes que suponer, se dice. */
 export type TipoCaso = Tipo | 'sin-clasificar'
-export const nombresTipo: Record<TipoCaso, string> = {
-  publicas: 'Institución pública',
-  privadas: 'Entidad privada',
-  'sin-clasificar': 'Sin clasificar',
-}
 
 /** Los filtros de los casos sin verificar. De ellos no se sabe el sector. */
 export interface FiltrosCasos {
@@ -79,6 +74,9 @@ export function buscarCasos<T extends Buscable>(casos: T[], filtros: FiltrosCaso
       contiene(texto, buscadas),
   )
 }
+/** ¿Se ofrece separar las que no se sabe si son públicas o privadas? Solo si hay alguna. */
+export const haySinClasificar = (casos: Pick<Buscable, 'tipo'>[], filtros: FiltrosCasos) =>
+  filtros.tipo === 'sin-clasificar' || casos.some(({ tipo }) => tipo === 'sin-clasificar')
 /** Los que se ven debajo de la lista: los cinco últimos o, al buscar, todos los que coinciden. */
 export function casosALaVista<T extends Buscable>(casos: T[], filtros: Filtros) {
   const { q, anio, riesgo, sector, tipo, reiteradas } = filtros
@@ -124,7 +122,7 @@ export function textosCasos({ q, anio, riesgo, tipo }: FiltrosCasos, cuantos: nu
     /** El de la pestaña del navegador y los buscadores. */
     pagina: filtrada ? titulo : 'Brechas de seguridad no verificadas en Guatemala',
     descripcion:
-      'Lo que anuncian los grupos de atacantes y publica la prensa sobre ataques a entidades de Guatemala, recogido de forma automática, sin verificar y con sus fuentes.',
+      'Lo que anuncian los grupos de atacantes y publica la prensa sobre ataques a entidades de Guatemala, elegido por una persona, sin verificar y con sus fuentes.',
     total: cuantos === 1 ? '1 brecha no verificada' : `${cuantos} brechas no verificadas`,
     /** Las listas filtradas no se indexan. */
     filtrada,
