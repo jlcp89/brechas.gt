@@ -156,14 +156,11 @@ export function sqlNotas(filas, dia) {
   if (!valores.length) return undefined
   if (valores.some(([, ...textos]) => textos.some((texto) => !/^[a-z0-9,-]*$/.test(texto))))
     throw new Error('Una entidad o un dato tiene signos que no se esperan')
+  // Una sola lista: D1 no deja unir más de cinco SELECT. Los textos ya no pueden llevar comillas.
   return (
     'INSERT INTO notas (url, entidad, datos, leida) ' +
-    valores
-      .map(
-        ([fila, entidad, datos]) =>
-          `SELECT url, '${entidad}', '${datos}', '${dia}' FROM hallazgos WHERE rowid = ${fila}`,
-      )
-      .join(' UNION ALL ') +
-    ' ON CONFLICT (url, entidad) DO UPDATE SET datos = excluded.datos, leida = excluded.leida'
+    `SELECT h.url, v.value ->> 1, v.value ->> 2, '${dia}' FROM json_each('${JSON.stringify(valores)}') AS v ` +
+    'JOIN hallazgos AS h ON h.rowid = v.value ->> 0 WHERE true ' +
+    'ON CONFLICT (url, entidad) DO UPDATE SET datos = excluded.datos, leida = excluded.leida'
   )
 }

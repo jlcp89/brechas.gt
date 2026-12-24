@@ -216,6 +216,9 @@ describe('al revisar', () => {
       sqlite.exec(sqlNotas(elegirLeidas(casos, [pedido]), '2026-03-10')!)
     expect(guardado()).toEqual([nota])
     expect(sqlNotas([fila({ grupo: 'Uno' })], '2026-03-10')).toBeUndefined()
+    // D1 no une más de cinco SELECT: muchas noticias van en uno solo.
+    const muchas = Array.from({ length: 12 }, (_, i) => ({ ...casos[0].nuevas[0], fila: i + 1 }))
+    expect(sqlNotas(muchas, '2026-03-10')!.match(/SELECT/g)).toHaveLength(1)
   })
 })
 
