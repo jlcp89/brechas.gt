@@ -45,7 +45,8 @@ export function revisar(filas, comprobados) {
 
 /** Las fuentes de los casos que se piden, como `sat-2026-05-01:3fa9c1`. Falla si alguno ya no es el que se vio. */
 export function elegir(casos, pedidos) {
-  return pedidos.flatMap((pedido) => {
+  // Una noticia que nombra a dos entidades está en los dos casos: cuenta una vez.
+  const elegidas = pedidos.flatMap((pedido) => {
     const [, id, codigo] = pedido.match(/^(.+):([0-9a-f]{6})$/) ?? []
     if (!id) throw new Error(`«${pedido}» necesita su código, como sat-2026-05-01:3fa9c1`)
     const revisado = casos.find(({ caso, nuevas }) => caso.id === id && nuevas.length)
@@ -54,4 +55,5 @@ export function elegir(casos, pedidos) {
       throw new Error(`«${id}» ha cambiado desde que se mostró: vuelve a ver la lista`)
     return revisado.nuevas
   })
+  return [...new Set(elegidas)]
 }

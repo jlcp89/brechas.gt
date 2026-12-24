@@ -48,6 +48,8 @@ describe('lo que espera una decisión', () => {
       ['ine-2026-01-05', ['sat-2026-01-05']],
       ['sat-2026-01-05', ['ine-2026-01-05']],
     ])
+    const pedidos = casos.map(({ caso, codigo }) => `${caso.id}:${codigo}`)
+    expect(elegir(casos, pedidos)).toHaveLength(1)
   })
   test('no se aprueba un caso que cambió después de mostrarlo', () => {
     const primera = noticia('2026-01-05', 'Hackean la SAT', 'sat')
