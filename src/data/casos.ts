@@ -4,6 +4,7 @@ import type { TipoCaso } from './filtros-casos.ts'
 import { claveSector } from './filtros.ts'
 import { esPublica, instituciones, nombreDe } from './instituciones.ts'
 import { diaLocal } from './lectores.ts'
+import { aEntidad } from './nombres.ts'
 import { origenDe } from './origenes.ts'
 import { respuestaEn, type Respuesta } from './respuestas.ts'
 import { cuentaUnoNuevo, hablaDeSi } from './titulares.ts'
@@ -25,8 +26,10 @@ export interface Fila {
 
 /** Lo que se ha publicado sobre una entidad en unas mismas semanas, sin verificar. */
 export interface Caso {
-  /** «renap-2026-04-28». Es su ancla en la página. */
+  /** «renap-2026-04-28». Va en la dirección de su página. */
   id: string
+  /** Su `id` de instituciones.ts, que es también el del registro, o el nombre que dio el grupo. */
+  entidad: string
   nombre: string
   tipo: TipoCaso
   /** Día en que se publicó por primera vez. */
@@ -149,6 +152,7 @@ function formar(clave: string, { desde, dichos }: Parte): Caso {
   )
   return {
     id: `${clave}-${desde}`,
+    entidad: clave,
     nombre,
     tipo: publica === undefined ? 'sin-clasificar' : publica ? 'publicas' : 'privadas',
     dia: desde,
@@ -226,3 +230,27 @@ export function quienLoDice({ grupos, medios }: Pick<Caso, 'grupos' | 'medios'>)
     .filter(Boolean)
     .join('. ')
 }
+
+/** La página de un caso. El nombre que da un grupo puede llevar cualquier signo. */
+export const rutaCaso = (id: string) => `/no-verificadas/${encodeURIComponent(id)}/`
+
+/** «El grupo Krybit dice haber atacado a Liztex» o «La Hora informa de un posible ataque al INDE». */
+export function tituloCaso({ nombre, grupos, medios }: Pick<Caso, 'nombre' | 'grupos' | 'medios'>) {
+  if (grupos.length > 1) return `Los grupos ${enumerar(grupos)} dicen haber atacado ${aEntidad(nombre)}`
+  if (grupos.length) return `El grupo ${grupos[0]} dice haber atacado ${aEntidad(nombre)}`
+  const quienes = enumerar(medios)
+  return (
+    quienes[0].toUpperCase() +
+    quienes.slice(1) +
+    ` ${medios.length > 1 ? 'informan' : 'informa'} de un posible ataque ${aEntidad(nombre)}`
+  )
+}
+
+/**
+ * El caso de una dirección. Su fecha cambia si aparece una noticia anterior: entonces vale el otro de la misma
+ * entidad.
+ */
+export const casoDe = <T extends Pick<Caso, 'id' | 'entidad'>>(casos: T[], id: string) =>
+  casos.find((caso) => caso.id === id) ?? casos.find(({ entidad }) => entidad === entidadDe(id))
+/** «renap», de «renap-2026-04-28». */
+export const entidadDe = (id: string) => id.replace(/-\d{4}-\d{2}-\d{2}$/, '')

@@ -433,8 +433,8 @@ input[type='checkbox'] {
 .ayuda:hover {
   border-color: currentColor;
 }
-/* Sin anclaje de CSS, el navegador lo muestra centrado en la pantalla. */
-#ayuda-riesgo {
+/* Lo que abre ese botón. Sin anclaje de CSS, el navegador lo muestra centrado en la pantalla. */
+.cuadro {
   width: 330px;
   max-width: calc(100vw - 28px);
   padding: 18px 20px;
@@ -451,22 +451,26 @@ input[type='checkbox'] {
     overlay 0.15s allow-discrete,
     display 0.15s allow-discrete;
 }
-#ayuda-riesgo:popover-open {
+.cuadro:popover-open {
   opacity: 1;
 }
 @starting-style {
-  #ayuda-riesgo:popover-open {
+  .cuadro:popover-open {
     opacity: 0;
   }
 }
 @supports (position-area: bottom span-left) {
-  #ayuda-riesgo {
+  .cuadro {
     position-area: bottom span-left;
     position-try-fallbacks: flip-block;
     margin: 10px 0;
   }
 }
-#ayuda-riesgo .niveles {
+.cuadro p + :is(p, a) {
+  display: block;
+  margin-top: 9px;
+}
+.cuadro .niveles {
   display: grid;
   gap: 8px;
   margin: 12px 0 14px;
@@ -904,16 +908,16 @@ input[type='checkbox'] {
     gap: 12px;
   }
   /* Sin columnas, la cabecera solo sirve para ordenar. */
-  #brechas .head {
+  :is(#brechas, .casos) .head {
     display: flex;
     gap: 20px;
     min-height: 48px;
     padding: 0;
   }
-  #brechas .head::before {
+  :is(#brechas, .casos) .head::before {
     content: 'Ordenar por';
   }
-  #brechas .head > span:not(.col-riesgo) {
+  :is(#brechas, .casos) .head > span:not(.col-riesgo) {
     display: none;
   }
   .orden {
@@ -921,32 +925,32 @@ input[type='checkbox'] {
   }
   /* Centrada en el botón, sin pegarse a los bordes de la pantalla. */
   @supports (position-area: bottom span-all) {
-    #ayuda-riesgo {
+    .cuadro {
       position-area: bottom span-all;
       margin-inline: 14px;
     }
   }
-  #brechas .row {
+  :is(#brechas, .casos) .row {
     grid-template-columns: 1fr auto 16px;
     grid-template-rows: auto auto auto;
     gap: 4px 9px;
     padding: 18px 0;
   }
-  #brechas .row strong {
+  :is(#brechas, .casos) .row strong {
     grid-area: 1/1;
   }
-  #brechas .row time {
+  :is(#brechas, .casos) .row time {
     grid-area: 1/2;
     font-size: 12px;
   }
-  #brechas .data {
+  :is(#brechas, .casos) .data {
     grid-area: 2/1/3/3;
     padding: 0 0 0 36px;
   }
-  #brechas .row::after {
+  :is(#brechas, .casos) .row::after {
     grid-area: 1/3/4;
   }
-  #brechas .row {
+  :is(#brechas, .casos) .row {
     contain-intrinsic-size: auto 76px;
   }
   #empresas .row {

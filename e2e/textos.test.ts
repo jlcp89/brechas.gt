@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { detallar } from '../src/data/detalle'
 import { enCuantas } from '../src/data/guias'
-import { aEntidad, conArticulo, deEntidad, iniciales } from '../src/data/nombres'
+import { instituciones } from '../src/data/instituciones'
+import { aEntidad, conArticulo, deEntidad, iniciales, tono } from '../src/data/nombres'
 import { frasePlazo } from '../src/data/plazos'
 import { correo, solicitudPrivada, solicitudPublica } from '../src/data/pregunta'
 import {
@@ -22,6 +23,13 @@ describe('nombres de las entidades', () => {
     expect(aEntidad('Embajada de México')).toBe('a la Embajada de México')
     expect(conArticulo('Digecam')).toBe('la Digecam')
     expect(deEntidad('Digecam')).toBe('de la Digecam')
+    expect(aEntidad('Banco Industrial')).toBe('al Banco Industrial')
+    expect(aEntidad('Crédito Hipotecario Nacional')).toBe('al Crédito Hipotecario Nacional')
+    expect(aEntidad('Presidencia de la República')).toBe('a la Presidencia de la República')
+    expect(aEntidad('Empresa Portuaria Quetzal')).toBe('a la Empresa Portuaria Quetzal')
+    expect(aEntidad('Oficina Nacional de Servicio Civil')).toBe(
+      'a la Oficina Nacional de Servicio Civil',
+    )
   })
 
   test('una marca que empieza como una institución no se confunde con ella', () => {
@@ -32,6 +40,12 @@ describe('nombres de las entidades', () => {
     expect(iniciales('Ministerio de Trabajo')).toBe('MT')
     expect(iniciales('Cemaco')).toBe('C')
     expect(iniciales('Unisuper (supermercados La Torre)')).toBe('U')
+  })
+
+  test('los monogramas sin imagen usan los ocho colores, y cada nombre, siempre el suyo', () => {
+    const colores = instituciones.map(({ nombre }) => tono(nombre))
+    expect(new Set(colores)).toEqual(new Set(Array.from({ length: 8 }, (_, i) => `tono${i}`)))
+    expect(instituciones.map(({ nombre }) => tono(nombre))).toEqual(colores)
   })
 
   test('aparecen con su artículo en los títulos y los resúmenes', () => {

@@ -1,0 +1,103 @@
+---
+import '../../styles/articulo.css'
+import '../../styles/no-verificadas.css'
+import Etiquetas from '../../components/Etiquetas.astro'
+import Externo from '../../components/Externo.astro'
+import Icon from '../../components/Icon.astro'
+import Layout from '../../components/Layout.astro'
+import Monograma from '../../components/Monograma.astro'
+import Referencias from '../../components/Referencias.astro'
+import { casoDe, entidadDe, quienLoDice, rutaCaso, tituloCaso } from '../../data/casos'
+import { empresas } from '../../data/consultas'
+import { deEntidad } from '../../data/nombres'
+import { leerRecogido } from '../../data/no-verificadas'
+import { fecha } from '../../data/registro'
+
+export const prerender = false
+
+const id = Astro.params.id!
+const recogido = await leerRecogido()
+// La lista explica que ahora mismo no se puede leer.
+if (!recogido) return Astro.redirect('/no-verificadas/')
+const caso = casoDe(recogido.casos, id)
+if (!caso) {
+  // Lo que se comprueba sale de la lista y pasa al registro.
+  const [registrada] = await empresas(new Set([entidadDe(id)]))
+  return registrada ? Astro.redirect(`/empresa/${registrada.id}/`) : new Response(null, { status: 404 })
+}
+if (caso.id !== id) return Astro.redirect(rutaCaso(caso.id))
+const { nombre, entidad, registrada, dia, grupos, respuesta, fuentes, tipo } = caso
+const titulo = tituloCaso(caso)
+const historial = registrada ? `/empresa/${entidad}/` : undefined
+const Entidad = historial ? 'a' : 'span'
+Astro.response.headers.set('Cache-Control', 'public, max-age=300')
+---
+
+<Layout
+  title={titulo}
+  description={`${quienLoDice(caso)}. Nadie lo ha comprobado: consulta quién lo dice, cuándo y con qué fuentes.`}
+  noindex
+>
+  <article>
+    <a class="back" href="/no-verificadas/">
+      <Icon name="back" />
+      Todas las no verificadas
+    </a>
+    <div class="meta">
+      <Entidad class="entidad" href={historial}>
+        <Monograma {nombre} id={registrada ? entidad : undefined} size={30} />
+        {nombre}
+      </Entidad>
+      <Etiquetas
+        empresa={{ publica: tipo === 'publicas' ? 'organismo' : null, participacion_publica: null }}
+        noVerificada
+        enlaces
+      />
+      <span>
+        Se publicó el <time datetime={dia}>{fecha(dia)}</time>
+      </span>
+    </div>
+    <h1>{titulo}</h1>
+    <div class="rating">
+      Nadie lo ha comprobado <a href="/criterios/#no-verificadas">¿Qué quiere decir?</a>
+    </div>
+    <h2>Qué se ha publicado</h2>
+    <p>{quienLoDice(caso)}.</p>
+    <p>
+      Eso no prueba que haya habido un ataque.{' '}
+      {grupos.length > 0
+        ? 'Los atacantes a veces mienten para cobrar un rescate. No enlazamos a sus páginas ni contamos qué dicen tener.'
+        : 'Un programa eligió la noticia por su titular, y puede haberse equivocado.'}
+    </p>
+    {respuesta && (
+      <>
+        <h2>Qué se dice en contra</h2>
+        <p>{respuesta}.</p>
+      </>
+    )}
+    <h2>Qué puedes hacer</h2>
+    <p>
+      Si tienes datos en esta entidad, no hace falta que esperes a que alguien lo compruebe. Desconfía de quien te
+      escriba o te llame en su nombre para pedirte claves, códigos o pagos, y mira{' '}
+      <a href="/guias/">qué hacer según el dato</a>.
+    </p>
+    <h2 id="fuentes">Fuentes</h2>
+    <Referencias {fuentes} />
+    {historial && (
+      <a class="history" href={historial}>
+        Brechas comprobadas {deEntidad(nombre)} <Icon name="arrow" />
+      </a>
+    )}
+    <p class="note">
+      Este caso lo recogió un programa y nadie lo revisó antes de publicarlo. Si es tu entidad o ves un error,{' '}
+      <a href={`/avisar/#caso=${id}`}>pide una corrección</a>.{' '}
+      <a href="/aviso-legal/#correcciones">Cómo las atendemos</a>
+    </p>
+    {grupos.length > 0 && (
+      <p class="note">
+        Los anuncios de los atacantes los recoge{' '}
+        <Externo href="https://www.ransomware.live/">Ransomware.live</Externo>, un proyecto independiente.
+      </p>
+    )}
+  </article>
+</Layout>

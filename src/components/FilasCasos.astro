@@ -1,0 +1,54 @@
+---
+import '../styles/no-verificadas.css'
+import Etiquetas from './Etiquetas.astro'
+import Icon from './Icon.astro'
+import Monograma from './Monograma.astro'
+import { quienLoDice, rutaCaso } from '../data/casos'
+import type { CasoRecogido } from '../data/no-verificadas'
+import { fecha } from '../data/registro'
+
+/** Los casos sin verificar, con las mismas filas que las brechas del registro (Filas.astro). */
+interface Props {
+  casos: CasoRecogido[]
+  /** Los demás van ocultos: el buscador del navegador los muestra cuando coinciden. */
+  aLaVista: Set<CasoRecogido>
+}
+const { casos, aLaVista } = Astro.props
+---
+
+{casos.map((caso) => (
+  <a
+    class="row grid"
+    href={rutaCaso(caso.id)}
+    id={caso.id}
+    data-dia={caso.dia}
+    data-texto={caso.texto}
+    data-tipo={caso.tipo}
+    hidden={!aLaVista.has(caso)}
+  >
+    <time datetime={caso.dia}>{fecha(caso.dia, true)}</time>
+    <strong>
+      <Monograma
+        nombre={caso.nombre}
+        id={caso.registrada ? caso.entidad : undefined}
+        size={28}
+        loading="lazy"
+        fetchpriority="low"
+      />
+      <span class="nombre">
+        {caso.nombre}{' '}
+        {caso.tipo === 'publicas' && (
+          <Etiquetas empresa={{ publica: 'organismo', participacion_publica: null }} iconos sprite />
+        )}
+      </span>
+    </strong>
+    <span class="data">
+      {quienLoDice(caso)}
+      {caso.respuesta && '. ' + caso.respuesta}
+    </span>
+    <span class="risk estado">
+      <Icon name="pendiente" size={16} sprite />
+      No verificada
+    </span>
+  </a>
+))}

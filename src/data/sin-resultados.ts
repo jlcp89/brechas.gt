@@ -1,5 +1,6 @@
 import { sinFicha } from 'virtual:ataques-sin-ficha'
 import { contiene, normalizar, palabras, pareceDatoPersonal } from './busqueda.ts'
+import { enRegistro, rutaCasos, type FiltrosCasos } from './filtros-casos.ts'
 import { ruta, type Filtros, type Vista } from './filtros.ts'
 import { conArticulo } from './nombres.ts'
 import { parecidos } from './parecidos.ts'
@@ -72,5 +73,28 @@ export function sinResultados(
     '<p>Eso no significa que no la haya habido: solo recogemos los casos que hemos podido documentar. ' +
     'Si has recibido un aviso o conoces una fuente, <a href="/avisar/">cuéntanoslo</a>.</p>' +
     `<p><a href="${ruta(vista)}">Ver todo el registro</a></p></div>`
+  )
+}
+
+/** La base de datos no responde y no hay lista que enseñar. */
+export const sinLista =
+  '<div id="empty"><p class="titular">Ahora mismo no podemos leer la lista</p>' +
+  '<p>Vuelve a probar en unos minutos.</p></div>'
+
+/** Lo mismo en las no verificadas. `verificadas` son las brechas del registro que sí coinciden. */
+export function sinCasos(filtros: FiltrosCasos, verificadas: number) {
+  const { q, anio, tipo } = filtros
+  const titular = q
+    ? `No hay ninguna brecha sin verificar con «${esc(q)}»${anio || tipo ? ' y estos filtros' : ''}`
+    : 'No hay ninguna brecha sin verificar con estos filtros'
+  const cuantas = verificadas === 1 ? '1 brecha verificada' : `${verificadas} brechas verificadas`
+  return (
+    `<div id="empty"><p class="titular">${titular}</p>` +
+    (verificadas
+      ? `<p class="sugerencia">En el registro hay <a href="${esc(ruta('brechas', enRegistro(filtros)))}">${cuantas}</a>.</p>`
+      : '') +
+    '<p>Eso no significa que no la haya habido: aquí solo está lo que anuncian los atacantes y publica la prensa. ' +
+    'Si conoces una fuente, <a href="/avisar/">cuéntanoslo</a>.</p>' +
+    `<p><a href="${rutaCasos()}">Ver todas las no verificadas</a></p></div>`
   )
 }

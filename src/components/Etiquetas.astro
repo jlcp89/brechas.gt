@@ -6,6 +6,8 @@ interface Props {
   empresa?: Distintivos
   /** El alcance de la brecha sigue sin aclararse. */
   porConfirmar?: boolean
+  /** Nadie ha comprobado que haya habido un ataque. */
+  noVerificada?: boolean
   /** Enlaza cada etiqueta con los criterios. No sirve dentro de otro enlace. */
   enlaces?: boolean
   /** Muestra solo iconos, con el detalle al pasar el cursor. Para las listas. */
@@ -13,7 +15,7 @@ interface Props {
   /** Usa el sprite SVG de la página en lugar de repetir los trazados. */
   sprite?: boolean
 }
-const { empresa, porConfirmar, enlaces, iconos, sprite } = Astro.props
+const { empresa, porConfirmar, noVerificada, enlaces, iconos, sprite } = Astro.props
 const { publica, participacion_publica } = empresa ?? {}
 const etiquetas = [
   porConfirmar && {
@@ -22,6 +24,13 @@ const etiquetas = [
     texto: 'Alcance por confirmar',
     detalle:
       'Alcance por confirmar: aún no se ha aclarado si hubo datos personales afectados, cuáles, o si los publicados son de la entidad',
+  },
+  noVerificada && {
+    clase: 'pendiente' as const,
+    fija: 'pendiente',
+    texto: 'No verificada',
+    detalle: 'No verificada: nadie ha comprobado que haya habido un ataque',
+    apartado: 'no-verificadas',
   },
   publica && {
     clase: 'publica' as const,
@@ -44,7 +53,7 @@ const Etiqueta = enlaces ? 'a' : 'span'
 
 {etiquetas.length > 0 && (
   <span class="etiquetas">
-    {etiquetas.map(({ clase, fija, texto, detalle }) =>
+    {etiquetas.map(({ clase, fija, texto, detalle, apartado = 'etiquetas' }) =>
       iconos ? (
         <span
           class:list={['icono', fija]}
@@ -58,7 +67,7 @@ const Etiqueta = enlaces ? 'a' : 'span'
         <Etiqueta
           class:list={['etiqueta', clase]}
           title={detalle}
-          href={enlaces ? '/criterios/#etiquetas' : undefined}
+          href={enlaces ? '/criterios/#' + apartado : undefined}
         >
           {texto}
         </Etiqueta>

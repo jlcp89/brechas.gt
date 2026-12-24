@@ -100,12 +100,28 @@ export function ordenar<T extends { fecha: string; riesgo: Riesgo }>(brechas: T[
   return [...brechas].sort((a, b) => sentido * (riesgos.indexOf(a.riesgo) - riesgos.indexOf(b.riesgo)))
 }
 
+/** El título de una columna que ordena la lista. `clases` dice si ya la ordena y en qué sentido. */
+export const enlaceOrden = (texto: string, clases: string, href: string, etiqueta: string) =>
+  `<a class="orden${clases}" href="${href.replaceAll('&', '&amp;')}" aria-label="${etiqueta}">${texto} <span class="ic ic-down ic-14" aria-hidden="true"></span></a>`
+
+/**
+ * La cabecera de las dos listas, verificadas y no verificadas. El botón abre el cuadro de ese id, que queda
+ * fuera de la lista porque el buscador la reescribe.
+ */
+export const filaCabecera = (
+  fecha: string,
+  columna: string,
+  ultima: string,
+  ayuda: { id: string; etiqueta: string },
+) =>
+  `<div class="head grid">${fecha}<span>Entidad</span><span class="data">${columna}</span><span class="col-riesgo">${ultima}<button type="button" class="ayuda" popovertarget="${ayuda.id}" aria-label="${ayuda.etiqueta}">?</button></span></div>`
+
 /** Cabecera de la lista de brechas, la misma en las páginas y en el buscador del navegador. */
 export function cabecera(filtros: Filtros) {
   const { orden } = filtros
   const porRiesgo = orden === 'mayor-riesgo' || orden === 'menor-riesgo'
   const enlace = (texto: string, clases: string, siguiente: Orden | undefined, etiqueta: string) =>
-    `<a class="orden${clases}" href="${ruta('brechas', { ...filtros, orden: siguiente }).replaceAll('&', '&amp;')}" aria-label="${etiqueta}">${texto} <span class="ic ic-down ic-14" aria-hidden="true"></span></a>`
+    enlaceOrden(texto, clases, ruta('brechas', { ...filtros, orden: siguiente }), etiqueta)
   const fecha = porRiesgo
     ? enlace('Fecha', '', undefined, 'Ordenar por fecha, más recientes primero')
     : orden
@@ -116,8 +132,10 @@ export function cabecera(filtros: Filtros) {
     : orden === 'menor-riesgo'
       ? enlace('Riesgo', ' activo asc', 'mayor-riesgo', 'Riesgo, de menor a mayor. Cambiar orden')
       : enlace('Riesgo', ' activo', 'menor-riesgo', 'Riesgo, de mayor a menor. Cambiar orden')
-  // El botón abre AyudaRiesgo.astro, que queda fuera de la lista porque el buscador la reescribe.
-  return `<div class="head grid">${fecha}<span>Entidad</span><span class="data">Datos afectados</span><span class="col-riesgo">${riesgo}<button type="button" class="ayuda" popovertarget="ayuda-riesgo" aria-label="Qué significa el riesgo">?</button></span></div>`
+  return filaCabecera(fecha, 'Datos afectados', riesgo, {
+    id: 'ayuda-riesgo',
+    etiqueta: 'Qué significa el riesgo',
+  })
 }
 
 export const atributos = (href: string, actual: boolean) =>

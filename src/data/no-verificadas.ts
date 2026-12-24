@@ -4,8 +4,12 @@ import { ataques, sinDocumento } from './ataques'
 import { agruparCasos, idDe, retirados, type Caso, type Comprobado, type Fila } from './casos'
 import type { Lectura } from './origenes'
 
+export interface CasoRecogido extends Caso {
+  /** La entidad tiene alguna ficha en el registro y, con ella, su página y su monograma. */
+  registrada: boolean
+}
 interface Recogido {
-  casos: Caso[]
+  casos: CasoRecogido[]
   lecturas: Lectura[]
 }
 
@@ -35,8 +39,10 @@ export async function leerRecogido(): Promise<Recogido | undefined> {
       env.DB.prepare('SELECT * FROM lecturas'),
     ])
     const fichas = brechas.map(({ empresa, fecha }) => ({ entidad: empresa, fecha }))
+    const registradas = new Set(brechas.map(({ empresa }) => empresa))
+    const casos = agruparCasos(filas.results as Fila[], [...fichas, ...confirmados, ...retirados])
     const recogido = {
-      casos: agruparCasos(filas.results as Fila[], [...fichas, ...confirmados, ...retirados]),
+      casos: casos.map((caso) => ({ ...caso, registrada: registradas.has(caso.entidad) })),
       lecturas: lecturas.results as Lectura[],
     }
     memoria = { hora: Date.now(), recogido }

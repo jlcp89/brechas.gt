@@ -1,25 +1,22 @@
-import type { RegistroCliente } from 'virtual:registro-estatico'
 import {
   agrupacion,
   cabecera,
   clave,
-  claveSector,
   leer,
   ordenar,
   ruta,
   textosLista,
   type Filtros,
-  type Orden,
   type Vista,
 } from './data/filtros'
-import { fecha, miniatura, original, riesgos, type Distintivos, type Riesgo } from './data/registro'
-import { contiene, normalizar, palabras, pareceDatoPersonal } from './data/busqueda'
-import { buscarCasos, casosALaVista, pestanas, type TipoCaso } from './data/filtros-casos'
+import { fecha, miniatura, original, type Distintivos } from './data/registro'
+import { pareceDatoPersonal } from './data/busqueda'
+import { buscarCasos, casosALaVista, pestanas } from './data/filtros-casos'
 import { avisoPersonal, sinResultados } from './data/sin-resultados'
 import { conMarca } from './data/marca'
+import { aplicarSeo, buscador, campo, fijarOrden, leerCasos, mudar } from './lista'
+import { cargarDatos, filtrarDatos, type DatosLocales } from './registro-datos'
 
-const buscador = document.querySelector<HTMLFormElement>('#buscador')!
-const campo = <T extends HTMLElement>(id: string) => buscador.querySelector<T>('#' + id)!
 const buscar = campo<HTMLInputElement>('buscar')
 const filtrar = campo('filtrar')
 const panel = campo('filtros')
@@ -36,95 +33,6 @@ const iconoUse = (name: string, size: number) =>
   `<svg aria-hidden="true" width="${size}" height="${size}"><use href="#i-${name}"></use></svg>`
 const logoHtml = (id: string, i: number) =>
   `<img src="${import.meta.env.PROD ? miniatura(id) : original(id)}" width="28" height="28" decoding="async" loading="${i < 6 ? 'eager' : 'lazy'}" fetchpriority="low" alt="">`
-
-interface EntidadLocal extends Distintivos {
-  id: string
-  nombre: string
-  brechas: number
-  ultima: string
-}
-
-interface BrechaLocal extends Distintivos {
-  empresa: string
-  nombre: string
-  fecha: string
-  riesgo: Riesgo
-  riesgoIdx: number
-  /** Clave del sector, como en la URL. */
-  sector: string
-  resumen: string
-  revisar: boolean
-  texto: string
-}
-
-interface DatosLocales {
-  brechas: BrechaLocal[]
-  empresasOrdenadas: EntidadLocal[]
-  repetidas: Set<string>
-  sectores: string[]
-}
-
-let promesaDatos: Promise<DatosLocales | null> | undefined
-
-// Carga del índice estático (/datos/registro.json, 0 invocaciones de Worker) en paralelo al módulo.
-function cargarDatos(): Promise<DatosLocales | null> {
-  if (!promesaDatos) {
-    promesaDatos = fetch(`/datos/registro.json?v=${import.meta.env.BRECHAS_BUILD}`)
-      .then((res) => (res.ok ? (res.json() as Promise<RegistroCliente>) : null))
-      .then((raw) => {
-        if (!raw) return null
-        const conteo = new Int32Array(raw.e.length)
-        const ultima = new Array<string>(raw.e.length).fill('')
-        const clavesSector = raw.e.map((e) => claveSector(e[4]))
-        const brechas: BrechaLocal[] = new Array(raw.b.length)
-        for (let i = 0; i < raw.b.length; i++) {
-          const [ei, fechaIso, riesgoIdx, resumen, extraNorm, revisar] = raw.b[i]
-          const [id, nombre, publica, participacion_publica, , sigla] = raw.e[ei]
-          conteo[ei]++
-          if (!ultima[ei]) ultima[ei] = fechaIso
-          brechas[i] = {
-            empresa: id,
-            nombre,
-            publica,
-            participacion_publica,
-            fecha: fechaIso,
-            riesgo: riesgos[riesgoIdx],
-            riesgoIdx,
-            sector: clavesSector[ei],
-            resumen,
-            revisar: !!revisar,
-            texto: `${normalizar(`${nombre} ${sigla ?? ''} ${id} ${resumen}`)} ${extraNorm}`,
-          }
-        }
-        const repetidas = new Set<string>()
-        const empresasOrdenadas: EntidadLocal[] = []
-        const alfabetico = new Intl.Collator('es').compare
-        for (let i = 0; i < raw.e.length; i++) {
-          if (!conteo[i]) continue
-          const [id, nombre, publica, participacion_publica] = raw.e[i]
-          if (conteo[i] > 1) repetidas.add(id)
-          empresasOrdenadas.push({
-            id,
-            nombre,
-            publica,
-            participacion_publica,
-            brechas: conteo[i],
-            ultima: ultima[i],
-          })
-        }
-        empresasOrdenadas.sort((a, b) => alfabetico(a.nombre, b.nombre))
-        return { brechas, empresasOrdenadas, repetidas, sectores: [...new Set(raw.e.map((e) => e[4]))] }
-      })
-      .catch(() => {
-        promesaDatos = undefined
-        return null
-      })
-  }
-  return promesaDatos
-}
-
-// Empieza a descargar el JSON en cuanto se importa este módulo.
-void cargarDatos()
 
 function leyendaHtml(lista: (Distintivos & { revisar?: boolean })[]) {
   let pendiente = false
@@ -169,12 +77,7 @@ function etiquetasIconosHtml({ publica, participacion_publica }: Distintivos, po
 }
 
 const bloque = document.getElementById('no-verificadas')
-const casos = [...(bloque?.querySelectorAll<HTMLElement>('.row') ?? [])].map((fila) => ({
-  fila,
-  dia: fila.dataset.dia!,
-  texto: fila.dataset.texto!,
-  tipo: fila.dataset.tipo as TipoCaso,
-}))
+const casos = leerCasos(bloque)
 /** Los casos sin verificar ya están en la página: solo se muestran los que tocan. */
 function mostrarNoVerificadas(filtros: Filtros) {
   if (!bloque) return
@@ -185,19 +88,6 @@ function mostrarNoVerificadas(filtros: Filtros) {
 
 const vistaActual = (): Vista => (new URL(buscador.action).pathname.split('/')[1] as Vista) || 'brechas'
 
-function fijarOrden(orden?: Orden) {
-  let hidden = buscador.querySelector<HTMLInputElement>('input[name="orden"]')
-  if (orden) {
-    if (!hidden) {
-      hidden = document.createElement('input')
-      hidden.type = 'hidden'
-      hidden.name = 'orden'
-      buscador.prepend(hidden)
-    }
-    hidden.value = orden
-  } else hidden?.remove()
-}
-
 function filtrosFormulario(): Filtros {
   const campos = new FormData(buscador) as unknown as Record<string, string>
   return leer('', new URLSearchParams(campos))!
@@ -205,18 +95,7 @@ function filtrosFormulario(): Filtros {
 
 function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
   const porEmpresa = vista === 'empresas'
-  const buscadas = palabras(filtros.q)
-  let filtradas: BrechaLocal[] = []
-  for (const b of datos.brechas) {
-    if (filtros.anio && !b.fecha.startsWith(filtros.anio)) continue
-    if (filtros.riesgo && b.riesgo !== filtros.riesgo) continue
-    if (filtros.sector && b.sector !== filtros.sector) continue
-    if (filtros.tipo && (filtros.tipo === 'publicas') !== !!b.publica) continue
-    if (filtros.reiteradas && !datos.repetidas.has(b.empresa)) continue
-    if (!contiene(b.texto, buscadas)) continue
-    filtradas.push(b)
-  }
-  filtradas = ordenar(filtradas, filtros.orden)
+  const filtradas = ordenar(filtrarDatos(datos, filtros), filtros.orden)
   const ids = new Set(filtradas.map((b) => b.empresa))
   const empresas = porEmpresa ? datos.empresasOrdenadas.filter((e) => ids.has(e.id)) : []
 
@@ -231,7 +110,7 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
 
   let resultadosHtml: string
   if (!filtradas.length) {
-    const sinFiltros = datos.brechas.filter((b) => contiene(b.texto, buscadas)).length
+    const sinFiltros = filtrarDatos(datos, { q: filtros.q }).length
     const noVerificadas = casosALaVista(casos, filtros).length
     resultadosHtml = sinResultados(vista, filtros, datos.empresasOrdenadas, {
       sinFiltros,
@@ -264,31 +143,6 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
   })
 
   return { ...textos, noindex, canonical, resultadosHtml, vistasHtml }
-}
-
-function aplicarSeo(descripcion: string, noindex: boolean, canonical: string) {
-  const seo = 'meta[name="description"],meta[name="robots"],link[rel="canonical"]'
-  document.head.querySelectorAll(seo).forEach((el) => el.remove())
-  const frag = document.createDocumentFragment()
-  const desc = document.createElement('meta')
-  desc.name = 'description'
-  desc.content = descripcion
-  frag.append(desc)
-  if (noindex) {
-    const robots = document.createElement('meta')
-    robots.name = 'robots'
-    robots.content = 'noindex'
-    frag.append(robots)
-  } else {
-    const link = document.createElement('link')
-    link.rel = 'canonical'
-    link.href = canonical
-    const robots = document.createElement('meta')
-    robots.name = 'robots'
-    robots.content = 'max-image-preview:large'
-    frag.append(link, robots)
-  }
-  document.head.append(frag)
 }
 
 let peticionId = 0
@@ -365,26 +219,13 @@ export async function actualizar(
   )
   const total = personal ? avisoPersonal.titular : lista.total
   const resultadosHtml = personal ? avisoPersonal.html : lista.resultadosHtml
-  // La lista se sustituye entera: quien ordena o cambia de vista con el teclado conserva su sitio.
-  const enlaces = () => [...document.querySelectorAll<HTMLElement>('#vistas a, .agrupar a, .orden')]
-  const foco = enlaces().indexOf(document.activeElement as HTMLElement)
-  const cambiar = () => {
+  await mudar(() => {
     const h1 = document.getElementById('titulo')
     if (h1) h1.textContent = titulo
     document.getElementById('vistas')!.innerHTML = vistasHtml
     document.getElementById('resultados')!.innerHTML = resultadosHtml
     mostrarNoVerificadas(filtrosFinal)
-    if (foco >= 0) enlaces()[foco]?.focus({ preventScroll: true })
-  }
-  // Con el cajón de filtros abierto no hay fundido: la cabecera, con nombre propio en la transición,
-  // se pintaría un instante por encima del cajón.
-  const fundido =
-    !escribiendo &&
-    !panel.classList.contains('abierto') &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (fundido && document.startViewTransition)
-    await document.startViewTransition(cambiar).updateCallbackDone
-  else cambiar()
+  }, escribiendo)
   if (portada) {
     document.querySelector<HTMLElement>('.todas')!.hidden = true
     // La lista cambia de alto y debajo hay más secciones: si ya se había bajado, vuelve a su principio.

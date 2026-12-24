@@ -543,7 +543,7 @@ footer a:hover {
 header.frame {
   view-transition-name: cabecera;
 }
-article .meta img {
+article .meta :is(img, .inicial) {
   view-transition-name: logo;
 }
 ::view-transition-group(*) {

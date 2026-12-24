@@ -1,7 +1,23 @@
 import { describe, expect, test } from 'bun:test'
 import { enTexto } from '../src/data/apa'
-import { agruparCasos, idDe, quienLoDice, retirados, type Fila } from '../src/data/casos'
-import { buscarCasos, casosALaVista, leerFiltrosCasos, rutaCasos } from '../src/data/filtros-casos'
+import {
+  agruparCasos,
+  casoDe,
+  idDe,
+  quienLoDice,
+  retirados,
+  rutaCaso,
+  tituloCaso,
+  type Fila,
+} from '../src/data/casos'
+import {
+  buscarCasos,
+  cabeceraCasos,
+  casosALaVista,
+  leerFiltrosCasos,
+  ordenarCasos,
+  rutaCasos,
+} from '../src/data/filtros-casos'
 import { instituciones } from '../src/data/instituciones'
 
 // Todo inventado: ni las noticias ni los anuncios existen.
@@ -181,6 +197,37 @@ describe('quién lo dice', () => {
   })
 })
 
+describe('la página de cada caso', () => {
+  test('el título dice quién lo cuenta y no lo da por hecho', () => {
+    const nombre = 'Tribunal Supremo Electoral (TSE)'
+    expect(tituloCaso({ nombre, grupos: ['Uno'], medios: ['La Hora'] })).toBe(
+      'El grupo Uno dice haber atacado al Tribunal Supremo Electoral (TSE)',
+    )
+    expect(tituloCaso({ nombre: 'Liztex', grupos: ['Uno', 'Dos'], medios: [] })).toBe(
+      'Los grupos Uno y Dos dicen haber atacado a Liztex',
+    )
+    expect(tituloCaso({ nombre, grupos: [], medios: ['la AGN'] })).toBe(
+      'La AGN informa de un posible ataque al Tribunal Supremo Electoral (TSE)',
+    )
+    expect(tituloCaso({ nombre: 'Digecam', grupos: [], medios: ['La Hora', 'la AGN'] })).toBe(
+      'La Hora y la AGN informan de un posible ataque a la Digecam',
+    )
+  })
+  test('si aparece una noticia anterior, la dirección de antes lleva a la nueva', () => {
+    const casos = agruparCasos(
+      [noticia('2026-03-01', 'Hackean la SAT'), anuncio('2026-02-01', 'Liztex')],
+      [],
+    )
+    expect(casoDe(casos, 'sat-2026-03-01')?.id).toBe('sat-2026-03-01')
+    expect(casoDe(casos, 'sat-2026-03-08')?.id).toBe('sat-2026-03-01')
+    expect(casoDe(casos, 'renap-2026-03-01')).toBeUndefined()
+  })
+  test('el nombre que da un grupo puede llevar cualquier signo', () => {
+    const [caso] = agruparCasos([anuncio('2026-02-01', '¿¡../!?')], [])
+    expect(new URL(rutaCaso(caso.id), 'https://a.gt').pathname).toMatch(/^\/no-verificadas\/[^/]+\/$/)
+  })
+})
+
 describe('lo que se dice en contra', () => {
   const alerta = noticia('2026-01-04', 'Alertan de hackeo a la SAT')
   const respuesta = (...titulos: string[]) =>
@@ -239,6 +286,16 @@ describe('debajo de la lista del registro', () => {
     expect(rutaCasos(leerFiltrosCasos(new URLSearchParams('q=&anio=99&tipo=otras')))).toBe(
       '/no-verificadas/',
     )
+  })
+  test('se pueden ver primero los más antiguos, y la cabecera ofrece volver', () => {
+    const antiguas = leerFiltrosCasos(new URLSearchParams('orden=antiguas&tipo=publicas'))
+    expect(rutaCasos(antiguas)).toBe('/no-verificadas/?tipo=publicas&orden=antiguas')
+    expect(ordenarCasos(casos, antiguas)).toEqual(casos.toReversed())
+    expect(ordenarCasos(casos, {})).toEqual(casos)
+    expect(cabeceraCasos(antiguas)).toContain('href="/no-verificadas/?tipo=publicas"')
+    expect(cabeceraCasos({})).toContain('href="/no-verificadas/?orden=antiguas"')
+    // No se sabe su riesgo: por él no se puede ordenar.
+    expect(leerFiltrosCasos(new URLSearchParams('orden=mayor-riesgo')).orden).toBeUndefined()
   })
   test('sin buscar nada se ven los cinco últimos', () => {
     expect(casosALaVista(casos, {})).toEqual(casos.slice(0, 5))

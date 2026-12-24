@@ -1,19 +1,18 @@
 ---
 import '../styles/no-verificadas.css'
 import Externo from './Externo.astro'
+import FilasCasos from './FilasCasos.astro'
 import Icon from './Icon.astro'
-import { quienLoDice, type Caso } from '../data/casos'
 import type { Filtros } from '../data/filtros'
 import { casosALaVista } from '../data/filtros-casos'
-import { iniciales } from '../data/nombres'
-import { fecha } from '../data/registro'
+import type { CasoRecogido } from '../data/no-verificadas'
 
 /**
  * Los casos que nadie ha verificado, debajo de la lista del registro. Están todos, aunque al principio solo se
  * ven los últimos: el buscador del navegador los muestra u oculta a la vez que filtra las brechas.
  */
 interface Props {
-  casos: Caso[]
+  casos: CasoRecogido[]
   filtros?: Filtros
 }
 const { casos, filtros = {} } = Astro.props
@@ -28,32 +27,10 @@ const aLaVista = new Set(casosALaVista(casos, filtros))
       comprobado: puede ser falso.
     </p>
     <div class="casos">
-      {casos.map((caso) => (
-        <a
-          class="row grid"
-          href={`/no-verificadas/#${caso.id}`}
-          data-dia={caso.dia}
-          data-texto={caso.texto}
-          data-tipo={caso.tipo}
-          hidden={!aLaVista.has(caso)}
-        >
-          <time datetime={caso.dia}>{fecha(caso.dia, true)}</time>
-          <strong>
-            <span class="inicial" aria-hidden="true">
-              {iniciales(caso.nombre)}
-            </span>
-            <span class="nombre">{caso.nombre}</span>
-          </strong>
-          <span class="data">
-            {quienLoDice(caso)}
-            {caso.respuesta && '. ' + caso.respuesta}
-          </span>
-          <span class="sello">No verificada</span>
-        </a>
-      ))}
+      <FilasCasos {casos} {aLaVista} />
     </div>
-    <a class="mas" href="/no-verificadas/">
-      Ver las {casos.length} no verificadas, con sus fuentes <Icon name="arrow" size={17} />
+    <a class="ver-casos" href="/no-verificadas/">
+      Ver las {casos.length} no verificadas <Icon name="arrow" size={17} />
     </a>
     <p class="note">
       Los anuncios de los atacantes los recoge{' '}

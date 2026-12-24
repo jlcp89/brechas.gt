@@ -1,0 +1,24 @@
+---
+import Logo from './Logo.astro'
+import { iniciales, tono } from '../data/nombres'
+
+/** El de su ficha o, si la entidad no tiene ninguna, sus iniciales dibujadas igual que las de scripts/logos.mjs. */
+interface Props {
+  nombre: string
+  /** El `id` de la entidad en el registro, si está en él. */
+  id?: string
+  size: number
+  loading?: 'eager' | 'lazy'
+  fetchpriority?: 'low'
+}
+const { nombre, id, ...imagen } = Astro.props
+const letras = iniciales(nombre)
+---
+
+{id ? (
+  <Logo {id} {...imagen} />
+) : (
+  <span class:list={['inicial', tono(nombre), letras.length === 1 && 'sola']} aria-hidden="true">
+    {letras}
+  </span>
+)}

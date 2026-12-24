@@ -93,8 +93,8 @@ function nodosDe(form: HTMLFormElement) {
 }
 
 const apartados = ['Qué debe cambiar:', 'Dónde se comprueba:', 'Tu correo, si quieres respuesta:']
-const plantilla = (ficha: string) =>
-  [`Corrección de ${location.origin}/brecha/${ficha}/`, ...apartados.map((a) => a + ' ')].join('\n\n')
+const plantilla = (ruta: string) =>
+  [`Corrección de ${location.origin}${ruta}`, ...apartados.map((a) => a + ' ')].join('\n\n')
 /** Lo que ha escrito quien corrige una ficha: la plantilla sola no dice nada. */
 const escrito = (mensaje: string) =>
   apartados
@@ -120,13 +120,16 @@ function actualizar(texto: HTMLTextAreaElement) {
   return { button, estado, mensaje }
 }
 
-/** Quien llega desde una ficha para corregirla la lleva detrás de la almohadilla: no se envía al servidor. */
+/** Las páginas que se pueden corregir: la ficha de una brecha y la de un caso sin verificar. */
+const paginas: Record<string, string> = { ficha: '/brecha/', caso: '/no-verificadas/' }
+/** Quien llega desde una de ellas la lleva detrás de la almohadilla: no se envía al servidor. */
 function prepararCorreccion(texto: HTMLTextAreaElement) {
-  const [, ficha] = location.hash.match(/^#ficha=([a-z0-9-]+-\d{4}-\d\d-\d\d)$/) ?? []
-  if (!ficha || texto.value) return
-  texto.value = plantilla(ficha)
+  const [, tipo, id] = location.hash.match(/^#(ficha|caso)=([a-z0-9-]+-\d{4}-\d\d-\d\d)$/) ?? []
+  if (!id || texto.value) return
+  const ruta = `${paginas[tipo]}${id}/`
+  texto.value = plantilla(ruta)
   const corrige = document.getElementById('corrige')!
-  corrige.querySelector('a')!.href = `/brecha/${ficha}/`
+  corrige.querySelector('a')!.href = ruta
   corrige.hidden = false
   // Se empieza a escribir en el primer apartado, no al final de la plantilla.
   texto.focus()

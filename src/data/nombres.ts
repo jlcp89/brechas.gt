@@ -1,8 +1,8 @@
 // Las instituciones llevan artículo dentro de una frase: «del Ministerio de Trabajo», pero «de Cemaco».
 const masculino =
-  /^(Archivo|Centro|Colegio|Congreso|Consejo|Fondo|Hospital|Instituto|Laboratorio|Ministerio|Organismo|Registro|Tribunal) /
+  /^(Archivo|Banco|Centro|Colegio|Congreso|Consejo|Crédito|Fondo|Hospital|Instituto|Laboratorio|Ministerio|Organismo|Registro|Tribunal) /
 const femenino =
-  /^(Asociación|Contraloría|Corte|Dirección|Embajada|Fiscalía|Fundación|Municipalidad|Policía|Procuraduría|Secretaría|Superintendencia|Universidad) |^Digecam$/
+  /^(Asociación|Contraloría|Corte|Dirección|Embajada|Empresa|Fiscalía|Fundación|Municipalidad|Oficina|Policía|Presidencia|Procuraduría|Secretaría|Superintendencia|Universidad) |^Digecam$/
 
 /** «el Ministerio de Trabajo», «la Universidad de San Carlos» o «Cemaco». */
 export const conArticulo = (nombre: string) =>
@@ -28,3 +28,10 @@ export const iniciales = (nombre: string) =>
     .slice(0, 2)
     .map((palabra) => palabra[0].toUpperCase())
     .join('')
+
+/**
+ * El color de un monograma sin imagen, de los ocho de scripts/logos.mjs. El mismo nombre lleva siempre el mismo:
+ * lo pinta la clase `tono0`…`tono7` de no-verificadas.css.
+ */
+export const tono = (nombre: string) =>
+  'tono' + ([...nombre].reduce((suma, letra) => suma + letra.charCodeAt(0), 0) % 8)

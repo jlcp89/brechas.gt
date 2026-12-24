@@ -30,10 +30,10 @@ const ir = () => {
 }
 
 // Al escribir, la lista se filtra aquí mismo con el motor de /brechas/, que se descarga al enfocar el campo.
-type Motor = typeof import('./registro-motor')
+type Motor = typeof import('./motor')
 let motor: Promise<Motor> | undefined
 const cargar = () =>
-  (motor ??= import('./registro-motor').catch((error: unknown) => {
+  (motor ??= import('./motor').catch((error: unknown) => {
     motor = undefined
     throw error
   }))

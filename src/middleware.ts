@@ -40,7 +40,7 @@ const cspBase = `default-src 'self'; script-src 'self'; style-src 'self'; object
 const cspConTransiciones = `default-src 'self'; script-src 'self' '${import.meta.env.BRECHAS_TRANSICIONES_HASH}'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`
 
 const usaTransiciones = (pathname: string) =>
-  pathname === '/' || pathname.startsWith('/brechas/') || pathname.startsWith('/empresas/')
+  pathname === '/' || pathname === '/no-verificadas/' || esListado(pathname)
 const esListado = (pathname: string) =>
   pathname.startsWith('/brechas/') || pathname.startsWith('/empresas/')
 
@@ -146,7 +146,7 @@ export const onRequest = defineMiddleware(async ({ isPrerendered, request, url }
       headers: { ...cabeceras, 'Cache-Control': 'public, max-age=86400' },
     })
   }
-  if (/^\/(avisar|no-verificadas|(brecha|empresa)\/[a-z0-9-]+)$/.test(url.pathname)) {
+  if (/^\/(avisar|no-verificadas(\/[^/]+)?|(brecha|empresa)\/[a-z0-9-]+)$/.test(url.pathname)) {
     return new Response(null, {
       status: 301,
       headers: {

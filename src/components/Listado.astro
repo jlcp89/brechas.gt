@@ -1,14 +1,12 @@
 ---
-import '../styles/registro.css'
-import '../styles/etiquetas-iconos.css'
 import AyudaRiesgo from './AyudaRiesgo.astro'
 import Buscador from './Buscador.astro'
 import Etiquetas from './Etiquetas.astro'
 import Filas from './Filas.astro'
-import Icon from './Icon.astro'
 import Leyenda from './Leyenda.astro'
 import Layout from './Layout.astro'
 import Logo from './Logo.astro'
+import MarcoLista from './MarcoLista.astro'
 import NoVerificadas from './NoVerificadas.astro'
 import * as datos from '../data/consultas'
 import { agrupacion, ruta, textosLista, type Filtros, type Vista } from '../data/filtros'
@@ -60,14 +58,9 @@ const tarjeta = anio ? { anio } : riesgo ? { riesgo } : sector ? { sector } : { 
   transiciones
   sprite
 >
-  <section aria-labelledby="titulo" class="listado">
-    <a class="back" href="/">
-      <Icon name="back" />
-      Portada
-    </a>
-    <span id="ancla-arriba" aria-hidden="true"></span>
-    <h1 id="titulo">{titulo}</h1>
+  <MarcoLista {titulo} {total}>
     <Buscador
+      slot="buscador"
       {vista}
       {anios}
       {sectores}
@@ -76,52 +69,45 @@ const tarjeta = anio ? { anio } : riesgo ? { riesgo } : sector ? { sector } : { 
       brechas={brechas.length}
       noVerificadas={buscarCasos(casos, filtros).length}
     />
-    <div id="resultados">
-      {brechas.length > 0 && (
-        <Fragment set:html={agrupacion(vista, filtros, { brechas: brechas.length, entidades: ids.size })} />
-      )}
-      {!brechas.length ? (
-        <Fragment set:html={vacio} />
-      ) : porEmpresa ? (
-        <div id="empresas">
-          <Leyenda {empresas} sprite />
-          <div class="head grid">
-            <span>Entidad</span>
-            <span>Brechas</span>
-            <span>Último caso</span>
-          </div>
-          {empresas.map((e, i) => (
-            <a class="row grid" href={`/empresa/${e.id}/`}>
-              <strong>
-                <Logo id={e.id} size={28} loading={i < 6 ? 'eager' : 'lazy'} fetchpriority="low" />
-                <span class="nombre">
-                  {e.nombre}{' '}
-                  <Etiquetas empresa={e} iconos sprite />
-                </span>
-              </strong>
-              <span>{e.brechas}</span>
-              <time datetime={e.ultima}>{fecha(e.ultima, true)}</time>
-            </a>
-          ))}
+    {brechas.length > 0 && (
+      <Fragment set:html={agrupacion(vista, filtros, { brechas: brechas.length, entidades: ids.size })} />
+    )}
+    {!brechas.length ? (
+      <Fragment set:html={vacio} />
+    ) : porEmpresa ? (
+      <div id="empresas">
+        <Leyenda {empresas} sprite />
+        <div class="head grid">
+          <span>Entidad</span>
+          <span>Brechas</span>
+          <span>Último caso</span>
         </div>
-      ) : (
-        <Filas {brechas} {filtros} />
-      )}
-    </div>
-    <NoVerificadas {casos} {filtros} />
-    <AyudaRiesgo />
-    <p class="sr" aria-live="polite" id="total">
-      {total}
-    </p>
-    <p class="note">
-      En el registro solo están los casos que hemos podido comprobar, no todos los que ha habido. ¿Falta uno?{' '}
-      <a href="/avisar/">Avísanos</a>. La fecha es el día en que el caso se hizo público.{' '}
-      <a href="/criterios/">Cómo verificamos los casos</a> ·{' '}
-      <a href="/criterios/#etiquetas">Qué significan los iconos</a>
-    </p>
-    <button id="arriba" type="button" aria-label="Volver al inicio del listado">
-      <Icon name="up" size={18} />
-    </button>
-  </section>
+        {empresas.map((e, i) => (
+          <a class="row grid" href={`/empresa/${e.id}/`}>
+            <strong>
+              <Logo id={e.id} size={28} loading={i < 6 ? 'eager' : 'lazy'} fetchpriority="low" />
+              <span class="nombre">
+                {e.nombre}{' '}
+                <Etiquetas empresa={e} iconos sprite />
+              </span>
+            </strong>
+            <span>{e.brechas}</span>
+            <time datetime={e.ultima}>{fecha(e.ultima, true)}</time>
+          </a>
+        ))}
+      </div>
+    ) : (
+      <Filas {brechas} {filtros} />
+    )}
+    <Fragment slot="debajo">
+      <NoVerificadas {casos} {filtros} />
+      <AyudaRiesgo />
+      <p class="note">
+        En el registro solo están los casos que hemos podido comprobar, no todos los que ha habido. ¿Falta uno?{' '}
+        <a href="/avisar/">Avísanos</a>. La fecha es el día en que el caso se hizo público.{' '}
+        <a href="/criterios/">Cómo verificamos los casos</a> ·{' '}
+        <a href="/criterios/#etiquetas">Qué significan los iconos</a>
+      </p>
+    </Fragment>
+  </MarcoLista>
 </Layout>
-<script src="../registro.ts"></script>

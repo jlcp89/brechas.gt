@@ -69,7 +69,6 @@ article .niveles {
 }
 .meta,
 .rating,
-.sources,
 .history,
 .case .action,
 article .note,
@@ -78,33 +77,13 @@ form {
   letter-spacing: -0.015em;
 }
 .meta,
-.meta a,
+.meta :is(a, .entidad),
 .rating,
 .history {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-}
-/* Fuentes en formato APA: sin viñeta y con sangría francesa. Debajo de cada una, para qué se cita. */
-article .sources {
-  padding: 0;
-  list-style: none;
-}
-article .sources li {
-  padding-left: 28px;
-  text-indent: -28px;
-}
-.sources small {
-  display: block;
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: 13px;
-  text-indent: 0;
-}
-/* Quien selecciona una referencia para copiarla no se lleva el aviso de la pestaña nueva. */
-.sources .sr {
-  user-select: none;
 }
 .meta,
 .rating {
@@ -118,7 +97,7 @@ article .sources li {
 .meta img {
   border-radius: 5px;
 }
-.meta a {
+.meta :is(a, .entidad) {
   color: var(--ink);
   font-weight: 550;
   font-size: 17px;

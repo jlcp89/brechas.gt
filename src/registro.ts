@@ -1,4 +1,4 @@
-// Script de /brechas/ y /empresas/: el motor de búsqueda y el índice JSON
+// Script de /brechas/, /empresas/ y /no-verificadas/: el motor de búsqueda y el índice JSON
 // solo se descargan si el visitante enfoca el buscador o interactúa con filtros, pestañas u orden.
 const buscador = document.querySelector<HTMLFormElement>('#buscador')!
 const campo = <T extends HTMLElement>(id: string) => buscador.querySelector<T>('#' + id)!
@@ -8,10 +8,10 @@ const panel = campo('filtros')
 const filtrosSelect = [...panel.querySelectorAll<HTMLSelectElement>('select')]
 const casillas = [...panel.querySelectorAll<HTMLInputElement>('[type="checkbox"]')]
 
-type Motor = typeof import('./registro-motor')
+type Motor = typeof import('./motor')
 let motor: Promise<Motor> | undefined
 const cargar = () =>
-  (motor ??= import('./registro-motor').catch((error: unknown) => {
+  (motor ??= import('./motor').catch((error: unknown) => {
     motor = undefined
     throw error
   }))
@@ -70,9 +70,7 @@ document.addEventListener('click', (event) => {
   )
     return
   if (!(event.target instanceof Element)) return
-  const enlace = event.target.closest<HTMLAnchorElement>(
-    '#vistas a[href^="/brechas/"], .agrupar a, .orden',
-  )
+  const enlace = event.target.closest<HTMLAnchorElement>('#vistas a[aria-current], .agrupar a, .orden')
   if (!enlace) return
   event.preventDefault()
   usar(

@@ -1,8 +1,8 @@
-/* Los casos sin verificar, debajo de la lista del registro. Trazo discontinuo en lugar de los monogramas. */
+/* Los casos sin verificar. Sus filas son las del registro (registro.css); aquí va solo lo que cambia. */
 #no-verificadas {
   margin-top: 56px;
 }
-#no-verificadas h2 {
+:is(#no-verificadas, .origenes) h2 {
   font:
     520 22px/1.3 RegistroSans,
     Arial,
@@ -15,33 +15,79 @@
   color: var(--muted);
   text-wrap: pretty;
 }
-.casos {
+/* Debajo de la lista del registro no llevan cabecera. */
+#no-verificadas .casos {
   border-top: 1px solid var(--line);
 }
+/* El monograma de quien no tiene ficha, como los que dibuja scripts/logos.mjs. */
 .inicial {
+  --lado: 28px;
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 1px dashed #87878a;
+  width: var(--lado);
+  height: var(--lado);
   border-radius: 5px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
+  color: white;
+  font: 600 calc(var(--lado) * 0.484) / 1 var(--sans);
   letter-spacing: 0;
 }
-.sello {
-  width: fit-content;
-  padding: 2px 7px;
-  border: 1px dashed var(--ink);
-  border-radius: 5px;
-  font: 600 11px/1.4 var(--sans);
-  letter-spacing: 0.01em;
+.inicial.sola {
+  font-size: calc(var(--lado) * 0.61);
+}
+.meta .inicial {
+  --lado: 30px;
+}
+.tono0 {
+  background: #1f5f8b;
+}
+.tono1 {
+  background: #2f6b4f;
+}
+.tono2 {
+  background: #7a3e48;
+}
+.tono3 {
+  background: #5b4b8a;
+}
+.tono4 {
+  background: #85551c;
+}
+.tono5 {
+  background: #3d5a6c;
+}
+.tono6 {
+  background: #6b4226;
+}
+.tono7 {
+  background: #24687a;
+}
+/* Donde el registro pone el riesgo, que aquí nadie ha valorado: sin barras de nivel. */
+.risk.estado {
+  gap: 7px;
+  color: var(--muted);
   white-space: nowrap;
 }
+.risk.estado::before {
+  content: none;
+}
+.estado svg {
+  flex-shrink: 0;
+}
+/* Ocupa el sitio de «Ver por caso o por entidad». */
+.advertencia {
+  padding: 20px 0 5px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 21px;
+  text-wrap: pretty;
+}
+.advertencia strong {
+  color: var(--ink);
+  font-weight: 560;
+}
 /* Como «Ver las 17 brechas», al final de la lista de la portada. */
-.mas {
+.ver-casos {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -52,89 +98,43 @@
   text-decoration: none;
   border-bottom: 1px solid var(--line);
 }
-/* En su propia página, las pestañas van antes del texto. */
-article .toolbar {
-  margin-bottom: 32px;
+.origenes {
+  max-width: 670px;
+  margin-top: 64px;
+}
+.origenes h2 + p {
+  margin: 8px 0 22px;
+  text-wrap: pretty;
+}
+.origenes .sources {
+  margin: 0;
+}
+.origenes .sources li {
+  margin-bottom: 12px;
+}
+@media (max-width: 940px) {
+  /* La columna es más estrecha y el texto ya lo dice todo. */
+  .row .estado svg {
+    display: none;
+  }
 }
 @media (max-width: 760px) {
   #no-verificadas {
     margin-top: 44px;
   }
-  .casos .row {
-    grid-template-columns: 1fr auto 16px;
-    gap: 4px 9px;
-    padding: 18px 0;
-    contain-intrinsic-size: auto 96px;
+  .row .inicial {
+    --lado: 26px;
   }
-  .casos .row strong {
-    grid-area: 1/1;
+  .row .estado {
+    gap: 5px;
   }
-  .casos .row time {
-    grid-area: 1/2;
-    font-size: 12px;
+  .row .estado svg {
+    display: block;
+    width: 14px;
+    height: 14px;
   }
-  .casos .data {
-    grid-area: 2/1/3/3;
-    padding-left: 37px;
-  }
-  .casos .sello {
-    grid-area: 3/1;
-    margin: 4px 0 0 37px;
-  }
-  .casos .row::after {
-    grid-area: 1/3/4;
-  }
-}
-#filtrar-casos {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-  margin: 28px 0 18px;
-}
-#filtrar-casos label {
-  display: grid;
-  gap: 5px;
-  font-size: 13px;
-  font-weight: 500;
-}
-#filtrar-casos label:first-child {
-  flex: 1 1 220px;
-}
-#filtrar-casos :is(input, select) {
-  width: 100%;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid #87878a;
-  border-radius: 9px;
-  background: #fafaf9;
-  color: inherit;
-  /* Con menos de 16 px, el iPhone amplía la página al escribir. */
-  font: 400 16px var(--sans);
-}
-#filtrar-casos button {
-  height: 44px;
-  padding: 0 18px;
-  border: 1px solid var(--ink);
-  border-radius: 9px;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-  font: 500 14px var(--sans);
-}
-#filtrar-casos button:hover {
-  background: #f0f0ee;
-}
-@media (max-width: 480px) {
-  #filtrar-casos label:first-child,
-  #filtrar-casos button {
-    flex: 1 0 100%;
-  }
-  /* «Sin clasificar» necesita más sitio que un año. */
-  #filtrar-casos label {
-    flex: 3 1 130px;
-  }
-  #filtrar-casos label:has([name='anio']) {
-    flex: 2 1 100px;
+  /* «Ordenar por» solo se refiere a la fecha. */
+  .casos .col-riesgo {
+    margin-left: auto;
   }
 }

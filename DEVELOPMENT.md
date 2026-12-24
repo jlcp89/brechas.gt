@@ -135,9 +135,11 @@ Los textos de `/estandares/` y de «Qué te protege hoy en Guatemala» están en
 - `instituciones.ts`: las entidades que se reconocen y los nombres que les da la prensa.
 - `titulares.ts`: decide, por las palabras del titular, [a quién atacaron](#cómo-se-lee-un-titular).
 - `recoger.ts`: un turno de la tarea. Si un origen falla, lo anota, conserva lo que había y sigue con otro.
-- `casos.ts`: agrupa los hallazgos por entidad y fecha, y quita los ya comprobados y los que solo cuentan un desmentido.
-- `filtros-casos.ts`: los filtros de la página: nombre, año y si la entidad es pública, privada o sin clasificar.
-- `no-verificadas.ts`: los lee para la página, la portada y las listas.
+- `casos.ts`: agrupa los hallazgos por entidad y fecha, quita los ya comprobados y los que solo cuentan un desmentido, y escribe el título y la dirección de cada uno.
+- `filtros-casos.ts`: los filtros y los textos de la lista: nombre, año, orden y si la entidad es pública, privada o sin clasificar.
+- `no-verificadas.ts`: los lee para sus páginas, la portada y las listas.
+
+Las dos pestañas, «Verificadas» y «No verificadas», tienen que verse igual: `MarcoLista.astro`, `Buscador.astro` y `src/styles/registro.css` son los mismos en las dos y `e2e/dos-listas.test.ts` lo comprueba. Si cambias las filas de una (`Filas.astro`), cambia las de la otra (`FilasCasos.astro`). Cada caso tiene su página en `/no-verificadas/<id>/`, que no se indexa. Si cambia de fecha, su dirección anterior lleva a la nueva; si pasa al registro, a la página de la entidad.
 
 Para probarlo en local, ejecuta `bun run preview` y pide `http://localhost:4321/cdn-cgi/local/scheduled?format=json`. Cada petición es un turno y lee una fuente de verdad. En producción, esta consulta dice cuándo se leyó cada dirección y qué falló:
 
@@ -179,11 +181,11 @@ La portada, las listas y el formulario se generan en el Worker. El resto de pág
 
 `src/data/almacen.ts` lee el registro entero una sola vez por versión y lo guarda en memoria y en la caché de Cloudflare, en dos copias: el índice para las listas y los textos largos para el MCP. Las páginas y las búsquedas filtran esas copias, sin más consultas. La versión es la última migración aplicada. `bun run datos --remoto` la publica en KV junto a los datos y el Worker la comprueba en segundo plano cada quince minutos, así que un cambio puede tardar media hora en verse. Uno hecho en D1 sin una migración puede tardar una semana. Si cambias la estructura de las copias, sube `formato`.
 
-El HTML de la portada y de las listas se guarda por versión de los datos, por despliegue y por hora, que es lo que puede tardar en verse allí un caso no verificado. El formulario se guarda hasta el siguiente despliegue y `/no-verificadas/`, cinco minutos en el navegador.
+El HTML de la portada y de las listas se guarda por versión de los datos, por despliegue y por hora, que es lo que puede tardar en verse allí un caso no verificado. El formulario se guarda hasta el siguiente despliegue y `/no-verificadas/` y sus páginas, cinco minutos en el navegador.
 
 Una página estática nueva necesita su regla de caché en `public/_headers` y la de la barra final en `public/_redirects`. Sin ellas funciona igual, así que lo comprueba `e2e/cabeceras.test.ts`.
 
-Al buscar o filtrar, el navegador descarga el registro y lo filtra él mismo con `src/registro-motor.ts`. Tiene que dar lo mismo que el Worker y repite el marcado de `Listado.astro`, `Filas.astro` y `Etiquetas.astro`: si cambias uno, cambia el otro. El mensaje de las búsquedas sin resultados sale siempre de `src/data/sin-resultados.ts`. El panel de filtros es de `src/cajon-filtros.ts`, igual en la portada y en las listas.
+Al buscar o filtrar, el navegador descarga el registro y lo filtra él mismo con `src/registro-motor.ts`. Tiene que dar lo mismo que el Worker y repite el marcado de `Listado.astro`, `Filas.astro` y `Etiquetas.astro`: si cambias uno, cambia el otro. En `/no-verificadas/` las filas ya están todas en la página y `src/casos-motor.ts` solo muestra las que coinciden. Los dos motores van en un único archivo, `src/motor.ts`: por separado compartirían otro que habría que pedir después. El mensaje de las búsquedas sin resultados sale siempre de `src/data/sin-resultados.ts`. El panel de filtros es de `src/cajon-filtros.ts`, igual en la portada y en las listas.
 
 El buscador mira el nombre, la sigla (`empresas.sigla`), el resumen, el titular, los datos y el sector. Un dato personal, como «contraseña», solo cuenta en las fichas que dicen que salió, no en las que lo descartan: lo decide `src/data/indexar.ts`, que usan la compilación y el Worker.
 

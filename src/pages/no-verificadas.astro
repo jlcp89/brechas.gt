@@ -1,26 +1,23 @@
 ---
-import '../styles/registro.css'
-import '../styles/articulo.css'
-import '../styles/contexto.css'
-import '../styles/ataques.css'
-import '../styles/no-verificadas.css'
-import Externo from '../components/Externo.astro'
+import AyudaEstado from '../components/AyudaEstado.astro'
+import Buscador from '../components/Buscador.astro'
+import FilasCasos from '../components/FilasCasos.astro'
 import Icon from '../components/Icon.astro'
 import Layout from '../components/Layout.astro'
-import Referencias from '../components/Referencias.astro'
-import Vistas from '../components/Vistas.astro'
-import type { Fuente } from '../data/apa'
-import { quienLoDice } from '../data/casos'
-import { patronPersonal, pareceDatoPersonal } from '../data/busqueda'
+import MarcoLista from '../components/MarcoLista.astro'
+import OrigenesLeidos from '../components/OrigenesLeidos.astro'
+import { pareceDatoPersonal } from '../data/busqueda'
 import { filtrar } from '../data/consultas'
-import { tipoDe } from '../data/filtros'
-import { buscarCasos, leerFiltrosCasos, nombresTipo, type TipoCaso } from '../data/filtros-casos'
-import { diaLocal } from '../data/lectores'
+import {
+  buscarCasos,
+  cabeceraCasos,
+  enRegistro,
+  leerFiltrosCasos,
+  ordenarCasos,
+  textosCasos,
+} from '../data/filtros-casos'
 import { leerRecogido } from '../data/no-verificadas'
-import { callado, origenes, ultimaLectura } from '../data/origenes'
-import { fecha } from '../data/registro'
-import { avisoPersonal } from '../data/sin-resultados'
-import { idioma } from '../data/sitio'
+import { avisoPersonal, sinCasos, sinLista } from '../data/sin-resultados'
 
 export const prerender = false
 
@@ -28,159 +25,61 @@ const filtros = leerFiltrosCasos(Astro.url.searchParams)
 // Un DPI o un teléfono no se busca: se explica dónde mirar.
 const personal = !!filtros.q && pareceDatoPersonal(filtros.q)
 if (personal) delete filtros.q
-const filtrada = !!(filtros.q || filtros.anio || filtros.tipo)
-const [verificadas, recogido] = await Promise.all([
-  filtrar({ ...filtros, tipo: tipoDe(filtros.tipo) }),
-  leerRecogido(),
-])
+const [verificadas, recogido] = await Promise.all([filtrar(enRegistro(filtros)), leerRecogido()])
 const { casos: todos, lecturas } = recogido ?? { casos: [], lecturas: [] }
-const casos = personal ? [] : buscarCasos(todos, filtros)
-const anios = [...new Set(todos.map(({ dia }) => dia.slice(0, 4)))]
-const porAnio = [...Map.groupBy(casos, ({ dia }) => dia.slice(0, 4))]
-const hora = new Intl.DateTimeFormat(idioma, {
-  timeZone: 'America/Guatemala',
-  dateStyle: 'long',
-  timeStyle: 'short',
-})
-/** Los orígenes, con la hora de su última lectura. De los que nunca se han podido leer no hay nada que citar. */
-const leidos = origenes.flatMap((origen): Fuente[] => {
-  const leida = ultimaLectura(origen, lecturas)
-  if (!leida) return []
-  const momento = new Date(leida)
-  return [
-    {
-      titulo: origen.nombre,
-      url: `https://${origen.dominio}/`,
-      recuperada: diaLocal(momento),
-      aporta:
-        'Última lectura: ' +
-        hora.format(momento) +
-        (callado(leida, new Date()) ? '. Desde entonces no responde.' : ''),
-    },
-  ]
-})
+const casos = buscarCasos(todos, filtros)
+const aLaVista = new Set(personal ? [] : casos)
+const aviso = !recogido
+  ? sinLista
+  : personal
+    ? avisoPersonal.html
+    : casos.length
+      ? ''
+      : sinCasos(filtros, verificadas.length)
+const { titulo, pagina, descripcion, total, filtrada } = textosCasos(filtros, casos.length)
 if (recogido) Astro.response.headers.set('Cache-Control', 'public, max-age=300')
 else Astro.response.status = 503
 ---
 
 <Layout
-  title="Brechas de seguridad no verificadas en Guatemala"
-  description="Lo que anuncian los grupos de atacantes y publica la prensa sobre ataques a entidades de Guatemala, recogido de forma automática, sin verificar y con sus fuentes."
-  noindex={filtrada || personal}
+  title={pagina}
+  description={descripcion}
+  noindex={filtrada || personal || !recogido}
+  transiciones
+  sprite
 >
-  <article>
-    <a class="back" href="/">
-      <Icon name="back" />
-      Portada
-    </a>
-    <h1>Brechas no verificadas</h1>
-    <div class="toolbar">
-      <Vistas {filtros} brechas={verificadas.length} noVerificadas={casos.length} />
+  <MarcoLista {titulo} total={personal ? avisoPersonal.titular : total}>
+    <Buscador
+      slot="buscador"
+      vista="no-verificadas"
+      anios={[...new Set(todos.map(({ dia }) => dia.slice(0, 4)))]}
+      {filtros}
+      brechas={verificadas.length}
+      noVerificadas={casos.length}
+    />
+    <p class="advertencia">
+      <strong>Estar aquí no prueba que haya habido un ataque.</strong> Lo dicen los atacantes o la prensa y nadie lo
+      ha comprobado. <a href="/criterios/#no-verificadas">Cómo se hace esta lista</a>
+    </p>
+    <div class="casos" id="casos" hidden={!aLaVista.size}>
+      <ul class="leyenda-lista" aria-hidden="true" hidden={!casos.some(({ tipo }) => tipo === 'publicas')}>
+        <li>
+          <Icon name="publica" size={15} sprite />
+          Institución pública
+        </li>
+      </ul>
+      <Fragment set:html={cabeceraCasos(filtros)} />
+      <FilasCasos casos={ordenarCasos(todos, filtros)} {aLaVista} />
     </div>
-    <p class="aviso">
-      <strong>Que una entidad esté aquí no prueba que la hayan atacado.</strong> Un programa lee varias veces al
-      día lo que anuncian los grupos de atacantes y lo que publica la prensa, y lo pone en esta lista sin que
-      nadie lo revise. Los atacantes a veces mienten para cobrar un rescate, y el programa puede equivocarse.
-    </p>
-    <p>
-      Cuando comprobamos un caso, pasa al <a href="/brechas/">registro</a> y sale de aquí. Si tienes datos en
-      una de estas entidades, no hace falta que esperes: mira <a href="/guias/">qué hacer según el dato</a>. Si
-      es la tuya o ves un error, <a href="/avisar/">escríbenos</a>.
-    </p>
-    {!recogido && <p>Ahora mismo no podemos leer la lista. Vuelve a probar en unos minutos.</p>}
-    {todos.length > 0 && (
-      <form id="filtrar-casos" action="/no-verificadas/" role="search">
-        <label>
-          Entidad
-          <input
-            name="q"
-            type="search"
-            value={filtros.q}
-            maxlength="100"
-            placeholder="Nombre de la entidad"
-            autocomplete="off"
-            data-personal={patronPersonal}
-          />
-        </label>
-        <label>
-          Tipo
-          <select name="tipo">
-            <option value="">Todas</option>
-            {(Object.keys(nombresTipo) as TipoCaso[]).map((tipo) => (
-              <option value={tipo} selected={tipo === filtros.tipo}>
-                {{ publicas: 'Públicas', privadas: 'Privadas', 'sin-clasificar': 'Sin clasificar' }[tipo]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Año
-          <select name="anio">
-            <option value="">Todos</option>
-            {anios.map((anio) => (
-              <option value={anio} selected={anio === filtros.anio}>
-                {anio}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button class="boton">Filtrar</button>
-      </form>
-    )}
-    <div id="aviso-personal" hidden={!personal} set:html={avisoPersonal.html} />
-    {todos.length > 0 && !personal && (
-      <p id="recuento">
-        {filtrada ? (
-          <>
-            {casos.length ? `Coinciden ${casos.length} de ${todos.length}.` : 'Ningún caso coincide.'}{' '}
-            <a href="/no-verificadas/">Quitar los filtros</a>
-          </>
-        ) : (
-          `Son ${casos.length}, de la más reciente a la más antigua.`
-        )}{' '}
-        La fecha es la de la primera publicación.
-        {!filtros.tipo && ' «Sin clasificar» quiere decir que no sabemos si la entidad es pública o privada.'}
+    <div id="sin-casos" set:html={aviso} />
+    <Fragment slot="debajo">
+      <AyudaEstado />
+      <p class="note">
+        La fecha es la de la primera publicación. Cuando comprobamos un caso, pasa al{' '}
+        <a href="/brechas/">registro</a> y sale de aquí. Si es tu entidad o ves un error,{' '}
+        <a href="/avisar/">escríbenos</a>.
       </p>
-    )}
-    {porAnio.map(([anio, suyos]) => (
-      <>
-        <h2 id={'de-' + anio}>{anio}</h2>
-        <ul class="normas ataques">
-          {suyos.map((caso) => (
-            <li id={caso.id}>
-              <h3>{caso.nombre}</h3>
-              <small>
-                <time datetime={caso.dia}>{fecha(caso.dia)}</time> · {nombresTipo[caso.tipo]} ·{' '}
-                <span class="sello">No verificada</span>
-              </small>
-              <p>
-                {quienLoDice(caso)}.{' '}
-                {caso.respuesta && <strong>{caso.respuesta}.</strong>}
-              </p>
-              <Referencias fuentes={caso.fuentes} />
-            </li>
-          ))}
-        </ul>
-      </>
-    ))}
-    <h2 id="fuentes">De dónde sale</h2>
-    <p>
-      Los anuncios de los grupos de atacantes los recoge{' '}
-      <Externo href="https://ransomware.live/">Ransomware.live</Externo>, un proyecto independiente que vigila
-      sus páginas. De cada anuncio solo tomamos a quién nombra, quién lo dice y cuándo. No enlazamos a las
-      páginas de los atacantes ni contamos qué dicen tener. Las noticias son de los medios que permiten leer sus
-      titulares. El país de cada entidad que nombran los atacantes es el que indica Ransomware.live.
-    </p>
-    <Referencias fuentes={leidos} />
-    <h2 id="como">Cómo elige el programa</h2>
-    <p>
-      Compara las palabras de cada titular con una lista de ataques y otra de entidades del país. No usa
-      inteligencia artificial ni redacta nada: el título, la firma y la fecha son los de la fuente. Si un
-      titular no nombra a ninguna entidad conocida, no aparece aquí. Tampoco si avisa de una estafa, recuerda un
-      ataque antiguo o deja dudas de a quién atacaron. Los que lo niegan solo se añaden a las fuentes de un caso
-      que ya está en la lista.{' '}
-      <a href="/criterios/#no-verificadas">Más sobre esta lista</a>
-    </p>
-  </article>
+      <OrigenesLeidos {lecturas} />
+    </Fragment>
+  </MarcoLista>
 </Layout>
-<script src="../filtrar-casos.ts"></script>

@@ -240,6 +240,13 @@ if (host) {
   const recogidas = await (await pedir('/no-verificadas/')).text()
   const mudas = contar(recogidas, /Desde entonces no responde/g)
   if (mudas) console.warn(`Fuentes sin leer desde hace más de tres días: ${mudas}`)
+  // Cada caso tiene su página, con sus fuentes, y ninguna se indexa.
+  for (const [, ruta] of recogidas.matchAll(/href="(\/no-verificadas\/[^"?]+\/)"/g)) {
+    const res = await pedir(ruta)
+    const caso = await res.text()
+    assert.equal(res.status, 200, ruta)
+    assert(caso.includes('<ul class="sources"') && caso.includes('content="noindex"'), ruta)
+  }
   // Los lectores de RSS no vuelven a descargar lo que no ha cambiado.
   const canal = await pedir('/rss.xml')
   await canal.body.cancel()
@@ -380,7 +387,8 @@ if (host) {
         )
       assert.equal(page.mainEntity.itemListElement.length, listas.get(path), path)
     }
-    const etiquetas = contar(html, /class="etiquetas"/g)
+    // Las de los casos sin verificar, que van debajo de las listas, dependen de lo que se haya recogido.
+    const etiquetas = contar(html.split('id="no-verificadas"')[0], /class="etiquetas"/g)
     const conEtiquetas = (b) => etiquetadas.has(b.empresa) || b.revisar
     const [, tipo, empresa] = path.match(/^\/(brecha|empresa)\/([a-z0-9]+)/) ?? []
     if (tipo)
