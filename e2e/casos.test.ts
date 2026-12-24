@@ -98,6 +98,12 @@ describe('agrupar lo recogido en casos', () => {
     expect(dias(cuenta, noticia('2026-02-05', 'Hackean página web de la SAT'))).toHaveLength(2)
     expect(dias(cuenta, noticia('2026-01-08', 'Hackean la SAT'))).toHaveLength(1)
   })
+  test('un titular ambiguo es del ataque comprobado, salvo si pasaron más de tres años', () => {
+    const ambiguo = noticia('2026-01-05', 'Hackeo a la SAT: qué se sabe')
+    const con = (fecha: string) => agruparCasos([ambiguo], [{ entidad: 'sat', fecha }])
+    expect(con('2024-01-05')).toHaveLength(0)
+    expect(con('2020-03-17')).toHaveLength(1)
+  })
   test('dos grupos que anuncian lo mismo el mismo día se nombran los dos', () => {
     const filas = ['Uno', 'Dos'].map((g) => anuncio('2026-01-05', 'sat.gob.gt', 'sat.gob.gt', g))
     expect(agruparCasos(filas, [])[0].grupos).toEqual(['Uno', 'Dos'])

@@ -89,6 +89,8 @@ const margen = 60
  * mientras no diga que hay otro. Los grupos anuncian ataques nuevos.
  */
 const margenPrensa = 180
+/** «Hackeo a la SAT: qué se sabe» no dice si es uno nuevo. Pasados tres años, ya no puede ser el comprobado. */
+const margenRecuerdo = 3 * 365
 
 const citar = ({ url, origen, dia, titulo, autor, grupo, visto }: Fila): Fuente => {
   const medio = origenDe(origen)?.nombre ?? new URL(url).hostname
@@ -227,7 +229,7 @@ export function agruparCasos(filas: Fila[], comprobados: Comprobado[]): Caso[] {
       ? margen
       : cuentan.some(({ titulo }) => cuentaUnoNuevo(titulo))
         ? margenPrensa
-        : Infinity
+        : margenRecuerdo
     return comprobados.some(
       (c) =>
         claveDe(c.entidad) === entidad &&
